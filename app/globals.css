@@ -3,6 +3,17 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-lz-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --font-lz-mono: "Space Mono", ui-monospace, Menlo, monospace;
+
+  --paper: #f4f0ee;
+  --paper-dim: #c6bec0;
+  --smoke: #948b90;
+  --rose-500: #de6e96;
+  --rose-400: #e88cad;
+  --ink-950: #0a0709;
 }
 
 @theme inline {
@@ -23,4 +34,104 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes lz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lz-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lz-dot {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.lz-welcome {
+  background: linear-gradient(
+    179deg,
+    #b3187c 0%,
+    #6e1c5c 17%,
+    #3a2230 44%,
+    #221913 74%,
+    #1b1410 100%
+  );
+}
+
+.lz-hero {
+  background: linear-gradient(180deg, #f02c8e8e, #380833);
+}
+
+.lz-glow {
+  background: radial-gradient(
+    135% 50% at 50% 0%,
+    rgba(255, 182, 220, 0.16),
+    transparent 58%
+  );
+  animation: lz-fade 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lz-wordmark {
+  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.lz-tagline {
+  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+}
+
+.lz-cta {
+  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+}
+
+.lz-dot {
+  display: inline-block;
+  color: #ff5c97;
+  animation: lz-dot 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 640ms both;
+}
+
+.lz-begin-btn {
+  background: var(--rose-500);
+  color: var(--ink-950);
+  box-shadow: 0 8px 30px rgba(222, 110, 150, 0.28);
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 120ms,
+    box-shadow 200ms;
+}
+
+.lz-begin-btn:hover {
+  background: var(--rose-400);
+  box-shadow: 0 10px 36px rgba(222, 110, 150, 0.38);
+}
+
+.lz-begin-btn:active {
+  transform: scale(0.97);
+}
+
+.lz-begin-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(222, 110, 150, 0.3);
 }
