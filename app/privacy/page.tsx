@@ -164,7 +164,7 @@ export default function PrivacyPolicyPage() {
         <h2>Contact</h2>
         <p>
           Questions about this Privacy Policy or your data can be sent to{' '}
-          <a href="mailto:info@laazo.online">info@laazo.online</a>.
+          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
         </p>
       </section>
 
