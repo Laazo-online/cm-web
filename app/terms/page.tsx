@@ -145,7 +145,7 @@ export default function TermsPage() {
         <h2>Contact</h2>
         <p>
           Questions about these Terms can be sent to{' '}
-          <a href="mailto:info@laazo.online">info@laazo.online</a>.
+          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
         </p>
       </section>
 
