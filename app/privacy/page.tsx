@@ -95,12 +95,28 @@ export default function PrivacyPolicyPage() {
           moderation, safety, or legal purposes.
         </p>
 
+        <h3>Device &amp; Diagnostic Information</h3>
+        <p>
+          If you enable notifications, we register a push notification token for your
+          device (via Apple&rsquo;s and Google&rsquo;s push services, through Expo) so we
+          can deliver match and message alerts. We also use Sentry for crash and error
+          reporting, which automatically collects technical diagnostic data — such as
+          device model, OS version, IP address, and error stack traces — when the app
+          crashes or encounters an error. This diagnostic data does not include your chat
+          messages, onboarding answers, or email address.
+        </p>
+
         <h3>Third Party Services</h3>
         <p>We rely on the following third-party infrastructure providers to operate Laazo:</p>
         <ul>
           <li><strong>Supabase</strong> — account authentication and identity verification.</li>
           <li><strong>Groq</strong> — AI inference for onboarding questions and your Pitch.</li>
           <li><strong>Amazon Web Services (S3)</strong> — secure storage of profile photos.</li>
+          <li><strong>Sentry</strong> — crash and error diagnostics.</li>
+          <li>
+            <strong>Expo</strong> — delivers push notifications for matches and messages
+            via Apple&rsquo;s and Google&rsquo;s push services.
+          </li>
         </ul>
         <p>
           We do not currently use third-party advertising, analytics, or payment
@@ -116,6 +132,8 @@ export default function PrivacyPolicyPage() {
           <li>Operate matching, chat, and the mutual reveal flow.</li>
           <li>Generate your anonymous Pitch and conversation starters.</li>
           <li>Investigate reports, enforce blocks, and maintain platform safety.</li>
+          <li>Send push notifications for new matches and messages, if you enable them.</li>
+          <li>Diagnose and fix crashes and errors.</li>
           <li>Maintain and improve the reliability of the Service.</li>
         </ul>
       </section>
@@ -123,20 +141,22 @@ export default function PrivacyPolicyPage() {
       <section>
         <h2>Security</h2>
         <p>
-          We use industry-standard safeguards including encryption at rest for sensitive
-          fields (email, chat messages), password hashing, and access controls that
-          limit which systems and staff can view raw data. No method of transmission or
-          storage is 100% secure, and we cannot guarantee absolute security.
+          All data sent between the app and our servers is encrypted in transit using
+          HTTPS/TLS. We additionally use encryption at rest for sensitive fields (email,
+          chat messages), password hashing, and access controls that limit which systems
+          and staff can view raw data. No method of transmission or storage is 100%
+          secure, and we cannot guarantee absolute security.
         </p>
       </section>
 
       <section>
         <h2>User Rights</h2>
         <p>
-          You may request access to, correction of, or deletion of your personal
-          information by contacting us (see &ldquo;Contact&rdquo; below). Because
-          self-service account deletion is not yet available in the app, deletion
-          requests are currently handled manually by our team.
+          You can permanently delete your account and its data at any time from within
+          the app (You → Delete profile). This takes effect immediately and cannot be
+          undone. For access to, correction of, or any other request about your personal
+          information not covered by in-app self-service, contact us (see
+          &ldquo;Contact&rdquo; below).
         </p>
       </section>
 
@@ -144,10 +164,11 @@ export default function PrivacyPolicyPage() {
         <h2>Data Retention</h2>
         <p>
           We retain account, profile, and onboarding data for as long as your account is
-          active. Reports and blocks are retained indefinitely to help us prevent abuse
-          and protect other users, even after an account is deleted. We do not currently
-          run automated, scheduled deletion of inactive accounts; if you would like your
-          data removed, contact us and we will process the request manually.
+          active. Deleting your account from within the app permanently removes this
+          data. Reports and blocks are retained indefinitely to help us prevent abuse and
+          protect other users, even after an account is deleted. We do not currently run
+          automated, scheduled deletion of accounts that haven&rsquo;t been explicitly
+          deleted by their owner.
         </p>
       </section>
 

@@ -60,7 +60,17 @@ export default function TermsPage() {
           <li>Impersonate another person or misrepresent your identity, age, or university.</li>
           <li>Solicit money, sell products or services, or run scams.</li>
           <li>Use bots, scripts, or automated tools to access the Service.</li>
+          <li>
+            Post, send, solicit, or request any content that depicts, sexualizes, or
+            endangers a minor.
+          </li>
         </ul>
+        <p>
+          Laazo has zero tolerance for child sexual abuse and exploitation (CSAE). Any
+          account involved in this kind of content or behavior is removed immediately and
+          reported to the National Center for Missing &amp; Exploited Children (NCMEC)
+          and/or law enforcement, as required by law.
+        </p>
       </section>
 
       <section>
@@ -119,13 +129,25 @@ export default function TermsPage() {
       </section>
 
       <section>
+        <h2>Deleting Your Account</h2>
+        <p>
+          You can delete your own account at any time from within the app (You → Delete
+          profile). This permanently removes your account and is not reversible. See our{' '}
+          <a href="/privacy">Privacy Policy</a> for what happens to your data when you do
+          this.
+        </p>
+      </section>
+
+      <section>
         <h2>Intellectual Property</h2>
         <p>
           Laazo and its branding, design, and software are owned by Laazo. You retain
           ownership of the content you submit (such as your photos and messages), but you
           grant Laazo a license to store, process, and display that content as necessary
           to operate the Service, including generating your anonymous Pitch from your
-          onboarding answers.
+          onboarding answers. We do not use your onboarding answers, Pitch, or chat
+          messages to train AI models, and we do not permit our AI infrastructure
+          provider to use this content for that purpose.
         </p>
       </section>
 
