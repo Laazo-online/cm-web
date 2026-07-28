@@ -49,10 +49,11 @@ export default function TermsPage() {
       <section>
         <h2>University Email Requirement</h2>
         <p>
-          Laazo is exclusive to verified students at Christ University. You must sign up
-          with an approved Christ University email address and verify it with a one-time
-          passcode. Attempting to bypass this verification, or using an email address
-          that does not belong to you, is a violation of these Terms.
+          Laazo is exclusive to verified students at participating universities. You
+          must sign up with an approved university email address from an allow-listed
+          campus domain and verify it with a one-time passcode. Attempting to bypass
+          this verification, or using an email address that does not belong to you, is
+          a violation of these Terms.
         </p>
       </section>
 
@@ -187,9 +188,9 @@ export default function TermsPage() {
         <h2>University Affiliation</h2>
         <p>
           Laazo is an independent, privately operated platform and is not officially
-          affiliated with, sponsored by, or endorsed by Christ University or any other
-          academic institution. Use of a university email address for verification
-          purposes does not imply any partnership with that institution.
+          affiliated with, sponsored by, or endorsed by any university or academic
+          institution. Use of a university email address for verification purposes does
+          not imply any partnership with that institution.
         </p>
       </section>
 

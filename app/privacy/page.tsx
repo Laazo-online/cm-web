@@ -29,8 +29,8 @@ export default function PrivacyPolicyPage() {
           verified students form meaningful conversations before appearance becomes the
           focus. New students match anonymously, chat behind an AI-generated
           introduction, and may later choose to mutually reveal photos with a match.
-          Laazo is currently available only to students of Christ University, and is
-          intended solely for users who are 18 years of age or older.
+          Laazo is currently available only to students of select partner universities,
+          and is intended solely for users who are 18 years of age or older.
         </p>
       </section>
 
@@ -49,8 +49,8 @@ export default function PrivacyPolicyPage() {
         <h3>Profile Information</h3>
         <p>
           During onboarding we collect your date of birth, gender, gender preference,
-          and your university and campus. Access to Laazo is currently limited to Christ
-          University&rsquo;s allow-listed email domains.
+          and your university and campus. Access to Laazo is currently limited to an
+          allow-listed set of university email domains.
         </p>
 
         <h3>Age Confirmation</h3>
@@ -261,9 +261,9 @@ export default function PrivacyPolicyPage() {
         <h2>University Affiliation</h2>
         <p>
           Laazo is an independent platform and is not officially affiliated with,
-          sponsored by, or endorsed by Christ University or any other academic
-          institution. References to a university are made solely to describe
-          eligibility for the Service.
+          sponsored by, or endorsed by any university or academic institution.
+          References to a university are made solely to describe eligibility for the
+          Service.
         </p>
       </section>
 
