@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'The rules that govern your use of Laazo.',
 };
 
-const EFFECTIVE_DATE = 'July 8, 2026';
+const EFFECTIVE_DATE = 'July 25, 2026';
 
 export default function TermsPage() {
   return (
@@ -23,20 +23,36 @@ export default function TermsPage() {
 
       <section>
         <h2>Eligibility (18+)</h2>
+        <p>You must be at least 18 years old to use Laazo.</p>
+      </section>
+
+      <section>
+        <h2>Age Confirmation</h2>
         <p>
-          You must be at least 18 years old to use Laazo. We verify your date of birth
-          during onboarding and will not create a profile for anyone under 18.
+          During onboarding, we ask for your date of birth through a neutral,
+          plainly-worded screen that does not indicate any minimum age requirement, so as
+          not to encourage inaccurate answers. This is a self-declared confirmation and
+          not an independent age verification. If your declared date of birth indicates
+          you are under 18, you will not be permitted to create an account, and your
+          email address will be permanently blocked from future registration attempts —
+          this block applies to the email address itself and cannot be bypassed by
+          reinstalling the app, creating a new session, or otherwise retrying. If you
+          believe you were blocked in error, you may contact{' '}
+          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a> for manual
+          review. Separately, Google Play&rsquo;s own age-restriction tools may
+          independently limit access to the app for accounts Google determines belong to
+          a minor. Attempting to falsify your age or otherwise circumvent this
+          eligibility requirement is a violation of these Terms.
         </p>
       </section>
 
       <section>
         <h2>University Email Requirement</h2>
         <p>
-          Laazo is exclusive to verified students at participating universities. You
-          must sign up with a university email address from an approved campus domain
-          and verify it with a one-time passcode. Attempting to bypass this
-          verification, or using an email address that does not belong to you, is a
-          violation of these Terms.
+          Laazo is exclusive to verified students at Christ University. You must sign up
+          with an approved Christ University email address and verify it with a one-time
+          passcode. Attempting to bypass this verification, or using an email address
+          that does not belong to you, is a violation of these Terms.
         </p>
       </section>
 
@@ -69,7 +85,11 @@ export default function TermsPage() {
           Laazo has zero tolerance for child sexual abuse and exploitation (CSAE). Any
           account involved in this kind of content or behavior is removed immediately and
           reported to the National Center for Missing &amp; Exploited Children (NCMEC)
-          and/or law enforcement, as required by law.
+          and/or law enforcement, as required by law. Reports or concerns relating to
+          child safety on Laazo can be directed to our designated Child Safety point of
+          contact at <a href="mailto:childsafety@laazo.online">childsafety@laazo.online</a>,
+          which is monitored by our Child Safety team, who are responsible for reviewing
+          and acting on such reports.
         </p>
       </section>
 
@@ -132,9 +152,11 @@ export default function TermsPage() {
         <h2>Deleting Your Account</h2>
         <p>
           You can delete your own account at any time from within the app (You → Delete
-          profile). This permanently removes your account and is not reversible. See our{' '}
-          <a href="/privacy">Privacy Policy</a> for what happens to your data when you do
-          this.
+          profile). This permanently removes your account, profile, and chat history —
+          including your username, profile, and past conversations, from the view of
+          anyone you had matched with — and is not reversible. See our{' '}
+          <a href="/privacy">Privacy Policy</a> for full details on what happens to your
+          data when you do this.
         </p>
       </section>
 
@@ -152,6 +174,26 @@ export default function TermsPage() {
       </section>
 
       <section>
+        <h2>Content Ownership and Takedown Requests</h2>
+        <p>
+          If you believe content on Laazo infringes your intellectual property rights,
+          contact us at <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>{' '}
+          with a description of the content and your rights in it, and we will review
+          and take appropriate action.
+        </p>
+      </section>
+
+      <section>
+        <h2>University Affiliation</h2>
+        <p>
+          Laazo is an independent, privately operated platform and is not officially
+          affiliated with, sponsored by, or endorsed by Christ University or any other
+          academic institution. Use of a university email address for verification
+          purposes does not imply any partnership with that institution.
+        </p>
+      </section>
+
+      <section>
         <h2>Limitation of Liability</h2>
         <p>
           Laazo is provided &ldquo;as is.&rdquo; We do not guarantee that you will be
@@ -164,10 +206,45 @@ export default function TermsPage() {
       </section>
 
       <section>
+        <h2>Indemnification</h2>
+        <p>
+          You agree to indemnify and hold Laazo, its officers, employees, and affiliates
+          harmless from any claims, damages, losses, or expenses (including reasonable
+          legal fees) arising out of your use of the Service, your violation of these
+          Terms, or your interactions with other users.
+        </p>
+      </section>
+
+      <section>
+        <h2>Governing Law and Jurisdiction</h2>
+        <p>
+          These Terms are governed by the laws of India. Any disputes arising out of or
+          relating to these Terms or the Service will be subject to the exclusive
+          jurisdiction of the courts of Bengaluru, India.
+        </p>
+      </section>
+
+      <section>
+        <h2>General Provisions</h2>
+        <p>
+          If any provision of these Terms is found to be unenforceable, the remaining
+          provisions will continue in full force and effect. These Terms, together with
+          our Privacy Policy, constitute the entire agreement between you and Laazo
+          regarding the Service. Our failure to enforce any right or provision of these
+          Terms will not be considered a waiver of those rights. You may not assign or
+          transfer your rights under these Terms without our consent; we may assign
+          these Terms in connection with a merger, acquisition, or sale of assets.
+        </p>
+      </section>
+
+      <section>
         <h2>Contact</h2>
         <p>
           Questions about these Terms can be sent to{' '}
           <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
+          <br />
+          Child safety reports can be sent to{' '}
+          <a href="mailto:childsafety@laazo.online">childsafety@laazo.online</a>.
         </p>
       </section>
 
