@@ -56,40 +56,31 @@ export default function PrivacyPolicyPage() {
         <h3>Age Confirmation</h3>
         <p>
           Laazo is intended only for users 18 and older. We ask for your date of birth
-          through a neutral age screen — a plain entry field that does not hint at any
-          minimum age, so as not to encourage you to enter an inaccurate date. This is a
-          self-declared confirmation, not an independent identity or age verification. If
-          the date you enter indicates you are under 18, your account and the university
-          email address you used are permanently blocked from creating a new account.
-          This block is tied to your email address, not just your device or session, so
-          it cannot be bypassed by reinstalling the app or starting over. If you believe
-          you were blocked in error (for example, due to a typing mistake), you can
-          contact us at{' '}
-          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>, and our team
-          will manually review and, where appropriate, correct or lift the block. In
-          addition to this in-app screening, Google Play&rsquo;s own platform-level age
-          controls may independently restrict app access for accounts Google identifies
-          as belonging to a minor.
+          during onboarding to confirm you meet this age requirement. If the information
+          you provide indicates you are under 18, you will not be able to create or use
+          an account. Google Play&rsquo;s own platform-level age controls may also
+          independently restrict app access for accounts Google identifies as belonging
+          to a minor. If you believe your account was restricted in error, you can
+          contact us at <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
         </p>
 
         <h3>Onboarding Responses</h3>
         <p>
           We collect your answers to a fixed set of tap-based personality questions, and
-          your free-text answers to three follow-up questions that are personalized to
-          you (see &ldquo;AI Generated Content&rdquo; below).
+          your free-text answers to three follow-up questions personalized based on
+          those answers.
         </p>
 
         <h3>AI Generated Content</h3>
         <p>
           We use a third-party AI inference provider (currently Groq, running
-          open-weight large language models) to (1) generate three personalized
-          follow-up questions from your tap-based answers, and (2) generate a one-time
-          anonymous &ldquo;Pitch,&rdquo; a few conversation starters, and an optional fun
-          fact from all of your onboarding answers. This generated content is created
-          once and reused for every match — it is not regenerated per match. Our AI
-          provider processes this data solely on our behalf, as a service provider, and
-          does not use it to train its own models or for any other purpose of its own. AI
-          does not decide who you are matched with, and generated content is designed to
+          open-weight large language models) to generate a one-time anonymous
+          &ldquo;Pitch,&rdquo; a few conversation starters, and an optional fun fact from
+          your onboarding answers. This generated content is created once and reused for
+          every match — it is not regenerated per match. Our AI provider processes this
+          data solely on our behalf, as a service provider, and does not use it to train
+          its own models or for any other purpose of its own. AI does not decide who you
+          are matched with, and generated content is designed to
           avoid exposing personally identifying details such as your name, department,
           clubs, or living location.
         </p>

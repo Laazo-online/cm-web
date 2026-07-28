@@ -29,20 +29,16 @@ export default function TermsPage() {
       <section>
         <h2>Age Confirmation</h2>
         <p>
-          During onboarding, we ask for your date of birth through a neutral,
-          plainly-worded screen that does not indicate any minimum age requirement, so as
-          not to encourage inaccurate answers. This is a self-declared confirmation and
-          not an independent age verification. If your declared date of birth indicates
-          you are under 18, you will not be permitted to create an account, and your
-          email address will be permanently blocked from future registration attempts —
-          this block applies to the email address itself and cannot be bypassed by
-          reinstalling the app, creating a new session, or otherwise retrying. If you
-          believe you were blocked in error, you may contact{' '}
-          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a> for manual
-          review. Separately, Google Play&rsquo;s own age-restriction tools may
-          independently limit access to the app for accounts Google determines belong to
-          a minor. Attempting to falsify your age or otherwise circumvent this
-          eligibility requirement is a violation of these Terms.
+          During onboarding, we ask for your date of birth to confirm you meet our
+          minimum age requirement. This is a self-declared confirmation and not an
+          independent age verification. If your declared date of birth indicates you are
+          under 18, you will not be permitted to create an account. Separately, Google
+          Play&rsquo;s own age-restriction tools may independently limit access to the
+          app for accounts Google determines belong to a minor. If you believe your
+          account was restricted in error, you may contact{' '}
+          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>. Attempting to
+          falsify your age or otherwise circumvent this eligibility requirement is a
+          violation of these Terms.
         </p>
       </section>
 
