@@ -1,50 +1,85 @@
+import type { Metadata } from "next";
+import { AnonymityVisual } from "@/components/landing/AnonymityVisual";
+import { ClosingCta } from "@/components/landing/ClosingCta";
+import { Footer } from "@/components/landing/Footer";
+import { Hero } from "@/components/landing/Hero";
+import { Manifesto } from "@/components/landing/Manifesto";
+import { MatchesVisual } from "@/components/landing/MatchesVisual";
+import { Nav } from "@/components/landing/Nav";
+import { PrivacySection } from "@/components/landing/PrivacySection";
+import { ValueSection } from "@/components/landing/ValueSection";
+import { VerifiedVisual } from "@/components/landing/VerifiedVisual";
+
+export const metadata: Metadata = {
+  title: "laazo. — be raw. be real.",
+  description: "Connect with people from your college — no profiles, no performance, no pretence.",
+};
+
 export default function Home() {
   return (
-    <div className="lz-welcome relative flex min-h-screen flex-col overflow-hidden">
-      <div className="lz-glow pointer-events-none absolute inset-0" />
+    <div className="w-full overflow-x-hidden bg-(--fern-800)">
+      <Nav />
+      <Hero />
+      <Manifesto />
 
-      <div className="relative flex items-center justify-between px-8 pt-5 text-[var(--paper)]">
-        <span className="text-[15px] font-semibold tracking-[0.02em]">
-          9:41
-        </span>
-      </div>
+      <ValueSection
+        id="anonymity"
+        index="01"
+        eyebrow="Anonymity"
+        theme="light"
+        heading={
+          <>
+            They never know
+            <br />
+            it&rsquo;s you.
+          </>
+        }
+        description={
+          <>
+            You show up as a codename — nothing else. Your name, your face, your details stay with you. The person
+            you&rsquo;re matched with sees a conversation, not a profile. You reveal yourself only when you{" "}
+            <em className="text-(--sand-300) italic">both</em> decide to.
+          </>
+        }
+        visual={<AnonymityVisual />}
+      />
 
-      <div className="relative flex flex-1 flex-col items-center justify-center px-10 pb-10 text-center">
-        <div className="flex-1" />
+      <ValueSection
+        id="matches"
+        index="02"
+        eyebrow="Guaranteed matches"
+        theme="dark"
+        heading={
+          <>
+            No swiping.
+            <br />
+            Just a match.
+          </>
+        }
+        description={
+          <>
+            No faces to judge in a split second, no endless deck to burn through. You join the matchmaking pool and
+            we pair you directly — and once you&rsquo;re in, a match is{" "}
+            <em className="text-(--sand-300) italic">guaranteed</em>. Everyone here came to actually talk.
+          </>
+        }
+        visual={<MatchesVisual />}
+      />
 
-        <h1
-          className="text-[clamp(64px,18vw,96px)] leading-[0.9] tracking-[-0.02em] text-[var(--paper)] lz-wordmark"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          laazo
-          <span className="lz-dot">.</span>
-        </h1>
+      <ValueSection
+        id="verified"
+        index="03"
+        eyebrow="Verified students"
+        theme="light"
+        visualWider
+        heading="Only real people from your university."
+        description="Every account is checked against a real university email before it's let in. So everyone you meet is a verified student on your campus — not a bot, not a stranger three time zones away. The same halls, the same lectures, the same late nights."
+        visual={<VerifiedVisual />}
+      />
 
-        <p
-          className="lz-tagline mt-[22px] text-[24px] italic leading-[1.3] text-[var(--paper-dim)]"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          anonymous, until it matters.
-        </p>
-
-        <div className="flex-1" />
-
-        <div className="lz-cta w-full max-w-[390px]">
-          <button
-            type="button"
-            className="lz-begin-btn h-[54px] w-full cursor-pointer rounded-[14px] border-none text-[17px] font-semibold tracking-[0.01em]"
-            style={{ fontFamily: "var(--font-lz-sans)" }}
-          >
-            Begin
-          </button>
-          <div
-            className="mt-5 text-center text-[11px] uppercase tracking-[0.16em] text-[var(--smoke)]"
-            style={{ fontFamily: "var(--font-lz-mono)" }}
-          >
-            by invitation &middot; verified students
-          </div>
-        </div>
-      </div>
+      <PrivacySection />
+      <ClosingCta />
+      <Footer />
     </div>
   );
 }
