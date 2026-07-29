@@ -7,13 +7,32 @@
   --font-display: "Instrument Serif", Georgia, serif;
   --font-lz-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --font-lz-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --font-lz-heading: Georgia, "Times New Roman", serif;
 
   --paper: #f4f0ee;
   --paper-dim: #c6bec0;
   --smoke: #948b90;
+  --smoke-dim: #6a6266;
   --rose-500: #de6e96;
   --rose-400: #e88cad;
   --ink-950: #0a0709;
+
+  /* Landing page — fern/sand palette (matches the shipped cm-app theme) */
+  --fern-900: #222a24;
+  --fern-800: #2c332d;
+  --fern-800-rgb: 44, 51, 45;
+  --fern-700: #39423a;
+  --fern-600: #49534a;
+  --fern-900-rgb: 34, 42, 36;
+
+  --sand-300: #e6e1d3;
+  --sand-400: #dfd7c4;
+  --sand-500: #d8cbaf;
+
+  --period: #b87664;
+
+  --border-subtle: rgba(230, 225, 211, 0.09);
+  --border-strong: rgba(230, 225, 211, 0.16);
 }
 
 @theme inline {
@@ -36,10 +55,46 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/*
+ * Themed scrollbar — a thin, low-contrast bar in the site's own palette
+ * instead of the OS default. Applied to the page (`html`) by default;
+ * add the `.lz-scrollbar` class to any other scrollable element to reuse
+ * the same treatment (e.g. a scrollable panel or modal body).
+ */
+html,
+.lz-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--smoke) transparent;
+}
+
+html::-webkit-scrollbar,
+.lz-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track,
+.lz-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+.lz-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--smoke);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+.lz-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--period);
+}
+
 @keyframes lz-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(22px);
   }
   to {
     opacity: 1;
@@ -62,7 +117,7 @@ body {
     opacity: 0;
   }
   60% {
-    transform: scale(1.35);
+    transform: scale(1.4);
   }
   100% {
     transform: scale(1);
@@ -70,68 +125,30 @@ body {
   }
 }
 
-.lz-welcome {
-  background: linear-gradient(
-    179deg,
-    #b3187c 0%,
-    #6e1c5c 17%,
-    #3a2230 44%,
-    #221913 74%,
-    #1b1410 100%
-  );
+@keyframes lz-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
 }
 
-.lz-hero {
-  background: linear-gradient(180deg, #f02c8e8e, #380833);
+/* Entrance-animation utilities — one-time, on-mount stagger (Hero copy).
+   Pair with an inline `animationDelay` per element for staggering. */
+.lz-anim-rise {
+  animation: lz-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.lz-glow {
-  background: radial-gradient(
-    135% 50% at 50% 0%,
-    rgba(255, 182, 220, 0.16),
-    transparent 58%
-  );
-  animation: lz-fade 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.lz-anim-fade {
+  animation: lz-fade 800ms ease both;
 }
 
-.lz-wordmark {
-  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
-}
-
-.lz-tagline {
-  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
-}
-
-.lz-cta {
-  animation: lz-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
-}
-
-.lz-dot {
+.lz-anim-dot {
   display: inline-block;
-  color: #ff5c97;
-  animation: lz-dot 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 640ms both;
-}
-
-.lz-begin-btn {
-  background: var(--rose-500);
-  color: var(--ink-950);
-  box-shadow: 0 8px 30px rgba(222, 110, 150, 0.28);
-  transition:
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 120ms,
-    box-shadow 200ms;
-}
-
-.lz-begin-btn:hover {
-  background: var(--rose-400);
-  box-shadow: 0 10px 36px rgba(222, 110, 150, 0.38);
-}
-
-.lz-begin-btn:active {
-  transform: scale(0.97);
-}
-
-.lz-begin-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px rgba(222, 110, 150, 0.3);
+  animation: lz-dot 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
