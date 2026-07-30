@@ -33,6 +33,8 @@
 
   --border-subtle: rgba(230, 225, 211, 0.09);
   --border-strong: rgba(230, 225, 211, 0.16);
+  --danger: #c9564a;
+  --danger-bg: rgba(201, 86, 74, 0.14);
 }
 
 @theme inline {
