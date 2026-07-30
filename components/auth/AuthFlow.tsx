@@ -93,7 +93,11 @@ export function AuthFlow() {
   const stepProps: StepProps = { state, update, error, setError, finish };
 
   return (
-    <AuthCard eyebrow={STEP_EYEBROW[state.step]} title={stepTitle(state)} onBack={back ? () => update({ step: back }) : undefined}>
+    <AuthCard
+      eyebrow={STEP_EYEBROW[state.step]}
+      title={stepTitle(state)}
+      onBack={back ? () => update({ step: back, resetMode: back === "entry" ? false : state.resetMode }) : undefined}
+    >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {state.step === "entry" && <EntryStep {...stepProps} />}
       {state.step === "verify" && <VerifyStep {...stepProps} />}

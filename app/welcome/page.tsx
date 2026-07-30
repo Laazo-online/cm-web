@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/server/session";
 
 export const metadata: Metadata = {
   title: "Welcome — laazo.",
 };
 
-export default async function WelcomePage() {
-  const session = await getSession();
-  if (!session.authenticated) redirect("/login");
-
+export default function WelcomePage() {
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 text-center">
       <div>
