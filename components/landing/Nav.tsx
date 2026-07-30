@@ -21,7 +21,7 @@ export function Nav() {
           </Link>
         ))}
       </div>
-      <PillButton href="#download">Login/Signup</PillButton>
+      <PillButton href="/login">Login/Signup</PillButton>
     </nav>
   );
 }
