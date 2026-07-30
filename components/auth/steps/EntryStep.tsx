@@ -1,6 +1,55 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { FormButton } from "../FormButton";
+import { FormInput } from "../FormInput";
+import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
-export function EntryStep({ state, update }: StepProps) {
+export function EntryStep({ state, update, setError, finish }: StepProps) {
+  const { checkEmail, login } = useAuth();
+  const [email, setEmail] = useState(state.email);
+  const [password, setPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [existingEmailNote, setExistingEmailNote] = useState(false);
+
+  const handleSignupSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setExistingEmailNote(false);
+    setSubmitting(true);
+    const { exists, blocked, error } = await checkEmail(email);
+    setSubmitting(false);
+    if (error) {
+      setError(error);
+      return;
+    }
+    if (blocked) {
+      update({ step: "restricted" });
+      return;
+    }
+    if (exists) {
+      setExistingEmailNote(true);
+      update({ mode: "login", email: email.trim() });
+      return;
+    }
+    update({ email: email.trim(), step: "verify" });
+  };
+
+  const handleLoginSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    const error = await login(email, password);
+    setSubmitting(false);
+    if (error) {
+      setError(error);
+      return;
+    }
+    finish();
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex gap-2 rounded-full bg-(--fern-800) p-1">
@@ -25,9 +74,69 @@ export function EntryStep({ state, update }: StepProps) {
           Log in
         </button>
       </div>
-      <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        {state.mode === "signup" ? "Signup form coming in a later step." : "Login form coming in a later step."}
-      </p>
+
+      {existingEmailNote && state.mode === "login" && (
+        <p className="text-[13px] text-(--sand-400)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+          That email&rsquo;s already registered — enter your password to log in.
+        </p>
+      )}
+
+      {state.mode === "signup" ? (
+        <form className="flex flex-col gap-5" onSubmit={handleSignupSubmit}>
+          <FormInput
+            label="University email"
+            type="email"
+            placeholder="name@university.in"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={submitting}
+            required
+          />
+          <label
+            className="flex items-start gap-2 text-[13px] text-(--paper-dim)"
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          >
+            <input
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(event) => setTermsAccepted(event.target.checked)}
+              className="mt-0.5"
+            />
+            I agree to the Terms and Privacy Policy.
+          </label>
+          <FormButton disabled={submitting || email.length < 5 || !termsAccepted}>
+            {submitting ? "Continuing…" : "Continue"}
+          </FormButton>
+        </form>
+      ) : (
+        <form className="flex flex-col gap-5" onSubmit={handleLoginSubmit}>
+          <FormInput
+            label="University email"
+            type="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={submitting}
+            required
+          />
+          <FormInput
+            label="Password"
+            type="password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={submitting}
+            required
+          />
+          <FormButton disabled={submitting || email.length < 5 || password.length < 1}>
+            {submitting ? "Logging in…" : "Log in"}
+          </FormButton>
+        </form>
+      )}
     </div>
   );
 }
