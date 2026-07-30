@@ -1,9 +1,16 @@
+import { PasswordFields } from "../PasswordFields";
+import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
-export function CreatePasswordStep(_props: StepProps) {
+export function CreatePasswordStep({ state, setError, finish }: StepProps) {
+  const { completeSignup } = useAuth();
+
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-      Password creation is coming in a later step.
-    </p>
+    <PasswordFields
+      submitLabel="Continue"
+      onSubmit={(password) => completeSignup(state.email, password)}
+      onSuccess={finish}
+      onError={setError}
+    />
   );
 }
