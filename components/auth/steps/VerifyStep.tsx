@@ -1,9 +1,95 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { FormButton } from "../FormButton";
+import { OtpInput } from "../OtpInput";
+import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
-export function VerifyStep({ state }: StepProps) {
+const CODE_LENGTH = 6;
+const RESEND_COOLDOWN = 30;
+
+export function VerifyStep({ state, update, setError }: StepProps) {
+  const { sendOtp, verifyOtp, clearOtpSession } = useAuth();
+  const [code, setCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
+  const initialSendFired = useRef(false);
+
+  // Fires once, right when this step is first reached for a fresh signup —
+  // mirrors cm-app's verify.tsx sending the initial code itself, including
+  // clearing any stale Supabase session first. Skipped in reset mode: the
+  // forgot-password flow already sent its own code before navigating here
+  // (see EntryStep's handleForgotPassword in Task 15).
+  useEffect(() => {
+    if (initialSendFired.current || state.resetMode) return;
+    initialSendFired.current = true;
+    (async () => {
+      await clearOtpSession();
+      const error = await sendOtp(state.email);
+      if (error) setError(error);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  const handleVerify = async (token: string) => {
+    setError(null);
+    setSubmitting(true);
+    const error = await verifyOtp(state.email, token);
+    setSubmitting(false);
+    if (error) {
+      setError(error);
+      setCode("");
+      return;
+    }
+    update({ step: state.resetMode ? "reset-password" : "verify-age" });
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: auto-submit once all 6 digits are entered
+    if (code.length === CODE_LENGTH && !submitting) handleVerify(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  const handleResend = async () => {
+    if (cooldown > 0) return;
+    setResending(true);
+    const error = await sendOtp(state.email);
+    setResending(false);
+    if (error) {
+      setError(error);
+      return;
+    }
+    setCooldown(RESEND_COOLDOWN);
+  };
+
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-      OTP verification for {state.email || "your email"} is coming in a later step.
-    </p>
+    <div className="flex flex-col gap-6">
+      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        We sent a 6-digit code to <span className="text-(--sand-300)">{state.email}</span>.
+      </p>
+      <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} disabled={submitting} />
+      <div className="flex items-center gap-2 text-[13px]" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <span className="text-(--paper-dim)">Didn&rsquo;t get it?</span>
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={cooldown > 0 || resending}
+          className="font-medium text-(--sand-400) hover:enabled:text-(--sand-300) disabled:text-(--smoke)"
+        >
+          {resending ? "Sending…" : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+        </button>
+      </div>
+      <FormButton type="button" onClick={() => handleVerify(code)} disabled={code.length < CODE_LENGTH || submitting}>
+        {submitting ? "Verifying…" : "Verify"}
+      </FormButton>
+    </div>
   );
 }
