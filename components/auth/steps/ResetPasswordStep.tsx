@@ -1,9 +1,11 @@
+import { PasswordFields } from "../PasswordFields";
+import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
-export function ResetPasswordStep(_props: StepProps) {
+export function ResetPasswordStep({ setError, finish }: StepProps) {
+  const { completePasswordReset } = useAuth();
+
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-      Password reset is coming in a later step.
-    </p>
+    <PasswordFields submitLabel="Save password" onSubmit={completePasswordReset} onSuccess={finish} onError={setError} />
   );
 }

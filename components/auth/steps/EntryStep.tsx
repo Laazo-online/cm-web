@@ -7,11 +7,12 @@ import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
 export function EntryStep({ state, update, setError, finish }: StepProps) {
-  const { checkEmail, login } = useAuth();
+  const { checkEmail, login, requestPasswordReset } = useAuth();
   const [email, setEmail] = useState(state.email);
   const [password, setPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [existingEmailNote, setExistingEmailNote] = useState(false);
 
   const handleSignupSubmit = async (event: FormEvent) => {
@@ -48,6 +49,22 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
       return;
     }
     finish();
+  };
+
+  const handleForgotPassword = async () => {
+    if (email.length < 5) {
+      setError("Enter your email first.");
+      return;
+    }
+    setError(null);
+    setResetting(true);
+    const error = await requestPasswordReset(email);
+    setResetting(false);
+    if (error) {
+      setError(error);
+      return;
+    }
+    update({ email: email.trim(), resetMode: true, step: "verify" });
   };
 
   return (
@@ -132,6 +149,15 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
             disabled={submitting}
             required
           />
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            disabled={resetting}
+            className="self-start text-[13px] font-medium text-(--sand-400) hover:text-(--sand-300) disabled:opacity-40"
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          >
+            {resetting ? "Sending code…" : "Forgot password?"}
+          </button>
           <FormButton disabled={submitting || email.length < 5 || password.length < 1}>
             {submitting ? "Logging in…" : "Log in"}
           </FormButton>
