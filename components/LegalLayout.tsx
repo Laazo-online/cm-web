@@ -27,6 +27,12 @@ export function LegalLayout({ title, effectiveDate, children }: Props) {
             <Link href="/privacy" className="hover:text-zinc-950 dark:hover:text-zinc-50">
               Privacy
             </Link>
+            <Link
+              href="/delete-account"
+              className="hover:text-zinc-950 dark:hover:text-zinc-50"
+            >
+              Delete Account
+            </Link>
           </nav>
         </div>
         <div className="h-[3px] w-full" style={{ backgroundImage: BRAND_GRADIENT }} />
@@ -49,6 +55,7 @@ export function LegalLayout({ title, effectiveDate, children }: Props) {
             [&_h3]:mt-6 [&_h3]:mb-1
             [&_p]:mt-3
             [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5
+            [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5
             [&_a]:font-medium [&_a]:text-zinc-950 [&_a]:underline [&_a]:underline-offset-2 [&_a]:dark:text-zinc-50
             [&_strong]:font-semibold [&_strong]:text-zinc-950 [&_strong]:dark:text-zinc-50
           "
