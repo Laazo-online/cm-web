@@ -14,7 +14,7 @@ export default function DeleteAccountPage() {
       <section>
         <p>
           This page describes how to delete your account and data in <strong>Laazo</strong>,
-          developed and published by Sajal Chandra and Harshmeet Bath.
+          
         </p>
       </section>
 
