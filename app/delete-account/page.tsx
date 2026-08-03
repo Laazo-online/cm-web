@@ -33,8 +33,22 @@ export default function DeleteAccountPage() {
       </section>
 
       <section>
+        <h2>If You No Longer Have the App or Can&rsquo;t Sign In</h2>
+        <p>
+          If you no longer have the app installed, or can&rsquo;t sign in to use the in-app
+          option above, email{' '}
+          <a href="mailto:privacy@laazo.online">privacy@laazo.online</a> from your registered
+          university email address and request account deletion. We will manually verify and
+          delete your account and all associated data within 7 days of your request.
+        </p>
+      </section>
+
+      <section>
         <h2>What Gets Deleted</h2>
-        <p>The following is deleted immediately and permanently:</p>
+        <p>
+          The following is deleted immediately and permanently (or within 7 days, for
+          requests made by email):
+        </p>
         <ul>
           <li>Your profile, onboarding answers, and AI-generated Pitch.</li>
           <li>Your photos, removed from storage.</li>
@@ -67,8 +81,9 @@ export default function DeleteAccountPage() {
           </li>
         </ul>
         <p>
-          There is no additional retention window — deletion is immediate, not scheduled for
-          a later purge.
+          There is no additional retention window beyond what&rsquo;s described above —
+          in-app deletion is immediate, and email-requested deletion is completed within 7
+          days.
         </p>
       </section>
 
