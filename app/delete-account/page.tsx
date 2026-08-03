@@ -13,7 +13,7 @@ export default function DeleteAccountPage() {
     <LegalLayout title="Delete Your Account" effectiveDate={EFFECTIVE_DATE}>
       <section>
         <p>
-          This page describes how to delete your account and data in <strong>Laazo</strong>,
+          This page describes how to delete your account and data in <strong>Laazo</strong>
           
         </p>
       </section>
