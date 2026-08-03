@@ -96,8 +96,8 @@ export default function PrivacyPolicyPage() {
         <h3>Chat Messages</h3>
         <p>
           Messages you send to matches are encrypted at rest using AES-256-GCM with a
-          key managed by Laazo. Delivery and read status are stored to support normal
-          chat functionality (e.g. read receipts).
+          key managed by Laazo. We do not track or store online/offline presence, or
+          whether a message has been delivered or read — Laazo has no read receipts.
         </p>
 
         <h3>Chat Encryption</h3>
@@ -111,9 +111,11 @@ export default function PrivacyPolicyPage() {
 
         <h3>Device &amp; Diagnostic Information</h3>
         <p>
-          If you enable notifications, we register a push notification token for your
-          device (via Apple&rsquo;s and Google&rsquo;s push services, through Expo) so we
-          can deliver match and message alerts. We also use Sentry for crash and error
+          If you enable notifications, we use OneSignal, a third-party push notification
+          service, to deliver match and message alerts to your device. Your device is
+          linked to your account through OneSignal using your account identifier only —
+          never your email, password, or message content — so we can target
+          notifications to the right device. We also use Sentry for crash and error
           reporting, which automatically collects technical diagnostic data — such as
           device model, OS version, IP address, and error stack traces — when the app
           crashes or encounters an error. Your IP address collected in this way may be
@@ -132,8 +134,8 @@ export default function PrivacyPolicyPage() {
           <li><strong>Amazon Web Services (S3)</strong> — secure storage of profile photos.</li>
           <li><strong>Sentry</strong> — crash and error diagnostics.</li>
           <li>
-            <strong>Expo</strong> — delivers push notifications for matches and messages
-            via Apple&rsquo;s and Google&rsquo;s push services.
+            <strong>OneSignal</strong> — delivers push notifications for new matches and
+            messages to your device.
           </li>
         </ul>
         <p>
