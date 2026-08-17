@@ -30,11 +30,13 @@ export interface PhotoUploadUrl {
 
 // Single mapping from status to destination route, used by both the
 // server-side entry redirect (app/onboarding/page.tsx) and anything else
-// that already has a fetched status. 'completed' goes to /welcome, not a
-// /matches tab — cm-web has no post-onboarding app surface yet, /welcome is
-// the current stand-in landing page for a fully-onboarded account.
+// that already has a fetched status. 'completed' goes straight to
+// /matches — /welcome is a one-time interstitial reached only right after
+// finishing onboarding (see app/onboarding/photos/page.tsx's own
+// router.push("/welcome")), never through this status-resolution path, so
+// a returning user never sees it again on login/session-resume.
 export function resolveOnboardingRoute(status: OnboardingStatus): string {
-  if (status.onboardingStatus === "completed") return "/welcome";
+  if (status.onboardingStatus === "completed") return "/matches";
 
   switch (status.onboardingStep) {
     case "not_started":
