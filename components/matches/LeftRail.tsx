@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { useCurrentUser } from "./CurrentUserContext";
+
+export function LeftRail({ onClose }: { onClose: () => void }) {
+  const me = useCurrentUser();
+  const { logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-40 bg-black/40"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div className="fixed left-0 top-0 z-50 flex h-full w-72 flex-col gap-1 bg-(--fern-700) p-5 shadow-xl">
+        <p
+          className="mb-4 truncate text-sm text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-heading)" }}
+        >
+          {me.displayHandle}
+        </p>
+        <Link
+          href="/matches/profile"
+          onClick={onClose}
+          className="rounded-md px-3 py-2 text-left text-(--paper-dim) hover:bg-(--fern-600)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
+          Profile
+        </Link>
+        <Link
+          href="/matches/review"
+          onClick={onClose}
+          className="rounded-md px-3 py-2 text-left text-(--paper-dim) hover:bg-(--fern-600)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
+          Review
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="mt-auto rounded-md px-3 py-2 text-left text-(--danger) hover:bg-(--fern-600)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
+          Logout
+        </button>
+      </div>
+    </>
+  );
+}
