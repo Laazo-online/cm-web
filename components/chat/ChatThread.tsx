@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/components/matches/CurrentUserContext";
 import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
+import { RevealModal } from "./RevealModal";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
 export function ChatThread({
@@ -39,8 +40,6 @@ export function ChatThread({
     pitchCard: initialPitchCard,
   });
   const [revealOpen, setRevealOpen] = useState(false);
-  void initialRevealStatus; // consumed starting Task 14
-  void revealOpen; // consumed starting Task 14
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
 
@@ -67,6 +66,13 @@ export function ChatThread({
         onSend={sendMessage}
         onTyping={notifyTyping}
       />
+      {revealOpen && (
+        <RevealModal
+          matchId={matchId}
+          initialStatus={initialRevealStatus}
+          onClose={() => setRevealOpen(false)}
+        />
+      )}
     </div>
   );
 }
