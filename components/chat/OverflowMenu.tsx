@@ -91,7 +91,8 @@ export function OverflowMenu({
         <button
           type="button"
           onClick={onClose}
-          className="block w-full px-3 py-2 text-left text-xs text-(--paper-dim) hover:bg-(--fern-600)"
+          disabled={pending}
+          className="block w-full px-3 py-2 text-left text-xs text-(--paper-dim) hover:bg-(--fern-600) disabled:opacity-40"
         >
           Close
         </button>
