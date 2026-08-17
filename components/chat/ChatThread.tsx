@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useChat } from "@/hooks/useChat";
+import { useReveal } from "@/hooks/useReveal";
 import { useCurrentUser } from "@/components/matches/CurrentUserContext";
 import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
+import { TypingIndicator } from "@/components/landing/TypingIndicator";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
 export function ChatThread({
@@ -26,6 +28,7 @@ export function ChatThread({
   const {
     messages,
     pitchCard,
+    otherTyping,
     nextCursor,
     loadingOlder,
     loadOlder,
@@ -39,6 +42,11 @@ export function ChatThread({
     nextCursor: initialNextCursor,
     pitchCard: initialPitchCard,
   });
+  // Hoisted up from RevealModal so its socket listeners (photo:requested /
+  // photo:revealed) run for the whole lifetime of the open thread, not just
+  // while the modal happens to be open — otherwise an event that arrives
+  // while it's closed is silently missed.
+  const reveal = useReveal(matchId, initialRevealStatus);
   const [revealOpen, setRevealOpen] = useState(false);
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
@@ -62,6 +70,11 @@ export function ChatThread({
           onRetry={retryMessage}
         />
       </div>
+      {otherTyping && (
+        <div className="px-4 pb-1">
+          <TypingIndicator />
+        </div>
+      )}
       <Composer
         replyTo={replyTo}
         currentUserId={me.id}
@@ -72,8 +85,11 @@ export function ChatThread({
       />
       {revealOpen && (
         <RevealModal
-          matchId={matchId}
-          initialStatus={initialRevealStatus}
+          status={reveal.status}
+          photos={reveal.photos}
+          loadingPhotos={reveal.loadingPhotos}
+          error={reveal.error}
+          requestReveal={reveal.requestReveal}
           onClose={() => setRevealOpen(false)}
         />
       )}

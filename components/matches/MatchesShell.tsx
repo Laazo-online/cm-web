@@ -34,7 +34,7 @@ export function MatchesShell({
         <ProfileAvatarButton onClick={() => setRailOpen(true)} />
         {railOpen && <LeftRail onClose={() => setRailOpen(false)} />}
         <div
-          className={`h-full w-full flex-col pt-16 lg:flex lg:w-[360px] lg:flex-none lg:border-r lg:border-(--border-subtle) lg:pt-0 ${
+          className={`h-full w-full flex-col pt-16 lg:flex lg:w-[360px] lg:flex-none lg:border-r lg:border-(--border-subtle) ${
             showingList ? "flex" : "hidden"
           }`}
         >
@@ -45,7 +45,7 @@ export function MatchesShell({
           />
         </div>
         <div
-          className={`h-full min-w-0 flex-1 lg:flex ${
+          className={`h-full min-w-0 flex-1 pt-16 lg:flex ${
             showingList ? "hidden" : "flex"
           }`}
         >

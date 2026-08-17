@@ -27,19 +27,43 @@ export function MessageList({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isFirstRenderRef = useRef(true);
+  // Kept in sync on every scroll event (not recomputed after a new message
+  // renders), so it always reflects "was the user near the bottom right
+  // before this update" — deliberately scrolled-up readers don't get
+  // yanked back down by an incoming message.
+  const isNearBottomRef = useRef(true);
+  const lastMessageIdRef = useRef<string | null>(
+    messages.length > 0 ? messages[messages.length - 1].id : null,
+  );
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
     if (isFirstRenderRef.current) {
       el.scrollTop = el.scrollHeight;
       isFirstRenderRef.current = false;
+      lastMessageIdRef.current = messages[messages.length - 1]?.id ?? null;
+      return;
     }
-  }, [messages.length]);
+
+    // A "load older" prepend changes messages.length but leaves the newest
+    // (last) message unchanged, so it never yanks the viewport to the
+    // bottom — only a genuine append (sent or received message) does.
+    const newestId = messages[messages.length - 1]?.id ?? null;
+    const appended = newestId !== lastMessageIdRef.current;
+    lastMessageIdRef.current = newestId;
+
+    if (appended && isNearBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages]);
 
   const handleScroll = () => {
     const el = containerRef.current;
-    if (!el || loadingOlder || !nextCursor) return;
+    if (!el) return;
+    isNearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+    if (loadingOlder || !nextCursor) return;
     if (el.scrollTop < 80) onLoadOlder();
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import { parseMessageContent, truncateForQuote } from "@/lib/chatReply";
 
@@ -15,6 +16,14 @@ export function MessageBubble({
   onRetry: () => void;
 }) {
   const { quote, text } = parseMessageContent(message.content);
+  // Touch browsers don't reliably synthesize :hover, so the Reply button
+  // also needs a tap-to-toggle affordance — tapping the bubble content
+  // (not the Reply button itself) flips this. Hover/focus-within is kept
+  // for desktop/keyboard.
+  const [showActions, setShowActions] = useState(false);
+  const replyButtonClass = `text-xs text-(--paper-dim) ${
+    showActions ? "inline" : "hidden group-hover:inline group-focus-within:inline"
+  }`;
 
   return (
     <div
@@ -22,19 +31,16 @@ export function MessageBubble({
     >
       <div className="flex items-center gap-2">
         {!isOwn && (
-          <button
-            type="button"
-            onClick={onReply}
-            className="hidden text-xs text-(--paper-dim) group-hover:inline"
-          >
+          <button type="button" onClick={onReply} className={replyButtonClass}>
             Reply
           </button>
         )}
         <div
+          onClick={() => setShowActions((prev) => !prev)}
           className={
             isOwn
-              ? "max-w-[80%] rounded-[16px_16px_4px_16px] bg-(--sand-500) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--fern-800)"
-              : "max-w-[80%] rounded-[16px_16px_16px_4px] bg-(--fern-600) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--sand-300)"
+              ? "max-w-[80%] cursor-pointer rounded-[16px_16px_4px_16px] bg-(--sand-500) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--fern-800)"
+              : "max-w-[80%] cursor-pointer rounded-[16px_16px_16px_4px] bg-(--fern-600) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--sand-300)"
           }
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -46,11 +52,7 @@ export function MessageBubble({
           {text}
         </div>
         {isOwn && (
-          <button
-            type="button"
-            onClick={onReply}
-            className="hidden text-xs text-(--paper-dim) group-hover:inline"
-          >
+          <button type="button" onClick={onReply} className={replyButtonClass}>
             Reply
           </button>
         )}

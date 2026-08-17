@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
-import { cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { ChatThread } from "@/components/chat/ChatThread";
 import type { MessagePage, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
@@ -13,20 +13,31 @@ export default async function ChatThreadPage({
   const accessToken = await getValidAccessToken();
   if (!accessToken) redirect("/login");
 
-  const [messagePage, pitchCard, revealStatus] = await Promise.all([
-    cmServerAuthedRequest<MessagePage>(`/matches/${matchId}/messages`, {
-      method: "GET",
-      accessToken,
-    }),
-    cmServerAuthedRequest<PitchCardData | null>(`/matches/${matchId}/pitch`, {
-      method: "GET",
-      accessToken,
-    }),
-    cmServerAuthedRequest<RevealStatus>(`/matches/${matchId}/reveal-status`, {
-      method: "GET",
-      accessToken,
-    }),
-  ]);
+  let messagePage: MessagePage;
+  let pitchCard: PitchCardData | null;
+  let revealStatus: RevealStatus;
+  try {
+    [messagePage, pitchCard, revealStatus] = await Promise.all([
+      cmServerAuthedRequest<MessagePage>(`/matches/${matchId}/messages`, {
+        method: "GET",
+        accessToken,
+      }),
+      cmServerAuthedRequest<PitchCardData | null>(`/matches/${matchId}/pitch`, {
+        method: "GET",
+        accessToken,
+      }),
+      cmServerAuthedRequest<RevealStatus>(`/matches/${matchId}/reveal-status`, {
+        method: "GET",
+        accessToken,
+      }),
+    ]);
+  } catch (err) {
+    if (err instanceof CmServerError && err.status === 401) redirect("/login");
+    // A stale link to an ended/nonexistent match (403/404), or any other
+    // failure — the matches list is still a valid, actionable fallback.
+    if (err instanceof CmServerError) redirect("/matches");
+    throw err;
+  }
 
   return (
     <ChatThread

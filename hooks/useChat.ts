@@ -54,6 +54,23 @@ export function useChat(
       const page = await getMatchMessages(matchId, {
         since: `${newestWatermarkRef.current.id}|${newestWatermarkRef.current.createdAt}`,
       });
+
+      if (page.hasMore) {
+        // The reconnect gap exceeded cm-server's safety cap, so this delta
+        // is truncated and can't be trusted — fall back to a normal fresh
+        // page fetch instead of silently losing the messages that didn't
+        // fit, per cm-server's documented hasMore contract.
+        const fresh = await getMatchMessages(matchId, {});
+        setMessages(
+          [...fresh.messages].reverse().map((m) => ({ ...m, status: "sent" as const })),
+        );
+        setNextCursor(fresh.nextCursor ?? null);
+        newestWatermarkRef.current = fresh.messages[0]
+          ? { id: fresh.messages[0].id, createdAt: fresh.messages[0].createdAt }
+          : newestWatermarkRef.current;
+        return;
+      }
+
       if (page.messages.length === 0) return;
       setMessages((prev) => {
         const known = new Set(prev.map((m) => m.id));
@@ -235,19 +252,25 @@ export function useChat(
 
   const retryMessage = useCallback(
     (id: string) => {
-      setMessages((prev) => {
-        const msg = prev.find((m) => m.id === id);
-        if (!msg) return prev;
-        const clientMessageId = generateClientMessageId();
-        getChatSocket().emit("message", { matchId, clientMessageId, content: msg.content });
-        return prev.map((m) =>
+      // The emit must happen outside the setMessages updater — React can
+      // invoke a state updater more than once (guaranteed in Strict Mode
+      // dev, possible in prod), and each invocation would emit a duplicate
+      // "message" event with a distinct clientMessageId that cm-server has
+      // no way to dedupe. Read from `messages` (already in scope) to find
+      // what to retry, emit once, then apply a pure array transform.
+      const msg = messages.find((m) => m.id === id);
+      if (!msg) return;
+      const clientMessageId = generateClientMessageId();
+      getChatSocket().emit("message", { matchId, clientMessageId, content: msg.content });
+      setMessages((prev) =>
+        prev.map((m) =>
           m.id === id
             ? { ...m, status: "sending" as const, clientMessageId, id: clientMessageId }
             : m,
-        );
-      });
+        ),
+      );
     },
-    [matchId],
+    [matchId, messages],
   );
 
   const notifyTyping = useCallback(() => {

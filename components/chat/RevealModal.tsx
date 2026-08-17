@@ -1,22 +1,26 @@
 "use client";
 
-import { useReveal } from "@/hooks/useReveal";
-import type { RevealStatus } from "@/lib/chatApi";
+import type { RevealedPhoto, RevealStatus } from "@/lib/chatApi";
 
+// Presentational only — ChatThread hoists useReveal(matchId, ...) up so its
+// socket listeners run for the whole lifetime of the open thread rather
+// than just while this modal happens to be mounted, and passes the
+// resulting state/handlers down here as props.
 export function RevealModal({
-  matchId,
-  initialStatus,
+  status,
+  photos,
+  loadingPhotos,
+  error,
+  requestReveal,
   onClose,
 }: {
-  matchId: string;
-  initialStatus: RevealStatus;
+  status: RevealStatus;
+  photos: RevealedPhoto[] | null;
+  loadingPhotos: boolean;
+  error: string | null;
+  requestReveal: () => void;
   onClose: () => void;
 }) {
-  const { status, photos, loadingPhotos, error, requestReveal } = useReveal(
-    matchId,
-    initialStatus,
-  );
-
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-(--fern-700) p-5">
