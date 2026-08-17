@@ -57,18 +57,39 @@ export function useChat(
       if (page.messages.length === 0) return;
       setMessages((prev) => {
         const known = new Set(prev.map((m) => m.id));
-        const fresh = page.messages
-          .filter((m) => !known.has(m.id))
-          .map((m) => ({ ...m, status: "sent" as const }));
+        const fresh = page.messages.filter((m) => !known.has(m.id));
         if (fresh.length === 0) return prev;
         const last = fresh[fresh.length - 1];
         newestWatermarkRef.current = { id: last.id, createdAt: last.createdAt };
-        return [...prev, ...fresh];
+
+        // A resync can be the only delivery path for an ack that was lost to
+        // the same disconnect that triggered it — without reconciling against
+        // still-pending optimistic entries here, a "sending" bubble would be
+        // stuck forever alongside a duplicate "sent" one.
+        let next = prev;
+        const unmatchedFresh: typeof fresh = [];
+        for (const msg of fresh) {
+          if (msg.senderUserId === currentUserId) {
+            const pendingIdx = next.findIndex(
+              (m) =>
+                m.status === "sending" &&
+                m.senderUserId === currentUserId &&
+                m.content === msg.content,
+            );
+            if (pendingIdx !== -1) {
+              next = [...next];
+              next[pendingIdx] = { ...msg, status: "sent" };
+              continue;
+            }
+          }
+          unmatchedFresh.push(msg);
+        }
+        return [...next, ...unmatchedFresh.map((m) => ({ ...m, status: "sent" as const }))];
       });
     } catch {
       // best-effort catch-up; the next reconnect or a manual reload retries
     }
-  }, [matchId]);
+  }, [matchId, currentUserId]);
 
   useEffect(() => {
     const socket = getChatSocket();
