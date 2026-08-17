@@ -17,7 +17,10 @@ export function FeatureCard({ icon, title, description }: FeatureCardProps) {
       >
         {title}
       </h3>
-      <p className="text-[15px] leading-[1.6] text-(--smoke)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <p
+        className="text-[15px] leading-[1.6] text-(--smoke)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         {description}
       </p>
     </div>

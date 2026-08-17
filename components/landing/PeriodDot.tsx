@@ -5,7 +5,11 @@ interface PeriodDotProps {
 }
 
 /** The signature terracotta "." — closes the wordmark and each headline clause. */
-export function PeriodDot({ className = "text-(--period)", animated = false, delayMs = 0 }: PeriodDotProps) {
+export function PeriodDot({
+  className = "text-(--period)",
+  animated = false,
+  delayMs = 0,
+}: PeriodDotProps) {
   return (
     <span
       className={`inline-block ${className} ${animated ? "lz-anim-dot" : ""}`}

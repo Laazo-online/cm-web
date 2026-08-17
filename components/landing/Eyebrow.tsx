@@ -13,7 +13,10 @@ interface EyebrowProps {
  */
 export function Eyebrow({ children, className = "", style }: EyebrowProps) {
   return (
-    <span className={`uppercase ${className}`} style={{ fontFamily: "var(--font-lz-mono)", ...style }}>
+    <span
+      className={`uppercase ${className}`}
+      style={{ fontFamily: "var(--font-lz-mono)", ...style }}
+    >
       {children}
     </span>
   );

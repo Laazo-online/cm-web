@@ -8,7 +8,11 @@ import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/ssr/ChatCircleTex
 import { GlobeIcon } from "@phosphor-icons/react/dist/ssr/Globe";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { FlyoutOption } from "./FlyoutOption";
-import { pillButtonClassName, type PillButtonSize, type PillButtonVariant } from "./pillButtonStyles";
+import {
+  pillButtonClassName,
+  type PillButtonSize,
+  type PillButtonVariant,
+} from "./pillButtonStyles";
 
 interface ChatFlyoutButtonProps {
   variant?: PillButtonVariant;
@@ -22,7 +26,10 @@ const CLOSE_DELAY_MS = 150;
  * devices, since tap fires a click) reveals the three real ways in:
  * download for Android, download for iOS, or jump into the web chat.
  */
-export function ChatFlyoutButton({ variant = "sand", size = "md" }: ChatFlyoutButtonProps) {
+export function ChatFlyoutButton({
+  variant = "sand",
+  size = "md",
+}: ChatFlyoutButtonProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,10 +89,16 @@ export function ChatFlyoutButton({ variant = "sand", size = "md" }: ChatFlyoutBu
       {open && (
         <div className="absolute top-full left-1/2 z-50 w-[264px] -translate-x-1/2 pt-3">
           <div className="flex flex-col gap-1 rounded-[18px] border border-(--border-strong) bg-(--fern-700) p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-            <FlyoutOption href="#" icon={<AndroidLogoIcon size={18} weight="fill" />}>
+            <FlyoutOption
+              href="#"
+              icon={<AndroidLogoIcon size={18} weight="fill" />}
+            >
               Download for Android
             </FlyoutOption>
-            <FlyoutOption href="#" icon={<AppleLogoIcon size={18} weight="fill" />}>
+            <FlyoutOption
+              href="#"
+              icon={<AppleLogoIcon size={18} weight="fill" />}
+            >
               Download for iOS
             </FlyoutOption>
             <FlyoutOption href="#" icon={<GlobeIcon size={18} />}>

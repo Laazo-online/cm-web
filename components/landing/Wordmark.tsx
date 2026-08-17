@@ -18,7 +18,11 @@ export function Wordmark({
   return (
     <span className={className} style={{ fontFamily: "var(--font-display)" }}>
       laazo
-      <PeriodDot className={dotClassName} animated={animated} delayMs={dotDelayMs} />
+      <PeriodDot
+        className={dotClassName}
+        animated={animated}
+        delayMs={dotDelayMs}
+      />
     </span>
   );
 }

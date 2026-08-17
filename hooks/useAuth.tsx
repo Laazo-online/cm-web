@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
@@ -18,7 +24,10 @@ interface AuthContextValue {
   sendOtp: (email: string) => Promise<string | null>;
   verifyOtp: (email: string, token: string) => Promise<string | null>;
   clearOtpSession: () => Promise<void>;
-  recordUnderageSignup: (email: string, dateOfBirth: string) => Promise<string | null>;
+  recordUnderageSignup: (
+    email: string,
+    dateOfBirth: string,
+  ) => Promise<string | null>;
   completeSignup: (email: string, password: string) => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
   requestPasswordReset: (email: string) => Promise<string | null>;
@@ -29,7 +38,11 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   isAuthenticated: false,
   loading: true,
-  checkEmail: async () => ({ exists: false, blocked: false, error: "not initialized" }),
+  checkEmail: async () => ({
+    exists: false,
+    blocked: false,
+    error: "not initialized",
+  }),
   sendOtp: async () => "not initialized",
   verifyOtp: async () => "not initialized",
   clearOtpSession: async () => {},
@@ -57,11 +70,20 @@ async function callAuthApi<T>(
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || !json?.success) {
-      return { data: null, error: typeof json?.error === "string" ? json.error : "Something went wrong." };
+      return {
+        data: null,
+        error:
+          typeof json?.error === "string"
+            ? json.error
+            : "Something went wrong.",
+      };
     }
     return { data: json.data as T, error: null };
   } catch {
-    return { data: null, error: "Could not reach the server. Check your connection and try again." };
+    return {
+      data: null,
+      error: "Could not reach the server. Check your connection and try again.",
+    };
   }
 }
 
@@ -73,7 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const response = await fetch("/api/auth/session");
-        const json = await response.json().catch(() => ({ authenticated: false }));
+        const json = await response
+          .json()
+          .catch(() => ({ authenticated: false }));
         setIsAuthenticated(Boolean(json?.authenticated));
       } finally {
         setLoading(false);
@@ -83,9 +107,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkEmail = async (email: string): Promise<CheckEmailOutcome> => {
     if (!isAllowedEmail(email)) {
-      return { exists: false, blocked: false, error: "Use your University email to continue." };
+      return {
+        exists: false,
+        blocked: false,
+        error: "Use your University email to continue.",
+      };
     }
-    const { data, error } = await callAuthApi<{ exists: boolean; blocked: boolean }>("check-email", {
+    const { data, error } = await callAuthApi<{
+      exists: boolean;
+      blocked: boolean;
+    }>("check-email", {
       email: email.trim(),
     });
     if (error || !data) return { exists: false, blocked: false, error };
@@ -101,7 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error ? rateLimitMessage(error) : null;
   };
 
-  const verifyOtp = async (email: string, token: string): Promise<string | null> => {
+  const verifyOtp = async (
+    email: string,
+    token: string,
+  ): Promise<string | null> => {
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim(),
       token: token.trim(),
@@ -119,18 +153,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.session?.access_token ?? null;
   };
 
-  const recordUnderageSignup = async (email: string, dateOfBirth: string): Promise<string | null> => {
+  const recordUnderageSignup = async (
+    email: string,
+    dateOfBirth: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("age-block", { email: email.trim(), dateOfBirth }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "age-block",
+      { email: email.trim(), dateOfBirth },
+      supabaseToken,
+    );
     if (!error) supabase.auth.signOut().catch(() => {});
     return error;
   };
 
-  const completeSignup = async (email: string, password: string): Promise<string | null> => {
+  const completeSignup = async (
+    email: string,
+    password: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("signup-complete", { email: email.trim(), password }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "signup-complete",
+      { email: email.trim(), password },
+      supabaseToken,
+    );
     if (!error) {
       setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
@@ -138,18 +188,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error;
   };
 
-  const login = async (email: string, password: string): Promise<string | null> => {
-    const { error } = await callAuthApi("login", { email: email.trim(), password });
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<string | null> => {
+    const { error } = await callAuthApi("login", {
+      email: email.trim(),
+      password,
+    });
     if (!error) setIsAuthenticated(true);
     return error;
   };
 
   const requestPasswordReset = sendOtp;
 
-  const completePasswordReset = async (password: string): Promise<string | null> => {
+  const completePasswordReset = async (
+    password: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("password-reset-complete", { password }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "password-reset-complete",
+      { password },
+      supabaseToken,
+    );
     if (!error) {
       setIsAuthenticated(true);
       await supabase.auth.signOut();

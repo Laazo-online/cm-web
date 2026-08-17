@@ -8,14 +8,18 @@ interface AuthTokens {
 }
 
 export async function POST(request: Request) {
-  const supabaseToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+  const supabaseToken =
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email : null;
   const password = typeof body?.password === "string" ? body.password : null;
 
   if (!supabaseToken) {
     return NextResponse.json(
-      { success: false, error: "Your verification session expired. Please start again." },
+      {
+        success: false,
+        error: "Your verification session expired. Please start again.",
+      },
       { status: 401 },
     );
   }

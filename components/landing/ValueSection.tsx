@@ -64,7 +64,11 @@ export function ValueSection({
       >
         <div>
           <Reveal className="mb-7">
-            <SectionTag number={index} label={eyebrow} labelClassName={classes.tagLabel} />
+            <SectionTag
+              number={index}
+              label={eyebrow}
+              labelClassName={classes.tagLabel}
+            />
           </Reveal>
           <Reveal
             as="h2"

@@ -7,7 +7,10 @@ export function Nav() {
   return (
     <nav
       className="sticky top-0 z-50 flex items-center justify-between border-b border-(--border-subtle) px-6 py-5 sm:px-[clamp(24px,5vw,72px)]"
-      style={{ background: "rgba(44,51,45,0.72)", backdropFilter: "blur(14px)" }}
+      style={{
+        background: "rgba(44,51,45,0.72)",
+        backdropFilter: "blur(14px)",
+      }}
     >
       <div className="flex items-center gap-[38px] max-[720px]:hidden">
         {NAV_LINKS.map((link) => (

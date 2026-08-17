@@ -12,7 +12,12 @@ export function ErrorBanner({ message, onDismiss }: ErrorBannerProps) {
       style={{ fontFamily: "var(--font-lz-sans)" }}
     >
       <span>{message}</span>
-      <button type="button" onClick={onDismiss} aria-label="Dismiss" className="shrink-0 text-(--paper-dim) hover:text-(--sand-300)">
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="shrink-0 text-(--paper-dim) hover:text-(--sand-300)"
+      >
         &#215;
       </button>
     </div>

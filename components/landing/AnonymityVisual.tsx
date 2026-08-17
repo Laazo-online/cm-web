@@ -12,10 +12,16 @@ export function AnonymityVisual() {
           <MaskHappyIcon size={26} />
         </span>
         <div>
-          <div className="text-[18px] font-semibold text-(--sand-300)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+          <div
+            className="text-[18px] font-semibold text-(--sand-300)"
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          >
             @velvetfox
           </div>
-          <div className="text-[13px] text-(--smoke)" style={{ fontFamily: "var(--font-lz-mono)" }}>
+          <div
+            className="text-[13px] text-(--smoke)"
+            style={{ fontFamily: "var(--font-lz-mono)" }}
+          >
             someone at your school
           </div>
         </div>
@@ -30,7 +36,10 @@ export function AnonymityVisual() {
 
       <div className="flex items-center gap-[10px] border-t border-(--border-subtle) pt-[6px]">
         <EyeClosedIcon size={18} className="text-(--period)" />
-        <span className="text-[13px] tracking-[0.04em] text-(--smoke)" style={{ fontFamily: "var(--font-lz-mono)" }}>
+        <span
+          className="text-[13px] tracking-[0.04em] text-(--smoke)"
+          style={{ fontFamily: "var(--font-lz-mono)" }}
+        >
           still anonymous · reveal when you both want to
         </span>
       </div>

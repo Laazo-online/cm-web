@@ -24,7 +24,8 @@ export function Footer() {
         className="mx-auto mt-9 max-w-300 border-t border-(--border-subtle) pt-6 text-[12px] tracking-[0.06em] text-(--smoke-dim)"
         style={{ fontFamily: "var(--font-lz-mono)" }}
       >
-        © {new Date().getFullYear()} laazo · anonymous, until it matters · invite-only for verified students
+        © {new Date().getFullYear()} laazo · anonymous, until it matters ·
+        invite-only for verified students
       </p>
     </footer>
   );

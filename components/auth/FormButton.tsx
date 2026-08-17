@@ -4,7 +4,13 @@ interface FormButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function FormButton({ loading = false, disabled, children, className = "", ...props }: FormButtonProps) {
+export function FormButton({
+  loading = false,
+  disabled,
+  children,
+  className = "",
+  ...props
+}: FormButtonProps) {
   return (
     <button
       type="submit"

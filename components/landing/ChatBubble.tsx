@@ -4,7 +4,8 @@ type ChatBubbleAlign = "start" | "end";
 type ChatBubbleSize = "compact" | "comfortable";
 
 const ALIGN_CLASSES: Record<ChatBubbleAlign, string> = {
-  start: "self-start rounded-[16px_16px_16px_4px] bg-(--fern-600) text-(--sand-300)",
+  start:
+    "self-start rounded-[16px_16px_16px_4px] bg-(--fern-600) text-(--sand-300)",
   end: "self-end rounded-[16px_16px_4px_16px] bg-(--sand-500) text-(--fern-800)",
 };
 
@@ -20,7 +21,11 @@ interface ChatBubbleProps {
 }
 
 /** A single chat message bubble — reused in the hero phone mock and the anonymity card. */
-export function ChatBubble({ children, align, size = "compact" }: ChatBubbleProps) {
+export function ChatBubble({
+  children,
+  align,
+  size = "compact",
+}: ChatBubbleProps) {
   return (
     <div
       className={`${ALIGN_CLASSES[align]} ${SIZE_CLASSES[size]}`}

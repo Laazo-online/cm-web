@@ -9,7 +9,13 @@ interface AuthCardProps {
 }
 
 /** The centered card shell every wizard step renders inside — landing-page fern/sand background, sand-500 headline. */
-export function AuthCard({ eyebrow, title, subtitle, onBack, children }: AuthCardProps) {
+export function AuthCard({
+  eyebrow,
+  title,
+  subtitle,
+  onBack,
+  children,
+}: AuthCardProps) {
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 py-16">
       <div className="w-full max-w-110 rounded-[22px] border border-(--border-subtle) bg-(--fern-700) p-[clamp(28px,4vw,44px)]">
@@ -39,7 +45,10 @@ export function AuthCard({ eyebrow, title, subtitle, onBack, children }: AuthCar
             {title}
           </h1>
           {subtitle && (
-            <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+            <p
+              className="text-[15px] leading-normal text-(--paper-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
               {subtitle}
             </p>
           )}

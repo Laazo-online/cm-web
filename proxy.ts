@@ -36,13 +36,24 @@ export async function proxy(request: NextRequest) {
   if (accessToken) return NextResponse.next();
 
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
-  if (!refreshToken) return NextResponse.redirect(new URL("/login", request.url));
+  if (!refreshToken)
+    return NextResponse.redirect(new URL("/login", request.url));
 
   try {
-    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", { refreshToken });
+    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", {
+      refreshToken,
+    });
     const response = NextResponse.next();
-    response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, cookieOptions(ACCESS_TOKEN_MAX_AGE));
-    response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions(REFRESH_TOKEN_MAX_AGE));
+    response.cookies.set(
+      ACCESS_TOKEN_COOKIE,
+      tokens.accessToken,
+      cookieOptions(ACCESS_TOKEN_MAX_AGE),
+    );
+    response.cookies.set(
+      REFRESH_TOKEN_COOKIE,
+      tokens.refreshToken,
+      cookieOptions(REFRESH_TOKEN_MAX_AGE),
+    );
     return response;
   } catch (err) {
     const response = NextResponse.redirect(new URL("/login", request.url));
@@ -55,5 +66,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/welcome"],
+  matcher: ["/welcome", "/onboarding/:path*"],
 };

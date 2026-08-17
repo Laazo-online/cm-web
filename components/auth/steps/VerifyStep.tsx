@@ -72,11 +72,23 @@ export function VerifyStep({ state, update, setError }: StepProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        We sent a 6-digit code to <span className="text-(--sand-300)">{state.email}</span>.
+      <p
+        className="text-[15px] leading-normal text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
+        We sent a 6-digit code to{" "}
+        <span className="text-(--sand-300)">{state.email}</span>.
       </p>
-      <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} disabled={submitting} />
-      <div className="flex items-center gap-2 text-[13px]" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <OtpInput
+        length={CODE_LENGTH}
+        value={code}
+        onChange={setCode}
+        disabled={submitting}
+      />
+      <div
+        className="flex items-center gap-2 text-[13px]"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         <span className="text-(--paper-dim)">Didn&rsquo;t get it?</span>
         <button
           type="button"
@@ -84,10 +96,18 @@ export function VerifyStep({ state, update, setError }: StepProps) {
           disabled={cooldown > 0 || resending}
           className="font-medium text-(--sand-400) hover:enabled:text-(--sand-300) disabled:text-(--smoke)"
         >
-          {resending ? "Sending…" : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+          {resending
+            ? "Sending…"
+            : cooldown > 0
+              ? `Resend in ${cooldown}s`
+              : "Resend code"}
         </button>
       </div>
-      <FormButton type="button" onClick={() => handleVerify(code)} disabled={code.length < CODE_LENGTH || submitting}>
+      <FormButton
+        type="button"
+        onClick={() => handleVerify(code)}
+        disabled={code.length < CODE_LENGTH || submitting}
+      >
         {submitting ? "Verifying…" : "Verify"}
       </FormButton>
     </div>

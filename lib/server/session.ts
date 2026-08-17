@@ -23,8 +23,16 @@ function cookieOptions(maxAge: number) {
 
 export async function setSessionCookies(tokens: AuthTokens): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, cookieOptions(ACCESS_TOKEN_MAX_AGE));
-  cookieStore.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions(REFRESH_TOKEN_MAX_AGE));
+  cookieStore.set(
+    ACCESS_TOKEN_COOKIE,
+    tokens.accessToken,
+    cookieOptions(ACCESS_TOKEN_MAX_AGE),
+  );
+  cookieStore.set(
+    REFRESH_TOKEN_COOKIE,
+    tokens.refreshToken,
+    cookieOptions(REFRESH_TOKEN_MAX_AGE),
+  );
 }
 
 export async function clearSessionCookies(): Promise<void> {
@@ -45,20 +53,31 @@ export async function getRefreshToken(): Promise<string | null> {
 // next refresh attempt look like replay of an already-used token, which
 // cm-server treats as theft and revokes the whole session family (see
 // Global Constraints in the plan this belongs to).
-export async function getSession(): Promise<{ authenticated: boolean }> {
+//
+// Returns the token itself (not just a boolean) so callers that need to
+// forward it — the /api/onboarding/[...path] proxy, the onboarding entry
+// page's server-side status fetch — don't have to re-read the cookie
+// themselves and risk missing a just-rotated value.
+export async function getValidAccessToken(): Promise<string | null> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
-  if (accessToken) return { authenticated: true };
+  if (accessToken) return accessToken;
 
   const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
-  if (!refreshToken) return { authenticated: false };
+  if (!refreshToken) return null;
 
   try {
-    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", { refreshToken });
+    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", {
+      refreshToken,
+    });
     await setSessionCookies(tokens);
-    return { authenticated: true };
+    return tokens.accessToken;
   } catch (err) {
     if (err instanceof CmServerError) await clearSessionCookies();
-    return { authenticated: false };
+    return null;
   }
+}
+
+export async function getSession(): Promise<{ authenticated: boolean }> {
+  return { authenticated: (await getValidAccessToken()) !== null };
 }

@@ -9,17 +9,20 @@ const FEATURES = [
   {
     icon: <LockKeyIcon size={30} />,
     title: "Encrypted, always",
-    description: "Every record is encrypted at rest. Nothing sensitive ever touches the database in plain text.",
+    description:
+      "Every record is encrypted at rest. Nothing sensitive ever touches the database in plain text.",
   },
   {
     icon: <EyeSlashIcon size={30} />,
     title: "Never leaked",
-    description: "Your data stays yours. We don't sell it, share it, or hand it to advertisers — ever.",
+    description:
+      "Your data stays yours. We don't sell it, share it, or hand it to advertisers — ever.",
   },
   {
     icon: <FingerprintIcon size={30} />,
     title: "Yours to erase",
-    description: "Leave whenever you like and take everything with you. Delete means gone — for good.",
+    description:
+      "Leave whenever you like and take everything with you. Delete means gone — for good.",
   },
 ];
 
@@ -48,14 +51,19 @@ export function PrivacySection() {
           className="m-0 mb-[clamp(44px,6vh,72px)] max-w-[52ch] text-[clamp(17px,1.5vw,20px)] leading-[1.7] text-(--paper-dim)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
-          Privacy isn&rsquo;t a setting we bury — it&rsquo;s the foundation. Everything in our database is
-          encrypted, never stored in plain text, and never leaked. We can&rsquo;t read your conversations, and
+          Privacy isn&rsquo;t a setting we bury — it&rsquo;s the foundation.
+          Everything in our database is encrypted, never stored in plain text,
+          and never leaked. We can&rsquo;t read your conversations, and
           we&rsquo;d never sell what we can&rsquo;t see.
         </Reveal>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
           {FEATURES.map((feature) => (
             <Reveal key={feature.title}>
-              <FeatureCard icon={feature.icon} title={feature.title} description={feature.description} />
+              <FeatureCard
+                icon={feature.icon}
+                title={feature.title}
+                description={feature.description}
+              />
             </Reveal>
           ))}
         </div>

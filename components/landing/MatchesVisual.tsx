@@ -9,14 +9,33 @@ import { InfoCard } from "./InfoCard";
 export function MatchesVisual() {
   return (
     <InfoCard>
-      <Eyebrow className="mb-[6px] block text-[13px] tracking-[0.2em] text-(--period)">in the pool</Eyebrow>
-      <IconRow icon={<HandSwipeLeftIcon size={26} className="text-(--smoke)" />} tone="muted" divider>
+      <Eyebrow className="mb-[6px] block text-[13px] tracking-[0.2em] text-(--period)">
+        in the pool
+      </Eyebrow>
+      <IconRow
+        icon={<HandSwipeLeftIcon size={26} className="text-(--smoke)" />}
+        tone="muted"
+        divider
+      >
         no swiping through faces
       </IconRow>
-      <IconRow icon={<UsersThreeIcon size={26} className="text-(--sand-300)" />} tone="default" divider>
+      <IconRow
+        icon={<UsersThreeIcon size={26} className="text-(--sand-300)" />}
+        tone="default"
+        divider
+      >
         direct matches from the pool
       </IconRow>
-      <IconRow icon={<SealCheckIcon size={26} weight="fill" className="text-(--fern-800)" />} tone="highlight">
+      <IconRow
+        icon={
+          <SealCheckIcon
+            size={26}
+            weight="fill"
+            className="text-(--fern-800)"
+          />
+        }
+        tone="highlight"
+      >
         a match, guaranteed
       </IconRow>
     </InfoCard>

@@ -17,14 +17,22 @@ interface IconRowProps {
 }
 
 /** An icon + label row, used for the checklist-style cards in the value sections. */
-export function IconRow({ icon, children, tone = "default", divider = false, textClassName }: IconRowProps) {
+export function IconRow({
+  icon,
+  children,
+  tone = "default",
+  divider = false,
+  textClassName,
+}: IconRowProps) {
   const highlight = tone === "highlight";
 
   return (
     <div
       className={[
         "flex items-center gap-4",
-        highlight ? "mt-1 rounded-[14px] bg-(--sand-500) px-[18px] py-4" : "py-4",
+        highlight
+          ? "mt-1 rounded-[14px] bg-(--sand-500) px-[18px] py-4"
+          : "py-4",
         divider && !highlight ? "border-b border-(--border-subtle)" : "",
       ]
         .filter(Boolean)

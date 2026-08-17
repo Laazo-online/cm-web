@@ -3,8 +3,12 @@ const SUPPORT_EMAIL = "info@laazo.online";
 export function RestrictedStep() {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        You won&rsquo;t be able to sign up. Laazo is for university students 18 and older only.
+      <p
+        className="text-[15px] leading-normal text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
+        You won&rsquo;t be able to sign up. Laazo is for university students 18
+        and older only.
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Age restriction - Laazo")}`}

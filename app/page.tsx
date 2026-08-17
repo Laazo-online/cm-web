@@ -12,7 +12,8 @@ import { VerifiedVisual } from "@/components/landing/VerifiedVisual";
 
 export const metadata: Metadata = {
   title: "laazo. — be raw. be real.",
-  description: "Connect with people from your college — no profiles, no performance, no pretence.",
+  description:
+    "Connect with people from your college — no profiles, no performance, no pretence.",
 };
 
 export default function Home() {
@@ -36,8 +37,9 @@ export default function Home() {
         }
         description={
           <>
-            You show up as a codename — nothing else. Your name, your face, your details stay with you. The person
-            you&rsquo;re matched with sees a conversation, not a profile. You reveal yourself only when you{" "}
+            You show up as a codename — nothing else. Your name, your face, your
+            details stay with you. The person you&rsquo;re matched with sees a
+            conversation, not a profile. You reveal yourself only when you{" "}
             <em className="text-(--sand-300) italic">both</em> decide to.
           </>
         }
@@ -58,9 +60,11 @@ export default function Home() {
         }
         description={
           <>
-            No faces to judge in a split second, no endless deck to burn through. You join the matchmaking pool and
-            we pair you directly — and once you&rsquo;re in, a match is{" "}
-            <em className="text-(--sand-300) italic">guaranteed</em>. Everyone here came to actually talk.
+            No faces to judge in a split second, no endless deck to burn
+            through. You join the matchmaking pool and we pair you directly —
+            and once you&rsquo;re in, a match is{" "}
+            <em className="text-(--sand-300) italic">guaranteed</em>. Everyone
+            here came to actually talk.
           </>
         }
         visual={<MatchesVisual />}

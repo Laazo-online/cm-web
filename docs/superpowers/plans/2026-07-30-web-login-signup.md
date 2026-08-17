@@ -29,11 +29,13 @@
 ### Task 1: Environment & dependency setup
 
 **Files:**
+
 - Create: `cm-web/.env.example`
 - Modify: `cm-web/.gitignore`
 - Modify: `cm-web/package.json` (via `bun add`, not a manual edit)
 
 **Interfaces:**
+
 - Produces: `CM_SERVER_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` env vars, read by later tasks' `lib/server/cmServer.ts` and `lib/supabaseClient.ts`. `@supabase/supabase-js` package available for import.
 
 - [ ] **Step 1: Add the Supabase JS client dependency**
@@ -92,12 +94,14 @@ git commit -m "chore: add supabase-js dependency and auth env vars"
 ### Task 2: Pure utility modules
 
 **Files:**
+
 - Create: `cm-web/lib/allowedEmail.ts`
 - Create: `cm-web/lib/passwordValidation.ts`
 - Create: `cm-web/lib/dob.ts`
 - Create: `cm-web/lib/otpErrors.ts`
 
 **Interfaces:**
+
 - Produces: `isAllowedEmail(email: string): boolean`; `validatePassword(password: string): string | null`; `isValidDobString(value: string): boolean`, `calculateAgeFromDob(dob: string): number`, `getMinDobIso(): string`, `getMaxDobIso(): string`; `rateLimitMessage(error: { message?: string; status?: number }): string`, `verifyOtpErrorMessage(error: { message?: string; status?: number }): string`. Consumed by `hooks/useAuth.tsx` (Task 8) and the step components (Tasks 11–15).
 
 - [ ] **Step 1: Create `cm-web/lib/allowedEmail.ts`**
@@ -117,7 +121,9 @@ export function isAllowedEmail(email: string): boolean {
   if (at === -1) return false;
   const domain = lower.slice(at + 1);
   if (domain.endsWith("." + CHRIST_ROOT_DOMAIN)) return true;
-  return domain === LAAZO_ROOT_DOMAIN || domain.endsWith("." + LAAZO_ROOT_DOMAIN);
+  return (
+    domain === LAAZO_ROOT_DOMAIN || domain.endsWith("." + LAAZO_ROOT_DOMAIN)
+  );
 }
 ```
 
@@ -127,9 +133,11 @@ export function isAllowedEmail(email: string): boolean {
 // Ported verbatim from cm-app's components/PasswordForm.tsx.
 export function validatePassword(password: string): string | null {
   if (password.length < 8) return "Password must be at least 8 characters.";
-  if (!/[A-Z]/.test(password)) return "Password must contain at least one uppercase letter.";
+  if (!/[A-Z]/.test(password))
+    return "Password must contain at least one uppercase letter.";
   if (!/\d/.test(password)) return "Password must contain at least one number.";
-  if (!/[^A-Za-z\d]/.test(password)) return "Password must contain at least one special character.";
+  if (!/[^A-Za-z\d]/.test(password))
+    return "Password must contain at least one special character.";
   return null;
 }
 ```
@@ -155,7 +163,8 @@ export function calculateAgeFromDob(dob: string): number {
   let age = today.getFullYear() - birthDate.getFullYear();
   const hasHadBirthdayThisYear =
     today.getMonth() > birthDate.getMonth() ||
-    (today.getMonth() === birthDate.getMonth() && today.getDate() >= birthDate.getDate());
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() >= birthDate.getDate());
   if (!hasHadBirthdayThisYear) age -= 1;
   return age;
 }
@@ -171,7 +180,13 @@ function toIsoDate(date: Date): string {
 // rolling-forward behavior as cm-app's getMinimumDob.
 export function getMinDobIso(): string {
   const today = new Date();
-  return toIsoDate(new Date(today.getFullYear() - MAX_DOB_AGE, today.getMonth(), today.getDate()));
+  return toIsoDate(
+    new Date(
+      today.getFullYear() - MAX_DOB_AGE,
+      today.getMonth(),
+      today.getDate(),
+    ),
+  );
 }
 
 // Newest selectable birth date — today, so a future date of birth can't be picked.
@@ -184,7 +199,10 @@ export function getMaxDobIso(): string {
 
 ```ts
 // Ported verbatim from cm-app's hooks/useAuth.tsx.
-export function rateLimitMessage(error: { message?: string; status?: number }): string {
+export function rateLimitMessage(error: {
+  message?: string;
+  status?: number;
+}): string {
   const msg = error.message?.toLowerCase() ?? "";
   const isRateLimit =
     error.status === 429 ||
@@ -196,13 +214,20 @@ export function rateLimitMessage(error: { message?: string; status?: number }): 
     : (error.message ?? "Something went wrong.");
 }
 
-export function verifyOtpErrorMessage(error: { message?: string; status?: number }): string {
+export function verifyOtpErrorMessage(error: {
+  message?: string;
+  status?: number;
+}): string {
   const msg = error.message?.toLowerCase() ?? "";
-  const isRateLimit = error.status === 429 || msg.includes("rate limit") || msg.includes("too many");
+  const isRateLimit =
+    error.status === 429 ||
+    msg.includes("rate limit") ||
+    msg.includes("too many");
   if (isRateLimit) {
     return "We're seeing unusual traffic right now. Please try again in a few minutes.";
   }
-  const isExpiredOrInvalid = msg.includes("expired") || msg.includes("invalid") || msg.includes("token");
+  const isExpiredOrInvalid =
+    msg.includes("expired") || msg.includes("invalid") || msg.includes("token");
   if (isExpiredOrInvalid) {
     return "That code is incorrect or has expired. Request a new one and try again.";
   }
@@ -229,9 +254,11 @@ git commit -m "feat: port auth validation utilities from cm-app"
 ### Task 3: Browser Supabase client
 
 **Files:**
+
 - Create: `cm-web/lib/supabaseClient.ts`
 
 **Interfaces:**
+
 - Produces: `supabase` (a `SupabaseClient` singleton). Consumed by `hooks/useAuth.tsx` (Task 8) for OTP send/verify only.
 
 - [ ] **Step 1: Create `cm-web/lib/supabaseClient.ts`**
@@ -265,9 +292,11 @@ git commit -m "feat: add browser Supabase client for OTP"
 ### Task 4: Server cm-server fetch wrapper
 
 **Files:**
+
 - Create: `cm-web/lib/server/cmServer.ts`
 
 **Interfaces:**
+
 - Produces: `class CmServerError extends Error { status: number }`; `cmServerRequest<T>(path: string, body: unknown, options?: { supabaseToken?: string }): Promise<T>`; `handleCmServerRoute<T>(action: () => Promise<T>): Promise<NextResponse>`. Consumed by `lib/server/session.ts` (Task 5) and every route handler (Tasks 6–7).
 
 - [ ] **Step 1: Create `cm-web/lib/server/cmServer.ts`**
@@ -316,18 +345,26 @@ export async function cmServerRequest<T>(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(options.supabaseToken ? { Authorization: `Bearer ${options.supabaseToken}` } : {}),
+        ...(options.supabaseToken
+          ? { Authorization: `Bearer ${options.supabaseToken}` }
+          : {}),
       },
       body: JSON.stringify(body),
     });
   } catch {
-    throw new CmServerError("Could not reach the server. Check your connection and try again.", 502);
+    throw new CmServerError(
+      "Could not reach the server. Check your connection and try again.",
+      502,
+    );
   }
 
-  const json = (await response.json().catch(() => null)) as CmServerEnvelope<T> | null;
+  const json = (await response
+    .json()
+    .catch(() => null)) as CmServerEnvelope<T> | null;
 
   if (!response.ok || !json?.success) {
-    const message = typeof json?.error === "string" ? json.error : "Request failed";
+    const message =
+      typeof json?.error === "string" ? json.error : "Request failed";
     throw new CmServerError(message, response.status || 500);
   }
 
@@ -337,15 +374,23 @@ export async function cmServerRequest<T>(
 // Shared response-mapping wrapper for every /api/auth/* route handler —
 // keeps the try/catch and error-shape mapping in one place instead of
 // repeated six times.
-export async function handleCmServerRoute<T>(action: () => Promise<T>): Promise<NextResponse> {
+export async function handleCmServerRoute<T>(
+  action: () => Promise<T>,
+): Promise<NextResponse> {
   try {
     const data = await action();
     return NextResponse.json({ success: true, data });
   } catch (err) {
     if (err instanceof CmServerError) {
-      return NextResponse.json({ success: false, error: err.message }, { status: err.status });
+      return NextResponse.json(
+        { success: false, error: err.message },
+        { status: err.status },
+      );
     }
-    return NextResponse.json({ success: false, error: "Something went wrong." }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Something went wrong." },
+      { status: 500 },
+    );
   }
 }
 ```
@@ -367,9 +412,11 @@ git commit -m "feat: add server-only cm-server fetch wrapper"
 ### Task 5: Session cookie helpers
 
 **Files:**
+
 - Create: `cm-web/lib/server/session.ts`
 
 **Interfaces:**
+
 - Consumes: `cmServerRequest`, `CmServerError` from `lib/server/cmServer.ts` (Task 4).
 - Produces: `setSessionCookies(tokens: { accessToken: string; refreshToken: string }): Promise<void>`, `clearSessionCookies(): Promise<void>`, `getRefreshToken(): Promise<string | null>`, `getSession(): Promise<{ authenticated: boolean }>`. Consumed by route handlers (Tasks 6–7) and `app/welcome/page.tsx` (Task 10).
 
@@ -401,8 +448,16 @@ function cookieOptions(maxAge: number) {
 
 export async function setSessionCookies(tokens: AuthTokens): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, cookieOptions(ACCESS_TOKEN_MAX_AGE));
-  cookieStore.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions(REFRESH_TOKEN_MAX_AGE));
+  cookieStore.set(
+    ACCESS_TOKEN_COOKIE,
+    tokens.accessToken,
+    cookieOptions(ACCESS_TOKEN_MAX_AGE),
+  );
+  cookieStore.set(
+    REFRESH_TOKEN_COOKIE,
+    tokens.refreshToken,
+    cookieOptions(REFRESH_TOKEN_MAX_AGE),
+  );
 }
 
 export async function clearSessionCookies(): Promise<void> {
@@ -432,7 +487,9 @@ export async function getSession(): Promise<{ authenticated: boolean }> {
   if (!refreshToken) return { authenticated: false };
 
   try {
-    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", { refreshToken });
+    const tokens = await cmServerRequest<AuthTokens>("/auth/refresh", {
+      refreshToken,
+    });
     await setSessionCookies(tokens);
     return { authenticated: true };
   } catch (err) {
@@ -459,12 +516,14 @@ git commit -m "feat: add httpOnly session cookie helpers with refresh rotation"
 ### Task 6: Route handlers — check-email, login, session, logout
 
 **Files:**
+
 - Create: `cm-web/app/api/auth/check-email/route.ts`
 - Create: `cm-web/app/api/auth/login/route.ts`
 - Create: `cm-web/app/api/auth/session/route.ts`
 - Create: `cm-web/app/api/auth/logout/route.ts`
 
 **Interfaces:**
+
 - Consumes: `cmServerRequest`, `handleCmServerRoute` (Task 4); `setSessionCookies`, `clearSessionCookies`, `getRefreshToken`, `getSession` (Task 5).
 - Produces: `POST /api/auth/check-email`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/logout` — all consumed by `hooks/useAuth.tsx` (Task 8).
 
@@ -483,10 +542,15 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email : null;
   if (!email) {
-    return NextResponse.json({ success: false, error: "Email is required." }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: "Email is required." },
+      { status: 400 },
+    );
   }
 
-  return handleCmServerRoute(() => cmServerRequest<CheckEmailResult>("/auth/check-email", { email }));
+  return handleCmServerRoute(() =>
+    cmServerRequest<CheckEmailResult>("/auth/check-email", { email }),
+  );
 }
 ```
 
@@ -514,7 +578,10 @@ export async function POST(request: Request) {
   }
 
   return handleCmServerRoute(async () => {
-    const tokens = await cmServerRequest<AuthTokens>("/auth/login", { email, password });
+    const tokens = await cmServerRequest<AuthTokens>("/auth/login", {
+      email,
+      password,
+    });
     await setSessionCookies(tokens);
     return { loggedIn: true };
   });
@@ -601,11 +668,13 @@ git commit -m "feat: add check-email, login, session, and logout auth routes"
 ### Task 7: Route handlers — signup-complete, age-block, password-reset-complete
 
 **Files:**
+
 - Create: `cm-web/app/api/auth/signup-complete/route.ts`
 - Create: `cm-web/app/api/auth/age-block/route.ts`
 - Create: `cm-web/app/api/auth/password-reset-complete/route.ts`
 
 **Interfaces:**
+
 - Consumes: `cmServerRequest`, `handleCmServerRoute` (Task 4); `setSessionCookies` (Task 5).
 - Produces: `POST /api/auth/signup-complete`, `POST /api/auth/age-block`, `POST /api/auth/password-reset-complete` — all expect an `Authorization: Bearer <supabase access token>` header, forwarded to cm-server. Consumed by `hooks/useAuth.tsx` (Task 8).
 
@@ -622,14 +691,18 @@ interface AuthTokens {
 }
 
 export async function POST(request: Request) {
-  const supabaseToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+  const supabaseToken =
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email : null;
   const password = typeof body?.password === "string" ? body.password : null;
 
   if (!supabaseToken) {
     return NextResponse.json(
-      { success: false, error: "Your verification session expired. Please start again." },
+      {
+        success: false,
+        error: "Your verification session expired. Please start again.",
+      },
       { status: 401 },
     );
   }
@@ -663,14 +736,19 @@ interface AgeBlockResult {
 }
 
 export async function POST(request: Request) {
-  const supabaseToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+  const supabaseToken =
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email : null;
-  const dateOfBirth = typeof body?.dateOfBirth === "string" ? body.dateOfBirth : null;
+  const dateOfBirth =
+    typeof body?.dateOfBirth === "string" ? body.dateOfBirth : null;
 
   if (!supabaseToken) {
     return NextResponse.json(
-      { success: false, error: "Your verification session expired. Please start again." },
+      {
+        success: false,
+        error: "Your verification session expired. Please start again.",
+      },
       { status: 401 },
     );
   }
@@ -682,7 +760,11 @@ export async function POST(request: Request) {
   }
 
   return handleCmServerRoute(() =>
-    cmServerRequest<AgeBlockResult>("/auth/age-block", { email, dateOfBirth }, { supabaseToken }),
+    cmServerRequest<AgeBlockResult>(
+      "/auth/age-block",
+      { email, dateOfBirth },
+      { supabaseToken },
+    ),
   );
 }
 ```
@@ -700,18 +782,25 @@ interface AuthTokens {
 }
 
 export async function POST(request: Request) {
-  const supabaseToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+  const supabaseToken =
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const body = await request.json().catch(() => null);
   const password = typeof body?.password === "string" ? body.password : null;
 
   if (!supabaseToken) {
     return NextResponse.json(
-      { success: false, error: "Your verification session expired. Please start again." },
+      {
+        success: false,
+        error: "Your verification session expired. Please start again.",
+      },
       { status: 401 },
     );
   }
   if (!password) {
-    return NextResponse.json({ success: false, error: "Password is required." }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: "Password is required." },
+      { status: 400 },
+    );
   }
 
   return handleCmServerRoute(async () => {
@@ -752,21 +841,29 @@ git commit -m "feat: add signup-complete, age-block, and password-reset-complete
 ### Task 8: Client auth hook + AuthProvider
 
 **Files:**
+
 - Create: `cm-web/hooks/useAuth.tsx`
 - Modify: `cm-web/app/layout.tsx`
 
 **Interfaces:**
+
 - Consumes: `supabase` (Task 3); `isAllowedEmail` (Task 2); `rateLimitMessage`, `verifyOtpErrorMessage` (Task 2); `/api/auth/*` routes (Tasks 6–7).
 - Produces: `AuthProvider` (React component), `useAuth(): AuthContextValue` where
+
   ```ts
   interface AuthContextValue {
     isAuthenticated: boolean;
     loading: boolean;
-    checkEmail: (email: string) => Promise<{ exists: boolean; blocked: boolean; error: string | null }>;
+    checkEmail: (
+      email: string,
+    ) => Promise<{ exists: boolean; blocked: boolean; error: string | null }>;
     sendOtp: (email: string) => Promise<string | null>;
     verifyOtp: (email: string, token: string) => Promise<string | null>;
     clearOtpSession: () => Promise<void>;
-    recordUnderageSignup: (email: string, dateOfBirth: string) => Promise<string | null>;
+    recordUnderageSignup: (
+      email: string,
+      dateOfBirth: string,
+    ) => Promise<string | null>;
     completeSignup: (email: string, password: string) => Promise<string | null>;
     login: (email: string, password: string) => Promise<string | null>;
     requestPasswordReset: (email: string) => Promise<string | null>;
@@ -774,6 +871,7 @@ git commit -m "feat: add signup-complete, age-block, and password-reset-complete
     logout: () => Promise<void>;
   }
   ```
+
   Consumed by every step component (Tasks 10–15).
 
 - [ ] **Step 1: Create `cm-web/hooks/useAuth.tsx`**
@@ -781,7 +879,13 @@ git commit -m "feat: add signup-complete, age-block, and password-reset-complete
 ```tsx
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
@@ -799,7 +903,10 @@ interface AuthContextValue {
   sendOtp: (email: string) => Promise<string | null>;
   verifyOtp: (email: string, token: string) => Promise<string | null>;
   clearOtpSession: () => Promise<void>;
-  recordUnderageSignup: (email: string, dateOfBirth: string) => Promise<string | null>;
+  recordUnderageSignup: (
+    email: string,
+    dateOfBirth: string,
+  ) => Promise<string | null>;
   completeSignup: (email: string, password: string) => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
   requestPasswordReset: (email: string) => Promise<string | null>;
@@ -810,7 +917,11 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   isAuthenticated: false,
   loading: true,
-  checkEmail: async () => ({ exists: false, blocked: false, error: "not initialized" }),
+  checkEmail: async () => ({
+    exists: false,
+    blocked: false,
+    error: "not initialized",
+  }),
   sendOtp: async () => "not initialized",
   verifyOtp: async () => "not initialized",
   clearOtpSession: async () => {},
@@ -838,11 +949,20 @@ async function callAuthApi<T>(
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || !json?.success) {
-      return { data: null, error: typeof json?.error === "string" ? json.error : "Something went wrong." };
+      return {
+        data: null,
+        error:
+          typeof json?.error === "string"
+            ? json.error
+            : "Something went wrong.",
+      };
     }
     return { data: json.data as T, error: null };
   } catch {
-    return { data: null, error: "Could not reach the server. Check your connection and try again." };
+    return {
+      data: null,
+      error: "Could not reach the server. Check your connection and try again.",
+    };
   }
 }
 
@@ -854,7 +974,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const response = await fetch("/api/auth/session");
-        const json = await response.json().catch(() => ({ authenticated: false }));
+        const json = await response
+          .json()
+          .catch(() => ({ authenticated: false }));
         setIsAuthenticated(Boolean(json?.authenticated));
       } finally {
         setLoading(false);
@@ -864,9 +986,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkEmail = async (email: string): Promise<CheckEmailOutcome> => {
     if (!isAllowedEmail(email)) {
-      return { exists: false, blocked: false, error: "Use your University email to continue." };
+      return {
+        exists: false,
+        blocked: false,
+        error: "Use your University email to continue.",
+      };
     }
-    const { data, error } = await callAuthApi<{ exists: boolean; blocked: boolean }>("check-email", {
+    const { data, error } = await callAuthApi<{
+      exists: boolean;
+      blocked: boolean;
+    }>("check-email", {
       email: email.trim(),
     });
     if (error || !data) return { exists: false, blocked: false, error };
@@ -882,7 +1011,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error ? rateLimitMessage(error) : null;
   };
 
-  const verifyOtp = async (email: string, token: string): Promise<string | null> => {
+  const verifyOtp = async (
+    email: string,
+    token: string,
+  ): Promise<string | null> => {
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim(),
       token: token.trim(),
@@ -900,18 +1032,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.session?.access_token ?? null;
   };
 
-  const recordUnderageSignup = async (email: string, dateOfBirth: string): Promise<string | null> => {
+  const recordUnderageSignup = async (
+    email: string,
+    dateOfBirth: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("age-block", { email: email.trim(), dateOfBirth }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "age-block",
+      { email: email.trim(), dateOfBirth },
+      supabaseToken,
+    );
     if (!error) supabase.auth.signOut().catch(() => {});
     return error;
   };
 
-  const completeSignup = async (email: string, password: string): Promise<string | null> => {
+  const completeSignup = async (
+    email: string,
+    password: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("signup-complete", { email: email.trim(), password }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "signup-complete",
+      { email: email.trim(), password },
+      supabaseToken,
+    );
     if (!error) {
       setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
@@ -919,18 +1067,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error;
   };
 
-  const login = async (email: string, password: string): Promise<string | null> => {
-    const { error } = await callAuthApi("login", { email: email.trim(), password });
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<string | null> => {
+    const { error } = await callAuthApi("login", {
+      email: email.trim(),
+      password,
+    });
     if (!error) setIsAuthenticated(true);
     return error;
   };
 
   const requestPasswordReset = sendOtp;
 
-  const completePasswordReset = async (password: string): Promise<string | null> => {
+  const completePasswordReset = async (
+    password: string,
+  ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
-    if (!supabaseToken) return "Your verification session expired. Please start again.";
-    const { error } = await callAuthApi("password-reset-complete", { password }, supabaseToken);
+    if (!supabaseToken)
+      return "Your verification session expired. Please start again.";
+    const { error } = await callAuthApi(
+      "password-reset-complete",
+      { password },
+      supabaseToken,
+    );
     if (!error) {
       setIsAuthenticated(true);
       await supabase.auth.signOut();
@@ -981,15 +1142,15 @@ import { AuthProvider } from "@/hooks/useAuth";
 Change:
 
 ```tsx
-      <body className="min-h-full flex flex-col">{children}</body>
+<body className="min-h-full flex flex-col">{children}</body>
 ```
 
 to:
 
 ```tsx
-      <body className="min-h-full flex flex-col">
-        <AuthProvider>{children}</AuthProvider>
-      </body>
+<body className="min-h-full flex flex-col">
+  <AuthProvider>{children}</AuthProvider>
+</body>
 ```
 
 - [ ] **Step 3: Verify**
@@ -1008,6 +1169,7 @@ git commit -m "feat: add useAuth hook and wrap root layout in AuthProvider"
 ### Task 9: Shared form primitives
 
 **Files:**
+
 - Create: `cm-web/components/auth/AuthCard.tsx`
 - Create: `cm-web/components/auth/FormInput.tsx`
 - Create: `cm-web/components/auth/FormButton.tsx`
@@ -1015,6 +1177,7 @@ git commit -m "feat: add useAuth hook and wrap root layout in AuthProvider"
 - Modify: `cm-web/app/globals.css`
 
 **Interfaces:**
+
 - Produces: `<AuthCard eyebrow? title subtitle? onBack? children>`, `<FormInput label {...inputProps}>`, `<FormButton loading? {...buttonProps}>`, `<ErrorBanner message onDismiss>`. Consumed by `AuthFlow` and every step component (Tasks 10–15).
 
 - [ ] **Step 1: Add danger tokens to `cm-web/app/globals.css`**
@@ -1022,8 +1185,8 @@ git commit -m "feat: add useAuth hook and wrap root layout in AuthProvider"
 In the `:root` block, immediately after the existing `--border-strong` line, add:
 
 ```css
-  --danger: #c9564a;
-  --danger-bg: rgba(201, 86, 74, 0.14);
+--danger: #c9564a;
+--danger-bg: rgba(201, 86, 74, 0.14);
 ```
 
 - [ ] **Step 2: Create `cm-web/components/auth/AuthCard.tsx`**
@@ -1040,7 +1203,13 @@ interface AuthCardProps {
 }
 
 /** The centered card shell every wizard step renders inside — landing-page fern/sand background, sand-500 headline. */
-export function AuthCard({ eyebrow, title, subtitle, onBack, children }: AuthCardProps) {
+export function AuthCard({
+  eyebrow,
+  title,
+  subtitle,
+  onBack,
+  children,
+}: AuthCardProps) {
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 py-16">
       <div className="w-full max-w-110 rounded-[22px] border border-(--border-subtle) bg-(--fern-700) p-[clamp(28px,4vw,44px)]">
@@ -1070,7 +1239,10 @@ export function AuthCard({ eyebrow, title, subtitle, onBack, children }: AuthCar
             {title}
           </h1>
           {subtitle && (
-            <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+            <p
+              className="text-[15px] leading-normal text-(--paper-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
               {subtitle}
             </p>
           )}
@@ -1091,11 +1263,20 @@ interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
 }
 
-export function FormInput({ label, id, className = "", ...props }: FormInputProps) {
+export function FormInput({
+  label,
+  id,
+  className = "",
+  ...props
+}: FormInputProps) {
   const inputId = id ?? label.toLowerCase().replace(/\s+/g, "-");
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-[13px] font-medium text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <label
+        htmlFor={inputId}
+        className="text-[13px] font-medium text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         {label}
       </label>
       <input
@@ -1118,7 +1299,13 @@ interface FormButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function FormButton({ loading = false, disabled, children, className = "", ...props }: FormButtonProps) {
+export function FormButton({
+  loading = false,
+  disabled,
+  children,
+  className = "",
+  ...props
+}: FormButtonProps) {
   return (
     <button
       type="submit"
@@ -1150,7 +1337,12 @@ export function ErrorBanner({ message, onDismiss }: ErrorBannerProps) {
       style={{ fontFamily: "var(--font-lz-sans)" }}
     >
       <span>{message}</span>
-      <button type="button" onClick={onDismiss} aria-label="Dismiss" className="shrink-0 text-(--paper-dim) hover:text-(--sand-300)">
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="shrink-0 text-(--paper-dim) hover:text-(--sand-300)"
+      >
         &#215;
       </button>
     </div>
@@ -1174,6 +1366,7 @@ git commit -m "feat: add shared auth form primitives"
 ### Task 10: AuthFlow shell, step stubs, /login, /welcome, Nav link
 
 **Files:**
+
 - Create: `cm-web/components/auth/AuthFlow.tsx`
 - Create: `cm-web/components/auth/steps/EntryStep.tsx` (stub — replaced fully in Task 11)
 - Create: `cm-web/components/auth/steps/VerifyStep.tsx` (stub — replaced fully in Task 12)
@@ -1186,14 +1379,35 @@ git commit -m "feat: add shared auth form primitives"
 - Modify: `cm-web/components/landing/Nav.tsx`
 
 **Interfaces:**
+
 - Consumes: `AuthCard`, `ErrorBanner` (Task 9); `getSession` (Task 5).
 - Produces:
+
   ```ts
   type AuthMode = "signup" | "login";
-  type AuthStepName = "entry" | "verify" | "verify-age" | "create-password" | "reset-password" | "restricted";
-  interface WizardState { mode: AuthMode; step: AuthStepName; email: string; dateOfBirth: string; resetMode: boolean; }
-  interface StepProps { state: WizardState; update: (patch: Partial<WizardState>) => void; error: string | null; setError: (error: string | null) => void; finish: () => void; }
+  type AuthStepName =
+    | "entry"
+    | "verify"
+    | "verify-age"
+    | "create-password"
+    | "reset-password"
+    | "restricted";
+  interface WizardState {
+    mode: AuthMode;
+    step: AuthStepName;
+    email: string;
+    dateOfBirth: string;
+    resetMode: boolean;
+  }
+  interface StepProps {
+    state: WizardState;
+    update: (patch: Partial<WizardState>) => void;
+    error: string | null;
+    setError: (error: string | null) => void;
+    finish: () => void;
+  }
   ```
+
   `StepProps` is the exact prop shape every step component in Tasks 11–15 receives.
 
 - [ ] **Step 1: Create the five stub step files**
@@ -1205,8 +1419,12 @@ import type { StepProps } from "../AuthFlow";
 
 export function VerifyStep({ state }: StepProps) {
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-      OTP verification for {state.email || "your email"} is coming in a later step.
+    <p
+      className="text-[15px] text-(--paper-dim)"
+      style={{ fontFamily: "var(--font-lz-sans)" }}
+    >
+      OTP verification for {state.email || "your email"} is coming in a later
+      step.
     </p>
   );
 }
@@ -1219,7 +1437,10 @@ import type { StepProps } from "../AuthFlow";
 
 export function VerifyAgeStep(_props: StepProps) {
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+    <p
+      className="text-[15px] text-(--paper-dim)"
+      style={{ fontFamily: "var(--font-lz-sans)" }}
+    >
       The age check is coming in a later step.
     </p>
   );
@@ -1233,7 +1454,10 @@ import type { StepProps } from "../AuthFlow";
 
 export function CreatePasswordStep(_props: StepProps) {
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+    <p
+      className="text-[15px] text-(--paper-dim)"
+      style={{ fontFamily: "var(--font-lz-sans)" }}
+    >
       Password creation is coming in a later step.
     </p>
   );
@@ -1247,7 +1471,10 @@ import type { StepProps } from "../AuthFlow";
 
 export function ResetPasswordStep(_props: StepProps) {
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+    <p
+      className="text-[15px] text-(--paper-dim)"
+      style={{ fontFamily: "var(--font-lz-sans)" }}
+    >
       Password reset is coming in a later step.
     </p>
   );
@@ -1259,7 +1486,10 @@ export function ResetPasswordStep(_props: StepProps) {
 ```tsx
 export function RestrictedStep() {
   return (
-    <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+    <p
+      className="text-[15px] text-(--paper-dim)"
+      style={{ fontFamily: "var(--font-lz-sans)" }}
+    >
       Restricted screen coming in a later step.
     </p>
   );
@@ -1279,7 +1509,9 @@ export function EntryStep({ state, update }: StepProps) {
           type="button"
           onClick={() => update({ mode: "signup" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "signup" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "signup"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -1289,15 +1521,22 @@ export function EntryStep({ state, update }: StepProps) {
           type="button"
           onClick={() => update({ mode: "login" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "login" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "login"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
           Log in
         </button>
       </div>
-      <p className="text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        {state.mode === "signup" ? "Signup form coming in a later step." : "Login form coming in a later step."}
+      <p
+        className="text-[15px] text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
+        {state.mode === "signup"
+          ? "Signup form coming in a later step."
+          : "Login form coming in a later step."}
       </p>
     </div>
   );
@@ -1378,7 +1617,8 @@ const STEP_EYEBROW: Record<AuthStepName, string> = {
 };
 
 function stepTitle(state: WizardState): string {
-  if (state.step === "entry") return state.mode === "signup" ? "Your campus email." : "Log back in.";
+  if (state.step === "entry")
+    return state.mode === "signup" ? "Your campus email." : "Log back in.";
   if (state.step === "verify") return "Check your inbox.";
   if (state.step === "verify-age") return "How old are you?";
   if (state.step === "create-password") return "Create a password.";
@@ -1402,12 +1642,18 @@ export function AuthFlow() {
   const stepProps: StepProps = { state, update, error, setError, finish };
 
   return (
-    <AuthCard eyebrow={STEP_EYEBROW[state.step]} title={stepTitle(state)} onBack={back ? () => update({ step: back }) : undefined}>
+    <AuthCard
+      eyebrow={STEP_EYEBROW[state.step]}
+      title={stepTitle(state)}
+      onBack={back ? () => update({ step: back }) : undefined}
+    >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {state.step === "entry" && <EntryStep {...stepProps} />}
       {state.step === "verify" && <VerifyStep {...stepProps} />}
       {state.step === "verify-age" && <VerifyAgeStep {...stepProps} />}
-      {state.step === "create-password" && <CreatePasswordStep {...stepProps} />}
+      {state.step === "create-password" && (
+        <CreatePasswordStep {...stepProps} />
+      )}
       {state.step === "reset-password" && <ResetPasswordStep {...stepProps} />}
       {state.step === "restricted" && <RestrictedStep />}
     </AuthCard>
@@ -1449,10 +1695,16 @@ export default async function WelcomePage() {
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 text-center">
       <div>
-        <h1 className="text-[clamp(32px,5vw,44px)] text-(--sand-300)" style={{ fontFamily: "var(--font-lz-heading)" }}>
+        <h1
+          className="text-[clamp(32px,5vw,44px)] text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-heading)" }}
+        >
           You&rsquo;re in.
         </h1>
-        <p className="mt-3 text-[15px] text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <p
+          className="mt-3 text-[15px] text-(--paper-dim)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
           The rest of laazo is coming soon.
         </p>
       </div>
@@ -1466,18 +1718,19 @@ export default async function WelcomePage() {
 In `cm-web/components/landing/Nav.tsx`, change:
 
 ```tsx
-      <PillButton href="#download">Login/Signup</PillButton>
+<PillButton href="#download">Login/Signup</PillButton>
 ```
 
 to:
 
 ```tsx
-      <PillButton href="/login">Login/Signup</PillButton>
+<PillButton href="/login">Login/Signup</PillButton>
 ```
 
 - [ ] **Step 6: Verify in a browser**
 
 Run: `bun run dev`, then:
+
 1. Visit `http://localhost:3000/` — the nav's "Login/Signup" button now links to `/login`.
 2. Visit `/login` — the card renders with "Sign up" active by default and the toggle switches to "Log in", changing both the toggle highlight and the headline ("Your campus email." ↔ "Log back in.").
 3. Visit `/welcome` directly (logged out) — redirects to `/login`.
@@ -1498,10 +1751,12 @@ git commit -m "feat: add auth wizard shell, placeholder welcome page, and nav li
 **Milestone:** login works end-to-end against a real cm-server account; blocked-email signup routes to the restricted dead end.
 
 **Files:**
+
 - Modify: `cm-web/components/auth/steps/EntryStep.tsx` (replace stub content entirely)
 - Modify: `cm-web/components/auth/steps/RestrictedStep.tsx` (replace stub content entirely)
 
 **Interfaces:**
+
 - Consumes: `useAuth()` (Task 8) — `checkEmail`, `login`; `FormInput`, `FormButton` (Task 9); `StepProps` (Task 10).
 
 - [ ] **Step 1: Replace `cm-web/components/auth/steps/EntryStep.tsx`**
@@ -1566,7 +1821,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           type="button"
           onClick={() => update({ mode: "signup" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "signup" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "signup"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -1576,7 +1833,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           type="button"
           onClick={() => update({ mode: "login" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "login" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "login"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -1585,7 +1844,10 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
       </div>
 
       {existingEmailNote && state.mode === "login" && (
-        <p className="text-[13px] text-(--sand-400)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <p
+          className="text-[13px] text-(--sand-400)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
           That email&rsquo;s already registered — enter your password to log in.
         </p>
       )}
@@ -1615,7 +1877,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
             />
             I agree to the Terms and Privacy Policy.
           </label>
-          <FormButton disabled={submitting || email.length < 5 || !termsAccepted}>
+          <FormButton
+            disabled={submitting || email.length < 5 || !termsAccepted}
+          >
             {submitting ? "Continuing…" : "Continue"}
           </FormButton>
         </form>
@@ -1641,7 +1905,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
             disabled={submitting}
             required
           />
-          <FormButton disabled={submitting || email.length < 5 || password.length < 1}>
+          <FormButton
+            disabled={submitting || email.length < 5 || password.length < 1}
+          >
             {submitting ? "Logging in…" : "Log in"}
           </FormButton>
         </form>
@@ -1659,8 +1925,12 @@ const SUPPORT_EMAIL = "info@laazo.online";
 export function RestrictedStep() {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        You won&rsquo;t be able to sign up. Laazo is for university students 18 and older only.
+      <p
+        className="text-[15px] leading-normal text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
+        You won&rsquo;t be able to sign up. Laazo is for university students 18
+        and older only.
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Age restriction - Laazo")}`}
@@ -1677,6 +1947,7 @@ export function RestrictedStep() {
 - [ ] **Step 3: Verify in a browser**
 
 With cm-server running and `.env.local` pointed at it:
+
 1. Go to `/login`, switch to "Log in", enter a real existing account's credentials → redirects to `/welcome` showing "You're in."
 2. Enter a wrong password for that same account → inline error banner shows cm-server's rejection message, stays on the page.
 3. Switch to "Sign up", enter that same existing account's email, accept terms, submit → automatically flips to "Log in" mode with the email prefilled and the "already registered" note shown.
@@ -1698,10 +1969,12 @@ git commit -m "feat: implement full entry step (signup/login) and restricted dea
 **Milestone:** OTP verification works for a genuinely new signup email.
 
 **Files:**
+
 - Create: `cm-web/components/auth/OtpInput.tsx`
 - Modify: `cm-web/components/auth/steps/VerifyStep.tsx` (replace stub content entirely)
 
 **Interfaces:**
+
 - Produces: `<OtpInput length value onChange disabled?>`.
 - Consumes: `useAuth()` (Task 8) — `sendOtp`, `verifyOtp`; `FormButton` (Task 9); `StepProps` (Task 10).
 
@@ -1735,7 +2008,10 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
     if (digit && index < length - 1) inputRefs.current[index + 1]?.focus();
   };
 
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (
+    index: number,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === "Backspace" && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -1743,7 +2019,10 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
 
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
-    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    const pasted = event.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, length);
     onChange(pasted);
     inputRefs.current[Math.min(pasted.length, length - 1)]?.focus();
   };
@@ -1849,11 +2128,23 @@ export function VerifyStep({ state, update, setError }: StepProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
-        We sent a 6-digit code to <span className="text-(--sand-300)">{state.email}</span>.
+      <p
+        className="text-[15px] leading-normal text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
+        We sent a 6-digit code to{" "}
+        <span className="text-(--sand-300)">{state.email}</span>.
       </p>
-      <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} disabled={submitting} />
-      <div className="flex items-center gap-2 text-[13px]" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <OtpInput
+        length={CODE_LENGTH}
+        value={code}
+        onChange={setCode}
+        disabled={submitting}
+      />
+      <div
+        className="flex items-center gap-2 text-[13px]"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         <span className="text-(--paper-dim)">Didn&rsquo;t get it?</span>
         <button
           type="button"
@@ -1861,10 +2152,18 @@ export function VerifyStep({ state, update, setError }: StepProps) {
           disabled={cooldown > 0 || resending}
           className="font-medium text-(--sand-400) hover:enabled:text-(--sand-300) disabled:text-(--smoke)"
         >
-          {resending ? "Sending…" : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+          {resending
+            ? "Sending…"
+            : cooldown > 0
+              ? `Resend in ${cooldown}s`
+              : "Resend code"}
         </button>
       </div>
-      <FormButton type="button" onClick={() => handleVerify(code)} disabled={code.length < CODE_LENGTH || submitting}>
+      <FormButton
+        type="button"
+        onClick={() => handleVerify(code)}
+        disabled={code.length < CODE_LENGTH || submitting}
+      >
         {submitting ? "Verifying…" : "Verify"}
       </FormButton>
     </div>
@@ -1895,10 +2194,12 @@ git commit -m "feat: implement OTP verification step"
 **Milestone:** the post-OTP age gate works, including the permanent under-18 restriction.
 
 **Files:**
+
 - Create: `cm-web/components/auth/AgeConfirmDialog.tsx`
 - Modify: `cm-web/components/auth/steps/VerifyAgeStep.tsx` (replace stub content entirely)
 
 **Interfaces:**
+
 - Produces: `<AgeConfirmDialog open age confirming onConfirm onDismiss>`.
 - Consumes: `useAuth()` (Task 8) — `recordUnderageSignup`; `isValidDobString`, `calculateAgeFromDob`, `getMinDobIso`, `getMaxDobIso` (Task 2); `FormButton` (Task 9); `StepProps` (Task 10).
 
@@ -1916,15 +2217,27 @@ interface AgeConfirmDialogProps {
 // Same copy for every age, never mentioning 18 or any threshold — matches
 // cm-app's AgeConfirmModal. What "Continue" actually does is decided by the
 // caller (VerifyAgeStep), based on the age just confirmed.
-export function AgeConfirmDialog({ open, age, confirming, onConfirm, onDismiss }: AgeConfirmDialogProps) {
+export function AgeConfirmDialog({
+  open,
+  age,
+  confirming,
+  onConfirm,
+  onDismiss,
+}: AgeConfirmDialogProps) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6">
       <div className="w-full max-w-95 rounded-[20px] border border-(--border-subtle) bg-(--fern-700) p-7 text-center">
-        <p className="text-[20px] text-(--sand-300)" style={{ fontFamily: "var(--font-lz-heading)" }}>
+        <p
+          className="text-[20px] text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-heading)" }}
+        >
           You are {age} years old.
         </p>
-        <p className="mt-3 text-[14px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <p
+          className="mt-3 text-[14px] leading-normal text-(--paper-dim)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
           Think that&rsquo;s a mistake? This can&rsquo;t be changed later.
         </p>
         <div className="mt-6 flex flex-col gap-3">
@@ -1961,7 +2274,12 @@ export function AgeConfirmDialog({ open, age, confirming, onConfirm, onDismiss }
 import { useState } from "react";
 import { AgeConfirmDialog } from "../AgeConfirmDialog";
 import { FormButton } from "../FormButton";
-import { calculateAgeFromDob, getMaxDobIso, getMinDobIso, isValidDobString } from "@/lib/dob";
+import {
+  calculateAgeFromDob,
+  getMaxDobIso,
+  getMinDobIso,
+  isValidDobString,
+} from "@/lib/dob";
 import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
@@ -1996,7 +2314,10 @@ export function VerifyAgeStep({ state, update, setError }: StepProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-[15px] leading-normal text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <p
+        className="text-[15px] leading-normal text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         This can&rsquo;t be changed later, so make sure it&rsquo;s right.
       </p>
       <input
@@ -2008,7 +2329,11 @@ export function VerifyAgeStep({ state, update, setError }: StepProps) {
         className="h-12 rounded-xl border border-(--border-subtle) bg-(--fern-800) px-4 text-[15px] text-(--sand-300) outline-none focus:border-(--sand-500)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       />
-      <FormButton type="button" onClick={() => setConfirmOpen(true)} disabled={!isValid}>
+      <FormButton
+        type="button"
+        onClick={() => setConfirmOpen(true)}
+        disabled={!isValid}
+      >
         Continue
       </FormButton>
       <AgeConfirmDialog
@@ -2026,6 +2351,7 @@ export function VerifyAgeStep({ state, update, setError }: StepProps) {
 - [ ] **Step 3: Verify in a browser**
 
 Repeat the signup flow from Task 12 through OTP verification, then:
+
 1. Pick a date of birth that makes the user 18+ → confirm dialog shows the right age → "Continue" advances to the (still-stubbed) password step.
 2. Restart signup with a fresh email, pick a date under 18, click "Continue" on the dialog → routes to the (Task 11) restricted screen; re-attempting signup with that same email afterward should hit `checkEmail`'s `blocked: true` branch and skip straight to restricted again (verifies cm-server's `blocked_signups` row was actually recorded).
 3. Click "Recheck" on the dialog → closes it and returns to the date field without submitting anything.
@@ -2046,10 +2372,12 @@ git commit -m "feat: implement age gate step with permanent under-18 restriction
 **Milestone:** full signup end-to-end — a brand-new account is created and lands on `/welcome`.
 
 **Files:**
+
 - Create: `cm-web/components/auth/PasswordFields.tsx`
 - Modify: `cm-web/components/auth/steps/CreatePasswordStep.tsx` (replace stub content entirely)
 
 **Interfaces:**
+
 - Produces: `<PasswordFields submitLabel onSubmit onSuccess onError>`.
 - Consumes: `validatePassword` (Task 2); `useAuth()` (Task 8) — `completeSignup`; `FormInput`, `FormButton` (Task 9); `StepProps` (Task 10).
 
@@ -2072,7 +2400,12 @@ interface PasswordFieldsProps {
 
 // Shared by CreatePasswordStep (signup) and ResetPasswordStep (forgot
 // password) — same password + confirm shape, different onSubmit/onSuccess.
-export function PasswordFields({ submitLabel, onSubmit, onSuccess, onError }: PasswordFieldsProps) {
+export function PasswordFields({
+  submitLabel,
+  onSubmit,
+  onSuccess,
+  onError,
+}: PasswordFieldsProps) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -2122,7 +2455,9 @@ export function PasswordFields({ submitLabel, onSubmit, onSuccess, onError }: Pa
         disabled={submitting}
         required
       />
-      <FormButton disabled={submitting || password.length < 8 || confirm.length < 8}>
+      <FormButton
+        disabled={submitting || password.length < 8 || confirm.length < 8}
+      >
         {submitting ? "Saving…" : submitLabel}
       </FormButton>
     </form>
@@ -2154,6 +2489,7 @@ export function CreatePasswordStep({ state, setError, finish }: StepProps) {
 - [ ] **Step 3: Verify in a browser**
 
 Complete the full signup flow (new email → OTP → 18+ date of birth → password):
+
 1. Enter a password missing a required character class (e.g. `password1`, no uppercase/special char) → inline validation error, no network call made.
 2. Enter mismatched password/confirm → "Passwords do not match." error.
 3. Enter a valid, matching password → redirects to `/welcome` showing "You're in."
@@ -2176,10 +2512,12 @@ git commit -m "feat: implement password creation step, completing the signup flo
 **Milestone:** full password-reset flow works end-to-end.
 
 **Files:**
+
 - Modify: `cm-web/components/auth/steps/ResetPasswordStep.tsx` (replace stub content entirely)
 - Modify: `cm-web/components/auth/steps/EntryStep.tsx` (add "Forgot password?" to the login form)
 
 **Interfaces:**
+
 - Consumes: `PasswordFields` (Task 14); `useAuth()` (Task 8) — `completePasswordReset`, `requestPasswordReset`; `StepProps` (Task 10).
 
 - [ ] **Step 1: Replace `cm-web/components/auth/steps/ResetPasswordStep.tsx`**
@@ -2193,7 +2531,12 @@ export function ResetPasswordStep({ setError, finish }: StepProps) {
   const { completePasswordReset } = useAuth();
 
   return (
-    <PasswordFields submitLabel="Save password" onSubmit={completePasswordReset} onSuccess={finish} onError={setError} />
+    <PasswordFields
+      submitLabel="Save password"
+      onSubmit={completePasswordReset}
+      onSuccess={finish}
+      onError={setError}
+    />
   );
 }
 ```
@@ -2203,33 +2546,33 @@ export function ResetPasswordStep({ setError, finish }: StepProps) {
 Add `requestPasswordReset` to the `useAuth()` destructure:
 
 ```tsx
-  const { checkEmail, login, requestPasswordReset } = useAuth();
+const { checkEmail, login, requestPasswordReset } = useAuth();
 ```
 
 Add a `resetting` state alongside the existing `submitting` state:
 
 ```tsx
-  const [resetting, setResetting] = useState(false);
+const [resetting, setResetting] = useState(false);
 ```
 
 Add this handler alongside `handleLoginSubmit`:
 
 ```tsx
-  const handleForgotPassword = async () => {
-    if (email.length < 5) {
-      setError("Enter your email first.");
-      return;
-    }
-    setError(null);
-    setResetting(true);
-    const error = await requestPasswordReset(email);
-    setResetting(false);
-    if (error) {
-      setError(error);
-      return;
-    }
-    update({ email: email.trim(), resetMode: true, step: "verify" });
-  };
+const handleForgotPassword = async () => {
+  if (email.length < 5) {
+    setError("Enter your email first.");
+    return;
+  }
+  setError(null);
+  setResetting(true);
+  const error = await requestPasswordReset(email);
+  setResetting(false);
+  if (error) {
+    setError(error);
+    return;
+  }
+  update({ email: email.trim(), resetMode: true, step: "verify" });
+};
 ```
 
 In the login `<form>` branch, insert a button between the password `FormInput` and the `FormButton`:

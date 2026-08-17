@@ -7,7 +7,11 @@ interface SectionTagProps {
 }
 
 /** The "01 · Anonymity" numbered kicker that opens each value section. */
-export function SectionTag({ number, label, labelClassName = "text-(--smoke)" }: SectionTagProps) {
+export function SectionTag({
+  number,
+  label,
+  labelClassName = "text-(--smoke)",
+}: SectionTagProps) {
   return (
     <div className="flex items-baseline gap-[18px]">
       <span
@@ -16,7 +20,9 @@ export function SectionTag({ number, label, labelClassName = "text-(--smoke)" }:
       >
         {number}
       </span>
-      <Eyebrow className={`text-[13px] tracking-[0.24em] ${labelClassName}`}>{label}</Eyebrow>
+      <Eyebrow className={`text-[13px] tracking-[0.24em] ${labelClassName}`}>
+        {label}
+      </Eyebrow>
     </div>
   );
 }
