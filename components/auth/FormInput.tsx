@@ -4,11 +4,20 @@ interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
 }
 
-export function FormInput({ label, id, className = "", ...props }: FormInputProps) {
+export function FormInput({
+  label,
+  id,
+  className = "",
+  ...props
+}: FormInputProps) {
   const inputId = id ?? label.toLowerCase().replace(/\s+/g, "-");
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-[13px] font-medium text-(--paper-dim)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+      <label
+        htmlFor={inputId}
+        className="text-[13px] font-medium text-(--paper-dim)"
+        style={{ fontFamily: "var(--font-lz-sans)" }}
+      >
         {label}
       </label>
       <input

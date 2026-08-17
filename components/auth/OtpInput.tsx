@@ -25,7 +25,10 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
     if (digit && index < length - 1) inputRefs.current[index + 1]?.focus();
   };
 
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (
+    index: number,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === "Backspace" && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -33,7 +36,10 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
 
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
-    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    const pasted = event.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, length);
     onChange(pasted);
     inputRefs.current[Math.min(pasted.length, length - 1)]?.focus();
   };

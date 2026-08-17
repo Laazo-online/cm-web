@@ -14,7 +14,11 @@ interface InfoCardProps {
 }
 
 /** The rounded card shell used for every value-section visual. */
-export function InfoCard({ children, tone = "surface", className = "" }: InfoCardProps) {
+export function InfoCard({
+  children,
+  tone = "surface",
+  className = "",
+}: InfoCardProps) {
   return (
     <div
       className={`flex flex-col gap-[18px] rounded-[22px] p-[clamp(28px,3vw,44px)] ${TONE_CLASSES[tone]} ${className}`}

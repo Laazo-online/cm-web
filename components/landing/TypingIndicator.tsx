@@ -8,7 +8,10 @@ export function TypingIndicator() {
         <span
           key={delay}
           className="h-[6px] w-[6px] rounded-full bg-(--smoke)"
-          style={{ animation: "lz-bounce 1.2s infinite", animationDelay: `${delay}ms` }}
+          style={{
+            animation: "lz-bounce 1.2s infinite",
+            animationDelay: `${delay}ms`,
+          }}
         />
       ))}
     </div>

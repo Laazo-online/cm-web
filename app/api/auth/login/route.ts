@@ -19,7 +19,10 @@ export async function POST(request: Request) {
   }
 
   return handleCmServerRoute(async () => {
-    const tokens = await cmServerRequest<AuthTokens>("/auth/login", { email, password });
+    const tokens = await cmServerRequest<AuthTokens>("/auth/login", {
+      email,
+      password,
+    });
     await setSessionCookies(tokens);
     return { loggedIn: true };
   });

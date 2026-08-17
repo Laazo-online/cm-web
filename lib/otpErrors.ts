@@ -1,5 +1,8 @@
 // Ported verbatim from cm-app's hooks/useAuth.tsx.
-export function rateLimitMessage(error: { message?: string; status?: number }): string {
+export function rateLimitMessage(error: {
+  message?: string;
+  status?: number;
+}): string {
   const msg = error.message?.toLowerCase() ?? "";
   const isRateLimit =
     error.status === 429 ||
@@ -11,13 +14,20 @@ export function rateLimitMessage(error: { message?: string; status?: number }): 
     : (error.message ?? "Something went wrong.");
 }
 
-export function verifyOtpErrorMessage(error: { message?: string; status?: number }): string {
+export function verifyOtpErrorMessage(error: {
+  message?: string;
+  status?: number;
+}): string {
   const msg = error.message?.toLowerCase() ?? "";
-  const isRateLimit = error.status === 429 || msg.includes("rate limit") || msg.includes("too many");
+  const isRateLimit =
+    error.status === 429 ||
+    msg.includes("rate limit") ||
+    msg.includes("too many");
   if (isRateLimit) {
     return "We're seeing unusual traffic right now. Please try again in a few minutes.";
   }
-  const isExpiredOrInvalid = msg.includes("expired") || msg.includes("invalid") || msg.includes("token");
+  const isExpiredOrInvalid =
+    msg.includes("expired") || msg.includes("invalid") || msg.includes("token");
   if (isExpiredOrInvalid) {
     return "That code is incorrect or has expired. Request a new one and try again.";
   }

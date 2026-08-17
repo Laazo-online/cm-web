@@ -14,7 +14,12 @@ interface PasswordFieldsProps {
 
 // Shared by CreatePasswordStep (signup) and ResetPasswordStep (forgot
 // password) — same password + confirm shape, different onSubmit/onSuccess.
-export function PasswordFields({ submitLabel, onSubmit, onSuccess, onError }: PasswordFieldsProps) {
+export function PasswordFields({
+  submitLabel,
+  onSubmit,
+  onSuccess,
+  onError,
+}: PasswordFieldsProps) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -64,7 +69,9 @@ export function PasswordFields({ submitLabel, onSubmit, onSuccess, onError }: Pa
         disabled={submitting}
         required
       />
-      <FormButton disabled={submitting || password.length < 8 || confirm.length < 8}>
+      <FormButton
+        disabled={submitting || password.length < 8 || confirm.length < 8}
+      >
         {submitting ? "Saving…" : submitLabel}
       </FormButton>
     </form>

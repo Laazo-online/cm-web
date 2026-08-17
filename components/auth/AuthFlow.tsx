@@ -69,7 +69,8 @@ const STEP_EYEBROW: Record<AuthStepName, string> = {
 };
 
 function stepTitle(state: WizardState): string {
-  if (state.step === "entry") return state.mode === "signup" ? "Your campus email." : "Log back in.";
+  if (state.step === "entry")
+    return state.mode === "signup" ? "Your campus email." : "Log back in.";
   if (state.step === "verify") return "Check your inbox.";
   if (state.step === "verify-age") return "How old are you?";
   if (state.step === "create-password") return "Create a password.";
@@ -87,7 +88,13 @@ export function AuthFlow() {
     setState((prev) => ({ ...prev, ...patch }));
   };
 
-  const finish = () => router.push("/welcome");
+  // /onboarding is a server-rendered dispatcher (app/onboarding/page.tsx) —
+  // it fetches onboarding status and redirects to the right step (or
+  // /welcome if already complete) before anything paints. Every path that
+  // reaches "finish" (signup complete, login, password reset complete)
+  // wants that same resolution, so they all land here rather than each
+  // guessing a destination client-side.
+  const finish = () => router.push("/onboarding");
 
   const back = previousStep(state);
   const stepProps: StepProps = { state, update, error, setError, finish };
@@ -96,13 +103,23 @@ export function AuthFlow() {
     <AuthCard
       eyebrow={STEP_EYEBROW[state.step]}
       title={stepTitle(state)}
-      onBack={back ? () => update({ step: back, resetMode: back === "entry" ? false : state.resetMode }) : undefined}
+      onBack={
+        back
+          ? () =>
+              update({
+                step: back,
+                resetMode: back === "entry" ? false : state.resetMode,
+              })
+          : undefined
+      }
     >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {state.step === "entry" && <EntryStep {...stepProps} />}
       {state.step === "verify" && <VerifyStep {...stepProps} />}
       {state.step === "verify-age" && <VerifyAgeStep {...stepProps} />}
-      {state.step === "create-password" && <CreatePasswordStep {...stepProps} />}
+      {state.step === "create-password" && (
+        <CreatePasswordStep {...stepProps} />
+      )}
       {state.step === "reset-password" && <ResetPasswordStep {...stepProps} />}
       {state.step === "restricted" && <RestrictedStep />}
     </AuthCard>

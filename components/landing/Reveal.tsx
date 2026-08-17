@@ -1,6 +1,11 @@
 "use client";
 
-import { createElement, type CSSProperties, type ElementType, type ReactNode } from "react";
+import {
+  createElement,
+  type CSSProperties,
+  type ElementType,
+  type ReactNode,
+} from "react";
 import { useInView } from "@/hooks/useInView";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -18,7 +23,13 @@ interface RevealProps {
  * view. Mirrors the IntersectionObserver reveal used across every section
  * of the landing page design.
  */
-export function Reveal({ as = "div", children, className, style, delayMs = 0 }: RevealProps) {
+export function Reveal({
+  as = "div",
+  children,
+  className,
+  style,
+  delayMs = 0,
+}: RevealProps) {
   const { ref, inView } = useInView<HTMLElement>();
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -31,5 +42,9 @@ export function Reveal({ as = "div", children, className, style, delayMs = 0 }: 
         transition: `opacity 700ms cubic-bezier(0.22,1,0.36,1) ${delayMs}ms, transform 700ms cubic-bezier(0.22,1,0.36,1) ${delayMs}ms`,
       };
 
-  return createElement(as, { ref: ref as React.Ref<Element>, className, style: revealStyle }, children);
+  return createElement(
+    as,
+    { ref: ref as React.Ref<Element>, className, style: revealStyle },
+    children,
+  );
 }

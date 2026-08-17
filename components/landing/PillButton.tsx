@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { pillButtonClassName, type PillButtonSize, type PillButtonVariant } from "./pillButtonStyles";
+import {
+  pillButtonClassName,
+  type PillButtonSize,
+  type PillButtonVariant,
+} from "./pillButtonStyles";
 
 interface PillButtonProps {
   href: string;
@@ -12,7 +16,14 @@ interface PillButtonProps {
 }
 
 /** The pill-shaped CTA link used in the nav and anywhere else a CTA goes straight to a destination. */
-export function PillButton({ href, variant = "sand", size = "sm", icon, children, className = "" }: PillButtonProps) {
+export function PillButton({
+  href,
+  variant = "sand",
+  size = "sm",
+  icon,
+  children,
+  className = "",
+}: PillButtonProps) {
   return (
     <Link
       href={href}

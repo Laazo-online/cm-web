@@ -1,7 +1,7 @@
-import Link from 'next/link';
-import { ReactNode } from 'react';
+import Link from "next/link";
+import { ReactNode } from "react";
 
-const BRAND_GRADIENT = 'linear-gradient(90deg, #483ACC, #935AF0, #F897FE)';
+const BRAND_GRADIENT = "linear-gradient(90deg, #483ACC, #935AF0, #F897FE)";
 
 interface Props {
   title: string;
@@ -21,10 +21,16 @@ export function LegalLayout({ title, effectiveDate, children }: Props) {
             Laazo
           </Link>
           <nav className="flex gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            <Link href="/terms" className="hover:text-zinc-950 dark:hover:text-zinc-50">
+            <Link
+              href="/terms"
+              className="hover:text-zinc-950 dark:hover:text-zinc-50"
+            >
               Terms
             </Link>
-            <Link href="/privacy" className="hover:text-zinc-950 dark:hover:text-zinc-50">
+            <Link
+              href="/privacy"
+              className="hover:text-zinc-950 dark:hover:text-zinc-50"
+            >
               Privacy
             </Link>
             <Link
@@ -35,7 +41,10 @@ export function LegalLayout({ title, effectiveDate, children }: Props) {
             </Link>
           </nav>
         </div>
-        <div className="h-[3px] w-full" style={{ backgroundImage: BRAND_GRADIENT }} />
+        <div
+          className="h-[3px] w-full"
+          style={{ backgroundImage: BRAND_GRADIENT }}
+        />
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12 sm:py-16">

@@ -13,6 +13,10 @@ const SIZE_CLASSES: Record<PillButtonSize, string> = {
 };
 
 /** Shared class list for the pill-shaped CTA — used by both the `<Link>` button and the flyout trigger `<button>`. */
-export function pillButtonClassName(variant: PillButtonVariant, size: PillButtonSize, className = "") {
+export function pillButtonClassName(
+  variant: PillButtonVariant,
+  size: PillButtonSize,
+  className = "",
+) {
   return `inline-flex cursor-pointer items-center justify-center rounded-full font-semibold transition-[transform,background-color] duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`;
 }

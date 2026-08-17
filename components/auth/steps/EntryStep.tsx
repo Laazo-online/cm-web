@@ -74,7 +74,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           type="button"
           onClick={() => update({ mode: "signup" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "signup" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "signup"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -84,7 +86,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           type="button"
           onClick={() => update({ mode: "login" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "login" ? "bg-(--sand-500) text-(--fern-800)" : "text-(--paper-dim)"
+            state.mode === "login"
+              ? "bg-(--sand-500) text-(--fern-800)"
+              : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
@@ -93,7 +97,10 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
       </div>
 
       {existingEmailNote && state.mode === "login" && (
-        <p className="text-[13px] text-(--sand-400)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <p
+          className="text-[13px] text-(--sand-400)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
           That email&rsquo;s already registered — enter your password to log in.
         </p>
       )}
@@ -123,7 +130,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
             />
             I agree to the Terms and Privacy Policy.
           </label>
-          <FormButton disabled={submitting || email.length < 5 || !termsAccepted}>
+          <FormButton
+            disabled={submitting || email.length < 5 || !termsAccepted}
+          >
             {submitting ? "Continuing…" : "Continue"}
           </FormButton>
         </form>
@@ -158,7 +167,9 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           >
             {resetting ? "Sending code…" : "Forgot password?"}
           </button>
-          <FormButton disabled={submitting || email.length < 5 || password.length < 1}>
+          <FormButton
+            disabled={submitting || email.length < 5 || password.length < 1}
+          >
             {submitting ? "Logging in…" : "Log in"}
           </FormButton>
         </form>

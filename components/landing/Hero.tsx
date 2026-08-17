@@ -20,11 +20,17 @@ export function Hero() {
             className="m-0 text-[clamp(60px,9vw,148px)] leading-[0.9] font-normal tracking-[-0.02em] text-(--sand-300)"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            <span className="lz-anim-rise block" style={{ animationDelay: "120ms" }}>
+            <span
+              className="lz-anim-rise block"
+              style={{ animationDelay: "120ms" }}
+            >
               be raw
               <PeriodDot animated delayMs={700} />
             </span>
-            <span className="lz-anim-rise block" style={{ animationDelay: "260ms" }}>
+            <span
+              className="lz-anim-rise block"
+              style={{ animationDelay: "260ms" }}
+            >
               be real
               <PeriodDot animated delayMs={900} />
             </span>
@@ -32,9 +38,13 @@ export function Hero() {
 
           <p
             className="lz-anim-rise mt-[clamp(28px,4vh,40px)] max-w-[24ch] text-[clamp(21px,2.2vw,30px)] leading-[1.35] text-(--paper-dim) italic"
-            style={{ fontFamily: "var(--font-lz-heading)", animationDelay: "420ms" }}
+            style={{
+              fontFamily: "var(--font-lz-heading)",
+              animationDelay: "420ms",
+            }}
           >
-            Connect with people from your college — no profiles, no performance, no pretence.
+            Connect with people from your college — no profiles, no performance,
+            no pretence.
           </p>
 
           <Eyebrow

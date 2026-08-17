@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import { LegalLayout } from '@/components/LegalLayout';
+import type { Metadata } from "next";
+import { LegalLayout } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
-  title: 'Delete Your Account — Laazo',
-  description: 'How to delete your Laazo account and what happens to your data.',
+  title: "Delete Your Account — Laazo",
+  description:
+    "How to delete your Laazo account and what happens to your data.",
 };
 
-const EFFECTIVE_DATE = 'August 3, 2026';
+const EFFECTIVE_DATE = "August 3, 2026";
 
 export default function DeleteAccountPage() {
   return (
@@ -23,11 +24,13 @@ export default function DeleteAccountPage() {
         <ol>
           <li>Open the Laazo app and sign in.</li>
           <li>Go to the &ldquo;You&rdquo; tab.</li>
-          <li>Under &ldquo;Account,&rdquo; tap &ldquo;Delete profile.&rdquo;</li>
+          <li>
+            Under &ldquo;Account,&rdquo; tap &ldquo;Delete profile.&rdquo;
+          </li>
           <li>Confirm by tapping &ldquo;Delete everything.&rdquo;</li>
         </ol>
         <p>
-          Your account and all associated data are deleted immediately.{' '}
+          Your account and all associated data are deleted immediately.{" "}
           <strong>This cannot be undone.</strong>
         </p>
       </section>
@@ -53,13 +56,14 @@ export default function DeleteAccountPage() {
           <li>Your profile, onboarding answers, and AI-generated Pitch.</li>
           <li>Your photos, removed from storage.</li>
           <li>
-            Your account and login identity (email, password) — you would need to sign up
-            again to use Laazo afterward.
+            Your account and login identity (email, password) — you would need
+            to sign up again to use Laazo afterward.
           </li>
           <li>
-            All of your matches and the full message history in those matches — this also
-            removes them from the other participant&rsquo;s side, since a conversation
-            doesn&rsquo;t survive one person deleting their account.
+            All of your matches and the full message history in those matches —
+            this also removes them from the other participant&rsquo;s side,
+            since a conversation doesn&rsquo;t survive one person deleting their
+            account.
           </li>
           <li>Any pending photo-reveal requests tied to your matches.</li>
         </ul>
@@ -70,14 +74,14 @@ export default function DeleteAccountPage() {
         <p>The following is retained, in de-identified form only:</p>
         <ul>
           <li>
-            If you were ever reported by another user, or you reported someone, the
-            report&rsquo;s reason and details stay on file for trust-and-safety
-            record-keeping, but the record is de-identified — it is no longer linked to your
-            account once it&rsquo;s deleted.
+            If you were ever reported by another user, or you reported someone,
+            the report&rsquo;s reason and details stay on file for
+            trust-and-safety record-keeping, but the record is de-identified —
+            it is no longer linked to your account once it&rsquo;s deleted.
           </li>
           <li>
-            If you were ever blocked by another user, that block stays in effect — it
-            isn&rsquo;t reversed by deleting your account.
+            If you were ever blocked by another user, that block stays in effect
+            — it isn&rsquo;t reversed by deleting your account.
           </li>
         </ul>
         <p>
@@ -90,7 +94,7 @@ export default function DeleteAccountPage() {
       <section>
         <h2>Questions</h2>
         <p>
-          Questions about account deletion can be sent to{' '}
+          Questions about account deletion can be sent to{" "}
           <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
         </p>
       </section>

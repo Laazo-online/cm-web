@@ -16,7 +16,10 @@ export function PhonePreview() {
       style={{ boxShadow: "0 40px 90px rgba(0,0,0,.5), 0 0 0 10px #1c211d" }}
     >
       <div className="flex items-center justify-between px-[26px] pt-4">
-        <span className="text-[13px] font-semibold text-(--sand-300)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+        <span
+          className="text-[13px] font-semibold text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
           9:41
         </span>
         <span className="flex items-center gap-[6px] text-(--sand-300)">
@@ -32,10 +35,16 @@ export function PhonePreview() {
           <MaskHappyIcon size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold text-(--sand-300)" style={{ fontFamily: "var(--font-lz-sans)" }}>
+          <div
+            className="text-[15px] font-semibold text-(--sand-300)"
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          >
             @velvetfox
           </div>
-          <div className="text-[11px] text-(--period)" style={{ fontFamily: "var(--font-lz-mono)" }}>
+          <div
+            className="text-[11px] text-(--period)"
+            style={{ fontFamily: "var(--font-lz-mono)" }}
+          >
             still anonymous
           </div>
         </div>
@@ -49,8 +58,12 @@ export function PhonePreview() {
         >
           today
         </span>
-        <ChatBubble align="start">honestly the library at 2am hits different</ChatBubble>
-        <ChatBubble align="end">every single time. what are you studying?</ChatBubble>
+        <ChatBubble align="start">
+          honestly the library at 2am hits different
+        </ChatBubble>
+        <ChatBubble align="end">
+          every single time. what are you studying?
+        </ChatBubble>
         <ChatBubble align="start">lit. you?</ChatBubble>
         <TypingIndicator />
       </div>

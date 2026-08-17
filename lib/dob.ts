@@ -16,7 +16,8 @@ export function calculateAgeFromDob(dob: string): number {
   let age = today.getFullYear() - birthDate.getFullYear();
   const hasHadBirthdayThisYear =
     today.getMonth() > birthDate.getMonth() ||
-    (today.getMonth() === birthDate.getMonth() && today.getDate() >= birthDate.getDate());
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() >= birthDate.getDate());
   if (!hasHadBirthdayThisYear) age -= 1;
   return age;
 }
@@ -32,7 +33,13 @@ function toIsoDate(date: Date): string {
 // rolling-forward behavior as cm-app's getMinimumDob.
 export function getMinDobIso(): string {
   const today = new Date();
-  return toIsoDate(new Date(today.getFullYear() - MAX_DOB_AGE, today.getMonth(), today.getDate()));
+  return toIsoDate(
+    new Date(
+      today.getFullYear() - MAX_DOB_AGE,
+      today.getMonth(),
+      today.getDate(),
+    ),
+  );
 }
 
 // Newest selectable birth date — today, so a future date of birth can't be picked.

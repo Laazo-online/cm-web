@@ -154,3 +154,47 @@ html::-webkit-scrollbar-thumb:hover,
   display: inline-block;
   animation: lz-dot 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+
+/*
+ * Dual-thumb range slider (components/onboarding/AgeRangeSlider.tsx) — two
+ * stacked native <input type="range"> elements share this class. The input
+ * itself is pointer-events: none (so an empty stretch of one slider never
+ * blocks clicks meant for the other's track), and only the thumb
+ * pseudo-element re-enables pointer-events, so each thumb is independently
+ * draggable even though the two inputs fully overlap.
+ */
+.lz-range-thumb {
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.lz-range-thumb::-webkit-slider-runnable-track {
+  background: transparent;
+}
+
+.lz-range-thumb::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--sand-500);
+  border: 3px solid var(--fern-700);
+  cursor: pointer;
+}
+
+.lz-range-thumb::-moz-range-track {
+  background: transparent;
+  border: none;
+}
+
+.lz-range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--sand-500);
+  border: 3px solid var(--fern-700);
+  cursor: pointer;
+}
