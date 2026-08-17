@@ -45,7 +45,11 @@ export function ChatThread({
 
   return (
     <div className="flex h-full w-full flex-col">
-      <ChatHeader displayHandle={displayHandle} onOpenReveal={() => setRevealOpen(true)} />
+      <ChatHeader
+        matchId={matchId}
+        displayHandle={displayHandle}
+        onOpenReveal={() => setRevealOpen(true)}
+      />
       <div className="flex-1 overflow-hidden">
         <MessageList
           messages={messages}

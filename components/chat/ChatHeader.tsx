@@ -1,14 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { BackToMatchesLink } from "@/components/matches/BackToMatchesLink";
+import { OverflowMenu } from "./OverflowMenu";
 
 export function ChatHeader({
+  matchId,
   displayHandle,
   onOpenReveal,
 }: {
+  matchId: string;
   displayHandle: string;
   onOpenReveal: () => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="flex items-center gap-2 border-b border-(--border-subtle) px-2 py-2">
       <BackToMatchesLink />
@@ -26,6 +32,19 @@ export function ChatHeader({
       >
         ◎
       </button>
+      <div className="relative flex-none">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label="More options"
+          className="px-2 text-(--paper-dim)"
+        >
+          ⋯
+        </button>
+        {menuOpen && (
+          <OverflowMenu matchId={matchId} onClose={() => setMenuOpen(false)} />
+        )}
+      </div>
     </div>
   );
 }
