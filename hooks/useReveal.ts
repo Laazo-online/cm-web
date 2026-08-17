@@ -33,11 +33,14 @@ export function useReveal(matchId: string, initialStatus: RevealStatus) {
 
   useEffect(() => {
     if (!status.revealed || photos) return;
-    setLoadingPhotos(true);
-    getRevealedPhotos(matchId)
-      .then((data) => setPhotos(data.photos))
-      .catch(() => setError("Couldn't load photos."))
-      .finally(() => setLoadingPhotos(false));
+    const load = () => {
+      setLoadingPhotos(true);
+      getRevealedPhotos(matchId)
+        .then((data) => setPhotos(data.photos))
+        .catch(() => setError("Couldn't load photos."))
+        .finally(() => setLoadingPhotos(false));
+    };
+    load();
   }, [status.revealed, matchId, photos]);
 
   const requestReveal = useCallback(() => {
