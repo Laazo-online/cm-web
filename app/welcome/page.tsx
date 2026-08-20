@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Welcome — laazo.",
@@ -20,6 +21,13 @@ export default function WelcomePage() {
         >
           The rest of laazo is coming soon.
         </p>
+        <Link
+          href="/matches"
+          className="mt-8 inline-block rounded-full bg-(--sand-500) px-8 py-3 text-sm font-semibold text-(--fern-800)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
+        >
+          Continue
+        </Link>
       </div>
     </div>
   );

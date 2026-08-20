@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
+import { getChatSocket } from "@/lib/socket";
 
 interface CheckEmailOutcome {
   exists: boolean;
@@ -104,6 +105,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const socket = getChatSocket();
+    if (isAuthenticated) {
+      if (!socket.connected) socket.connect();
+    } else if (socket.connected) {
+      socket.disconnect();
+    }
+  }, [isAuthenticated, loading]);
 
   const checkEmail = async (email: string): Promise<CheckEmailOutcome> => {
     if (!isAllowedEmail(email)) {
