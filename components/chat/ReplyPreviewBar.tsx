@@ -1,6 +1,7 @@
 "use client";
 
 import { parseMessageContent, truncateForQuote } from "@/lib/chatReply";
+import { IconReply, IconX } from "@/components/icons";
 
 export function ReplyPreviewBar({
   senderLabel,
@@ -13,16 +14,20 @@ export function ReplyPreviewBar({
 }) {
   const { text } = parseMessageContent(content);
   return (
-    <div className="mx-4 mb-2 flex items-start gap-2 rounded-lg border-l-2 border-(--sand-500) bg-(--fern-700) px-3 py-2">
+    <div
+      className="mb-2.5 flex items-center gap-3 rounded-lg bg-(--fern-700) px-3.5 py-2.5"
+      style={{ borderLeft: "3px solid var(--period)" }}
+    >
+      <IconReply size={18} className="flex-none text-(--period)" />
       <div className="min-w-0 flex-1">
         <p
-          className="text-xs font-semibold text-(--sand-400)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
+          className="text-xs font-bold text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-mono)" }}
         >
           Replying to {senderLabel}
         </p>
         <p
-          className="truncate text-xs text-(--paper-dim)"
+          className="mt-px truncate text-[13px] text-(--smoke)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
           {truncateForQuote(text)}
@@ -32,9 +37,9 @@ export function ReplyPreviewBar({
         type="button"
         onClick={onDismiss}
         aria-label="Cancel reply"
-        className="flex-none text-(--paper-dim)"
+        className="flex h-7.5 w-7.5 flex-none items-center justify-center rounded-full text-(--smoke) transition-colors hover:bg-(--fern-600) hover:text-(--sand-300)"
       >
-        ×
+        <IconX size={16} />
       </button>
     </div>
   );

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { MatchListItem, MatchPreview } from "@/lib/matchesApi";
+import { parseMessageContent } from "@/lib/chatReply";
+import { formatRowTime } from "@/lib/chatTime";
+import { avatarForHandle } from "@/lib/avatars";
 
 export function MatchRow({
   match,
@@ -16,40 +20,61 @@ export function MatchRow({
   isUnread: boolean;
   onOpen: () => void;
 }) {
+  const pathname = usePathname();
+  const isActive = pathname === `/matches/${match.id}`;
   const handle = match.otherParticipant?.displayHandle ?? "…";
   const snippet = isTyping
     ? "typing…"
-    : (preview?.content ?? match.otherParticipant?.pitch ?? "");
+    : preview
+      ? parseMessageContent(preview.content).text
+      : (match.otherParticipant?.pitch ?? "");
+  const time = preview
+    ? formatRowTime(preview.createdAt)
+    : formatRowTime(match.createdAt);
 
   return (
     <Link
       href={`/matches/${match.id}`}
       onClick={onOpen}
-      className="flex items-center gap-3 border-b border-(--border-subtle) px-4 py-3 hover:bg-(--fern-700)"
+      className={`mx-[10px] mb-0.5 flex items-center gap-3 rounded-[14px] px-3 py-[11px] transition-colors ${
+        isActive ? "bg-(--fern-700)" : "hover:bg-(--fern-700)/60"
+      }`}
     >
-      <div
-        className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-(--fern-600) text-(--sand-300)"
-        style={{ fontFamily: "var(--font-lz-heading)" }}
-      >
-        {handle.charAt(0).toUpperCase()}
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={avatarForHandle(handle)}
+        alt=""
+        className="h-[50px] w-[50px] flex-none rounded-full object-cover"
+      />
       <div className="min-w-0 flex-1">
-        <p
-          className="truncate text-sm text-(--sand-300)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          {handle}
-        </p>
-        <p
-          className="truncate text-xs text-(--paper-dim)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          {snippet}
-        </p>
+        <div className="flex items-baseline justify-between gap-2">
+          <span
+            className="truncate text-[15px] font-bold text-(--sand-300)"
+            style={{ fontFamily: "var(--font-lz-mono)" }}
+          >
+            {handle}
+          </span>
+          <span
+            className="flex-none text-[11px] text-(--smoke-dim)"
+            style={{ fontFamily: "var(--font-lz-mono)" }}
+          >
+            {time}
+          </span>
+        </div>
+        <div className="mt-[3px] flex items-center justify-between gap-2">
+          <span
+            className={`min-w-0 flex-1 truncate text-[13px] ${
+              isUnread ? "text-(--sand-300)" : "text-(--smoke)"
+            }`}
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          >
+            {snippet}
+          </span>
+          {isUnread && (
+            <span className="h-[9px] w-[9px] flex-none rounded-full bg-(--sand-500)" />
+          )}
+        </div>
       </div>
-      {isUnread && (
-        <span className="h-2 w-2 flex-none rounded-full bg-(--sand-500)" />
-      )}
     </Link>
   );
 }

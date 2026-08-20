@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { IconChevronLeft } from "@/components/icons";
 
 export function BackToMatchesLink() {
   return (
     <Link
       href="/matches"
-      className="inline-flex flex-none items-center gap-1 px-3 py-3 text-sm text-(--sand-300) lg:hidden"
-      style={{ fontFamily: "var(--font-lz-sans)" }}
+      aria-label="Back to matches"
+      className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-(--sand-300) lg:hidden"
     >
-      &lsaquo; Matches
+      <IconChevronLeft size={20} />
     </Link>
   );
 }

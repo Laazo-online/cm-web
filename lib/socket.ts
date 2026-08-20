@@ -2,8 +2,11 @@
 
 import { io, type Socket } from "socket.io-client";
 
+// Same host as CM_SERVER_URL — cm-server mounts Hono and Socket.IO on the
+// same Bun.serve instance (apps/server/src/index.ts), there is no separate
+// realtime process/port to fall back to.
 const REALTIME_URL =
-  process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3001";
+  process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 
 let socket: Socket | null = null;
 // Set by the auth callback below on every attempt — lets the

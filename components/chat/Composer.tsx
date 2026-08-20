@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
+import { IconLock, IconSend } from "@/components/icons";
 import { ReplyPreviewBar } from "./ReplyPreviewBar";
 
 export function Composer({
@@ -20,25 +21,23 @@ export function Composer({
   onTyping: () => void;
 }) {
   const [text, setText] = useState("");
+  const canSend = text.trim().length > 0;
 
   const submit = () => {
-    if (!text.trim()) return;
+    if (!canSend) return;
     onSend(text);
     setText("");
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter-to-send only at desktop widths — mobile keyboards don't carry
-    // the same modifier-friendly Enter convention. See design doc's Chat
-    // thread pane section.
-    if (event.key === "Enter" && !event.shiftKey && window.innerWidth >= 1024) {
+    if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       submit();
     }
   };
 
   return (
-    <div className="border-t border-(--border-subtle) pb-3 pt-2">
+    <div className="border-t border-(--border-subtle) bg-(--fern-900) px-[clamp(22px,7vw,120px)] pt-3.5 pb-5">
       {replyTo && (
         <ReplyPreviewBar
           senderLabel={
@@ -48,28 +47,43 @@ export function Composer({
           onDismiss={onCancelReply}
         />
       )}
-      <div className="flex items-end gap-2 px-4">
-        <textarea
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            onTyping();
-          }}
-          onKeyDown={handleKeyDown}
-          rows={1}
-          placeholder="Message…"
-          className="max-h-32 flex-1 resize-none rounded-xl bg-(--fern-700) px-4 py-3 text-sm text-(--sand-300) outline-none placeholder:text-(--paper-dim)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!text.trim()}
-          className="flex-none rounded-full bg-(--sand-500) px-4 py-3 text-sm font-semibold text-(--fern-800) disabled:opacity-40"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
+      <div className="flex items-end gap-3">
+        <div className="flex min-w-0 flex-1 items-end gap-2.5 rounded-3xl border border-(--border-subtle) bg-(--fern-700) py-1 pl-4.5 pr-1.5">
+          <textarea
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              onTyping();
+            }}
+            onKeyDown={handleKeyDown}
+            rows={1}
+            placeholder="say something…"
+            className="max-h-32 min-w-0 flex-1 resize-none bg-transparent py-3 text-base text-(--sand-300) outline-none placeholder:text-(--smoke-dim)"
+            style={{ fontFamily: "var(--font-lz-sans)" }}
+          />
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!canSend}
+            aria-label="Send message"
+            className={`flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors ${
+              canSend
+                ? "bg-(--sand-500) text-(--fern-800)"
+                : "bg-(--fern-600) text-(--smoke-dim)"
+            }`}
+          >
+            <IconSend size={18} />
+          </button>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-2">
+        <IconLock size={13} className="text-(--smoke-dim)" />
+        <span
+          className="text-[11px] tracking-wide text-(--smoke-dim)"
+          style={{ fontFamily: "var(--font-lz-mono)" }}
         >
-          Send
-        </button>
+          messages are encrypted · still anonymous, reveal when you both want to
+        </span>
       </div>
     </div>
   );

@@ -8,7 +8,6 @@ import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
-import { TypingIndicator } from "@/components/landing/TypingIndicator";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
 export function ChatThread({
@@ -56,6 +55,7 @@ export function ChatThread({
       <ChatHeader
         matchId={matchId}
         displayHandle={displayHandle}
+        revealed={reveal.status.revealed}
         onOpenReveal={() => setRevealOpen(true)}
       />
       <div className="flex-1 overflow-hidden">
@@ -63,18 +63,15 @@ export function ChatThread({
           messages={messages}
           pitchCard={pitchCard}
           currentUserId={me.id}
+          otherDisplayHandle={displayHandle}
           nextCursor={nextCursor}
           loadingOlder={loadingOlder}
+          otherTyping={otherTyping}
           onLoadOlder={loadOlder}
           onReply={setReplyTo}
           onRetry={retryMessage}
         />
       </div>
-      {otherTyping && (
-        <div className="px-4 pb-1">
-          <TypingIndicator />
-        </div>
-      )}
       <Composer
         replyTo={replyTo}
         currentUserId={me.id}

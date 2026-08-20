@@ -1,61 +1,83 @@
 "use client";
 
-import { useState } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import { parseMessageContent, truncateForQuote } from "@/lib/chatReply";
+import { formatMessageTime } from "@/lib/chatTime";
+import { IconReply } from "@/components/icons";
 
 export function MessageBubble({
   message,
   isOwn,
+  currentUserId,
+  otherDisplayHandle,
   onReply,
   onRetry,
 }: {
   message: ChatMessage;
   isOwn: boolean;
+  currentUserId: string;
+  otherDisplayHandle: string;
   onReply: () => void;
   onRetry: () => void;
 }) {
   const { quote, text } = parseMessageContent(message.content);
-  // Touch browsers don't reliably synthesize :hover, so the Reply button
-  // also needs a tap-to-toggle affordance — tapping the bubble content
-  // (not the Reply button itself) flips this. Hover/focus-within is kept
-  // for desktop/keyboard.
-  const [showActions, setShowActions] = useState(false);
-  const replyButtonClass = `text-xs text-(--paper-dim) ${
-    showActions ? "inline" : "hidden group-hover:inline group-focus-within:inline"
-  }`;
 
   return (
-    <div
-      className={`group flex flex-col px-4 py-1 ${isOwn ? "items-end" : "items-start"}`}
-    >
-      <div className="flex items-center gap-2">
-        {!isOwn && (
-          <button type="button" onClick={onReply} className={replyButtonClass}>
-            Reply
-          </button>
-        )}
+    <div className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
+      <div
+        className={`group flex items-center gap-2 ${isOwn ? "justify-end" : "justify-start"}`}
+      >
+        <button
+          type="button"
+          onClick={onReply}
+          aria-label="Reply"
+          className={`flex h-8.5 w-8.5 flex-none items-center justify-center rounded-full bg-(--fern-700) text-(--smoke) opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 ${
+            isOwn ? "order-0" : "order-2"
+          }`}
+        >
+          <IconReply size={16} />
+        </button>
         <div
-          onClick={() => setShowActions((prev) => !prev)}
-          className={
+          className={`order-1 max-w-[min(72%,540px)] px-3.5 pt-2.5 pb-2 text-[15px] leading-normal ${
             isOwn
-              ? "max-w-[80%] cursor-pointer rounded-[16px_16px_4px_16px] bg-(--sand-500) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--fern-800)"
-              : "max-w-[80%] cursor-pointer rounded-[16px_16px_16px_4px] bg-(--fern-600) px-[18px] py-[14px] text-[15px] leading-[1.5] text-(--sand-300)"
-          }
+              ? "rounded-[18px_18px_5px_18px] bg-(--sand-500) text-(--fern-800)"
+              : "rounded-[18px_18px_18px_5px] border border-(--border-subtle) bg-(--fern-700) text-(--sand-300)"
+          }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
           {quote && (
-            <p className="mb-1 border-l-2 border-current pl-2 text-xs opacity-70">
-              {truncateForQuote(quote.text)}
-            </p>
+            <div
+              className="mb-1.5 max-w-full rounded-md px-2.5 py-1.5"
+              style={{
+                borderLeft: `3px solid ${isOwn ? "rgba(44,51,45,.4)" : "var(--period)"}`,
+                background: isOwn ? "rgba(44,51,45,.10)" : "var(--fern-600)",
+              }}
+            >
+              <span
+                className="block truncate text-[11px] font-bold"
+                style={{
+                  fontFamily: "var(--font-lz-mono)",
+                  color: isOwn ? "rgba(44,51,45,.85)" : "var(--period)",
+                }}
+              >
+                {quote.senderUserId === currentUserId ? "you" : otherDisplayHandle}
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] opacity-80">
+                {truncateForQuote(quote.text)}
+              </span>
+            </div>
           )}
-          {text}
+          <p className="whitespace-pre-wrap wrap-break-word">{text}</p>
+          <p
+            className="mt-0.75 text-right text-[10px] leading-none"
+            style={{
+              fontFamily: "var(--font-lz-mono)",
+              color: isOwn ? "rgba(44,51,45,.6)" : "var(--smoke-dim)",
+            }}
+          >
+            {formatMessageTime(message.createdAt)}
+          </p>
         </div>
-        {isOwn && (
-          <button type="button" onClick={onReply} className={replyButtonClass}>
-            Reply
-          </button>
-        )}
       </div>
       {message.status === "error" && (
         <button

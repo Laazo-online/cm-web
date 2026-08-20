@@ -3,15 +3,36 @@
 import { useEffect, useRef } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import type { PitchCardData } from "@/lib/chatApi";
+import { formatDateDivider, isSameCalendarDay } from "@/lib/chatTime";
 import { MessageBubble } from "./MessageBubble";
 import { PitchCard } from "./PitchCard";
+
+const BOUNCE_DELAYS_MS = [0, 150, 300];
+
+function TypingBubble() {
+  return (
+    <div className="mt-1 flex justify-start">
+      <div className="inline-flex items-center gap-1.25 rounded-[16px_16px_16px_5px] border border-(--border-subtle) bg-(--fern-700) px-4 py-3.5">
+        {BOUNCE_DELAYS_MS.map((delay) => (
+          <span
+            key={delay}
+            className="h-1.75 w-1.75 rounded-full bg-(--smoke)"
+            style={{ animation: "lz-bounce 1.2s infinite", animationDelay: `${delay}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function MessageList({
   messages,
   pitchCard,
   currentUserId,
+  otherDisplayHandle,
   nextCursor,
   loadingOlder,
+  otherTyping,
   onLoadOlder,
   onReply,
   onRetry,
@@ -19,8 +40,10 @@ export function MessageList({
   messages: ChatMessage[];
   pitchCard: PitchCardData | null;
   currentUserId: string;
+  otherDisplayHandle: string;
   nextCursor: string | null;
   loadingOlder: boolean;
+  otherTyping: boolean;
   onLoadOlder: () => void;
   onReply: (message: ChatMessage) => void;
   onRetry: (id: string) => void;
@@ -59,6 +82,14 @@ export function MessageList({
     }
   }, [messages]);
 
+  // Typing indicator appended at the bottom also warrants a scroll if the
+  // reader is already near the bottom, same rule as a real message.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || isFirstRenderRef.current) return;
+    if (otherTyping && isNearBottomRef.current) el.scrollTop = el.scrollHeight;
+  }, [otherTyping]);
+
   const handleScroll = () => {
     const el = containerRef.current;
     if (!el) return;
@@ -71,7 +102,7 @@ export function MessageList({
     <div
       ref={containerRef}
       onScroll={handleScroll}
-      className="h-full overflow-y-auto py-2"
+      className="lz-scrollbar h-full overflow-y-auto px-[clamp(22px,7vw,120px)] py-6.5"
     >
       {loadingOlder && (
         <p
@@ -82,15 +113,37 @@ export function MessageList({
         </p>
       )}
       {pitchCard && <PitchCard pitch={pitchCard} />}
-      {messages.map((message) => (
-        <MessageBubble
-          key={message.id}
-          message={message}
-          isOwn={message.senderUserId === currentUserId}
-          onReply={() => onReply(message)}
-          onRetry={() => onRetry(message.id)}
-        />
-      ))}
+      <div className="flex flex-col gap-2.5">
+        {messages.map((message, index) => {
+          const prev = messages[index - 1] ?? null;
+          const showDateDivider =
+            prev === null || !isSameCalendarDay(prev.createdAt, message.createdAt);
+
+          return (
+            <div key={message.id}>
+              {showDateDivider && (
+                <div className="mb-3 flex justify-center">
+                  <span
+                    className="whitespace-nowrap rounded-full border border-(--border-subtle) bg-(--fern-800) px-3.5 py-1.25 text-[11px] uppercase tracking-widest text-(--smoke-dim)"
+                    style={{ fontFamily: "var(--font-lz-mono)" }}
+                  >
+                    {formatDateDivider(message.createdAt)}
+                  </span>
+                </div>
+              )}
+              <MessageBubble
+                message={message}
+                isOwn={message.senderUserId === currentUserId}
+                currentUserId={currentUserId}
+                otherDisplayHandle={otherDisplayHandle}
+                onReply={() => onReply(message)}
+                onRetry={() => onRetry(message.id)}
+              />
+            </div>
+          );
+        })}
+        {otherTyping && <TypingBubble />}
+      </div>
     </div>
   );
 }

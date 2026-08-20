@@ -109,6 +109,7 @@ export function useMatches(
 
   useEffect(() => {
     const socket = getChatSocket();
+    const timers = typingTimersRef.current;
 
     const handleConnect = () => {
       joinRooms();
@@ -169,14 +170,16 @@ export function useMatches(
       );
       setPreviews((prev) => {
         if (!(payload.matchId in prev)) return prev;
-        const { [payload.matchId]: _removed, ...rest } = prev;
-        return rest;
+        const next = { ...prev };
+        delete next[payload.matchId];
+        return next;
       });
       clearMatchRead(currentUserId, payload.matchId);
       setLastReadAt((prev) => {
         if (!(payload.matchId in prev)) return prev;
-        const { [payload.matchId]: _removed, ...rest } = prev;
-        return rest;
+        const next = { ...prev };
+        delete next[payload.matchId];
+        return next;
       });
     };
 
@@ -198,8 +201,8 @@ export function useMatches(
       socket.off("typing:start", handleTypingStart);
       socket.off("typing:stop", handleTypingStop);
       socket.off("match:ended", handleMatchEnded);
-      for (const timer of typingTimersRef.current.values()) clearTimeout(timer);
-      typingTimersRef.current.clear();
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
     };
   }, [joinRooms, load, currentUserId]);
 

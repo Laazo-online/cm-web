@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMatches } from "@/hooks/useMatches";
+import { parseMessageContent } from "@/lib/chatReply";
+import { IconSearch } from "@/components/icons";
 import { useCurrentUser } from "./CurrentUserContext";
 import { MatchRow } from "./MatchRow";
 import { PausedBanner } from "./PausedBanner";
@@ -39,55 +41,102 @@ export function MatchesListPane({
     reload();
   }, [reload]);
 
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const visibleMatches = q
+    ? matches.filter((match) => {
+        const handle = match.otherParticipant?.displayHandle ?? "";
+        const previewText = previews[match.id]
+          ? parseMessageContent(previews[match.id].content).text
+          : (match.otherParticipant?.pitch ?? "");
+        return (
+          handle.toLowerCase().includes(q) || previewText.toLowerCase().includes(q)
+        );
+      })
+    : matches;
+
   return (
-    <div className="flex h-full w-full flex-col overflow-y-auto">
+    <div className="flex h-full w-full flex-col overflow-hidden">
+      <div className="flex h-16 flex-none items-center border-b border-(--border-subtle) pr-5 pl-16 lg:pl-5">
+        <span
+          className="text-[26px] leading-none tracking-tight text-(--sand-300)"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          laazo<span className="text-(--period)">.</span>
+        </span>
+      </div>
       {admissionStatus === "on_pause" && <PausedBanner />}
-      {loading && matches.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center">
-          <p
-            className="text-sm text-(--paper-dim)"
-            style={{ fontFamily: "var(--font-lz-sans)" }}
-          >
-            Loading…
-          </p>
-        </div>
-      ) : error ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <p
-            className="text-sm text-(--paper-dim)"
-            style={{ fontFamily: "var(--font-lz-sans)" }}
-          >
-            {error}
-          </p>
-          <button
-            type="button"
-            onClick={reload}
-            className="text-sm text-(--sand-400)"
-            style={{ fontFamily: "var(--font-lz-sans)" }}
-          >
-            Try again
-          </button>
-        </div>
-      ) : matches.length === 0 ? (
-        <EmptyState
-          paused={admissionStatus === "on_pause"}
-          pendingClearance={admissionStatus === "pending_clearance"}
-          waitlisted={waitlisted}
-        />
-      ) : (
-        <div className="flex flex-col">
-          {matches.map((match) => (
-            <MatchRow
-              key={match.id}
-              match={match}
-              preview={previews[match.id]}
-              isTyping={Boolean(typing[match.id])}
-              isUnread={Boolean(unread[match.id])}
-              onOpen={() => markSeen(match.id)}
+      {matches.length > 0 && (
+        <div className="px-4 pt-3 pb-2">
+          <div className="flex h-10.5 items-center gap-2.5 rounded-xl border border-(--border-subtle) bg-(--fern-900) px-3.5">
+            <IconSearch size={18} className="flex-none text-(--smoke-dim)" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="search matches"
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-(--sand-300) outline-none placeholder:text-(--smoke-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
             />
-          ))}
+          </div>
         </div>
       )}
+      <div className="lz-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {loading && matches.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center">
+            <p
+              className="text-sm text-(--paper-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
+              Loading…
+            </p>
+          </div>
+        ) : error ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+            <p
+              className="text-sm text-(--paper-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={reload}
+              className="text-sm text-(--sand-400)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
+              Try again
+            </button>
+          </div>
+        ) : matches.length === 0 ? (
+          <EmptyState
+            paused={admissionStatus === "on_pause"}
+            pendingClearance={admissionStatus === "pending_clearance"}
+            waitlisted={waitlisted}
+          />
+        ) : visibleMatches.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center p-6 text-center">
+            <p
+              className="text-sm text-(--paper-dim)"
+              style={{ fontFamily: "var(--font-lz-sans)" }}
+            >
+              No matches found for &ldquo;{query.trim()}&rdquo;.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col pt-1">
+            {visibleMatches.map((match) => (
+              <MatchRow
+                key={match.id}
+                match={match}
+                preview={previews[match.id]}
+                isTyping={Boolean(typing[match.id])}
+                isUnread={Boolean(unread[match.id])}
+                onOpen={() => markSeen(match.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -24,15 +24,15 @@ export function EmptyState({
         : "We match slowly and on purpose. When someone appears here, they were picked for you - not for everyone.";
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
       <p
-        className="text-base text-(--sand-300)"
+        className="text-2xl text-(--sand-300)"
         style={{ fontFamily: "var(--font-lz-heading)" }}
       >
         {heading}
       </p>
       <p
-        className="max-w-xs text-sm text-(--paper-dim)"
+        className="max-w-sm text-base text-(--paper-dim)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
         {body}

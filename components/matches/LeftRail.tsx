@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentUser } from "./CurrentUserContext";
 
-export function LeftRail({ onClose }: { onClose: () => void }) {
+export function LeftRail({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const me = useCurrentUser();
   const { logout } = useAuth();
   const router = useRouter();
@@ -18,11 +24,19 @@ export function LeftRail({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-black/40"
+        className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 ease-out ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="fixed left-0 top-0 z-50 flex h-full w-72 flex-col gap-1 bg-(--fern-700) p-5 shadow-xl">
+      <div
+        className={`fixed left-0 top-0 z-50 flex h-full w-72 flex-col gap-1 bg-(--fern-700) p-5 shadow-xl transition-transform duration-300 ease-out ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
+        aria-hidden={!open}
+        inert={!open}
+      >
         <p
           className="mb-4 truncate text-sm text-(--sand-300)"
           style={{ fontFamily: "var(--font-lz-heading)" }}
