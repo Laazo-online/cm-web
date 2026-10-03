@@ -16,9 +16,9 @@ const THEME_CLASSES: Record<
   },
   light: {
     section: "bg-(--sand-500)",
-    heading: "text-(--fern-800)",
-    body: "text-[rgba(var(--fern-800-rgb),0.72)]",
-    tagLabel: "text-[rgba(var(--fern-800-rgb),0.6)]",
+    heading: "text-(--accent-text)",
+    body: "text-[rgb(from_var(--accent-text)_r_g_b_/_0.85)]",
+    tagLabel: "text-[rgb(from_var(--accent-text)_r_g_b_/_0.75)]",
   },
 };
 

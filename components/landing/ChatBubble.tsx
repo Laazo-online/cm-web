@@ -6,7 +6,7 @@ type ChatBubbleSize = "compact" | "comfortable";
 const ALIGN_CLASSES: Record<ChatBubbleAlign, string> = {
   start:
     "self-start rounded-[16px_16px_16px_4px] bg-(--fern-600) text-(--sand-300)",
-  end: "self-end rounded-[16px_16px_4px_16px] bg-(--sand-500) text-(--fern-800)",
+  end: "self-end rounded-[16px_16px_4px_16px] bg-(--sand-500) text-(--accent-text)",
 };
 
 const SIZE_CLASSES: Record<ChatBubbleSize, string> = {

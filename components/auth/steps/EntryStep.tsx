@@ -75,7 +75,7 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           onClick={() => update({ mode: "signup" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
             state.mode === "signup"
-              ? "bg-(--sand-500) text-(--fern-800)"
+              ? "bg-(--sand-500) text-(--accent-text)"
               : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}
@@ -87,7 +87,7 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           onClick={() => update({ mode: "login" })}
           className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
             state.mode === "login"
-              ? "bg-(--sand-500) text-(--fern-800)"
+              ? "bg-(--sand-500) text-(--accent-text)"
               : "text-(--paper-dim)"
           }`}
           style={{ fontFamily: "var(--font-lz-sans)" }}

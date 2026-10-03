@@ -13,7 +13,7 @@ export function PhonePreview() {
   return (
     <div
       className="relative h-[604px] w-[296px] overflow-hidden rounded-[44px] border border-(--border-strong) bg-(--fern-800)"
-      style={{ boxShadow: "0 40px 90px rgba(0,0,0,.5), 0 0 0 10px #1c211d" }}
+      style={{ boxShadow: "0 40px 90px rgba(0,0,0,.5), 0 0 0 10px var(--surface-inset)" }}
     >
       <div className="flex items-center justify-between px-[26px] pt-4">
         <span
@@ -42,7 +42,7 @@ export function PhonePreview() {
             @velvetfox
           </div>
           <div
-            className="text-[11px] text-(--period)"
+            className="text-[11px] text-(--text-faint)"
             style={{ fontFamily: "var(--font-lz-mono)" }}
           >
             still anonymous
@@ -75,7 +75,7 @@ export function PhonePreview() {
         >
           say something…
         </div>
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-(--sand-500) text-(--fern-800)">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-(--sand-500) text-(--accent-text)">
           <PaperPlaneTiltIcon size={18} weight="fill" />
         </span>
       </div>

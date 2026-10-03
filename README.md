@@ -2,6 +2,22 @@
 
 laazo website
 
+## Colors
+
+The central web palette lives in `app/globals.css`, in the `:root` block.
+It matches the single dark theme in `cm-app/constants/theme.ts` and the native
+background in `cm-app/constants/palette.json`: blue clay surfaces, ivory text,
+and amber primary actions. It stays dark regardless of OS color preference.
+
+Use semantic CSS variables (`--bg`, `--surface`, `--text`, `--text-muted`,
+`--accent`, `--accent-text`, `--focus`, `--danger`) in components. Existing
+fern/sand and paper/smoke variables are aliases to the same palette. For
+translucent colors, derive channels with `rgb(from var(--bg) r g b / 0.72)`
+instead of hardcoding RGB values. Use `--accent-text` on amber backgrounds.
+
+These repositories build independently; the web palette is not imported from
+the app. When the app's theme changes, update this central block to match.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

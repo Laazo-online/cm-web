@@ -212,7 +212,7 @@ export function PhotoCropModal({
         <button
           type="button"
           onClick={handleChoose}
-          className="h-12 w-full rounded-full bg-(--sand-500) text-[15px] font-semibold text-(--fern-800) transition-colors hover:bg-(--sand-400)"
+          className="h-12 w-full rounded-full bg-(--sand-500) text-[15px] font-semibold text-(--accent-text) transition-colors hover:bg-(--sand-400)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
           Choose

@@ -2,7 +2,7 @@ export type PillButtonVariant = "sand" | "fern";
 export type PillButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<PillButtonVariant, string> = {
-  sand: "bg-(--sand-500) text-(--fern-800) hover:bg-(--sand-400)",
+  sand: "bg-(--sand-500) text-(--accent-text) hover:bg-(--sand-400)",
   fern: "bg-(--fern-800) text-(--sand-300) hover:bg-(--fern-900)",
 };
 

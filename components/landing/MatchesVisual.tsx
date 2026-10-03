@@ -31,7 +31,7 @@ export function MatchesVisual() {
           <SealCheckIcon
             size={26}
             weight="fill"
-            className="text-(--fern-800)"
+            className="text-(--accent-text)"
           />
         }
         tone="highlight"

@@ -22,7 +22,7 @@ export function Chip({
       aria-pressed={selected}
       className={`rounded-full border px-5 py-2.5 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         selected
-          ? "border-(--sand-500) bg-(--sand-500) text-(--fern-800)"
+          ? "border-(--sand-500) bg-(--sand-500) text-(--accent-text)"
           : "border-(--border-strong) bg-transparent text-(--paper-dim) hover:border-(--sand-400) hover:text-(--sand-300)"
       }`}
       style={{ fontFamily: "var(--font-lz-sans)" }}

@@ -23,20 +23,20 @@ export default function CreatorsPage() {
   return (
     <div
       className="flex min-h-full flex-col"
-      style={{ backgroundColor: "#2C332D", fontFamily: "var(--font-lz-sans)" }}
+      style={{ backgroundColor: "var(--bg)", fontFamily: "var(--font-lz-sans)" }}
     >
-      <header style={{ borderBottom: "1px solid rgba(230, 225, 211, 0.15)" }}>
+      <header style={{ borderBottom: "1px solid var(--border-subtle)" }}>
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
           <Link
             href="/"
             className="text-lg font-semibold tracking-tight"
-            style={{ color: "#E6E1D3" }}
+            style={{ color: "var(--text)" }}
           >
             Laazo
           </Link>
           <nav
             className="flex gap-6 text-sm font-medium"
-            style={{ color: "#C6BEC0" }}
+            style={{ color: "var(--text-muted)" }}
           >
             <Link href="/terms" className="hover:opacity-80">
               Terms
@@ -51,19 +51,19 @@ export default function CreatorsPage() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12 sm:py-16">
         <p
           className="text-xs font-semibold uppercase tracking-[0.2em]"
-          style={{ color: "#C6BEC0", fontFamily: "var(--font-lz-mono)" }}
+          style={{ color: "var(--text-muted)", fontFamily: "var(--font-lz-mono)" }}
         >
           Who&rsquo;s behind it
         </p>
         <h1
           className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
-          style={{ color: "#E6E1D3" }}
+          style={{ color: "var(--text)" }}
         >
           The Creators
         </h1>
         <p
           className="mt-3 max-w-lg text-[15px] leading-7"
-          style={{ color: "#C6BEC0" }}
+          style={{ color: "var(--text-muted)" }}
         >
           Two people, one campus problem. Say hi.
         </p>
@@ -74,22 +74,22 @@ export default function CreatorsPage() {
               key={creator.name}
               className="flex flex-col items-center rounded-2xl px-6 py-8 text-center"
               style={{
-                backgroundColor: "#39423A",
-                border: "1px solid rgba(230, 225, 211, 0.15)",
+                backgroundColor: "var(--surface)",
+                border: "1px solid var(--border-subtle)",
               }}
             >
               {/* Photo placeholder — real photo to be added later */}
               <div
                 className="h-28 w-28 rounded-full"
                 style={{
-                  backgroundColor: "#49534A",
-                  border: "1px solid rgba(230, 225, 211, 0.15)",
+                  backgroundColor: "var(--surface-muted)",
+                  border: "1px solid var(--border-subtle)",
                 }}
               />
 
               <h2
                 className="mt-5 text-lg font-semibold tracking-tight"
-                style={{ color: "#E6E1D3" }}
+                style={{ color: "var(--text)" }}
               >
                 {creator.name}
               </h2>
@@ -100,7 +100,7 @@ export default function CreatorsPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm font-medium underline underline-offset-2 hover:opacity-80"
-                  style={{ color: "#D8CBAF" }}
+                  style={{ color: "var(--accent)" }}
                 >
                   LinkedIn
                 </a>
@@ -109,7 +109,7 @@ export default function CreatorsPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm font-medium underline underline-offset-2 hover:opacity-80"
-                  style={{ color: "#D8CBAF" }}
+                  style={{ color: "var(--accent)" }}
                 >
                   GitHub
                 </a>
@@ -119,10 +119,10 @@ export default function CreatorsPage() {
         </div>
       </main>
 
-      <footer style={{ borderTop: "1px solid rgba(230, 225, 211, 0.15)" }}>
+      <footer style={{ borderTop: "1px solid var(--border-subtle)" }}>
         <div
           className="mx-auto max-w-3xl px-6 py-8 text-sm"
-          style={{ color: "#6A6266" }}
+          style={{ color: "var(--text-faint)" }}
         >
           © {new Date().getFullYear()} Laazo. All rights reserved.
         </div>

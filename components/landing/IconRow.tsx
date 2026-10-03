@@ -5,7 +5,7 @@ type IconRowTone = "default" | "muted" | "highlight";
 const TEXT_TONE_CLASSES: Record<IconRowTone, string> = {
   default: "font-medium text-(--sand-300)",
   muted: "font-medium text-(--smoke)",
-  highlight: "font-semibold text-(--fern-800)",
+  highlight: "font-semibold text-(--accent-text)",
 };
 
 interface IconRowProps {

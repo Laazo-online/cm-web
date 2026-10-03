@@ -1,40 +1,51 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* Central web palette, matching cm-app/constants/theme.ts and palette.json.
+     Components use the semantic tokens or compatibility aliases below. */
+  --bg: #232c3d;
+  --surface-inset: #192130;
+  --surface: #2e384b;
+  --surface-muted: #3b465b;
+  --surface-elevated: #344055;
+  --text: #f5f1e7;
+  --text-muted: #c9ccd3;
+  --text-faint: #abb3c1;
+  --accent: #f2b33d;
+  --accent-text: var(--surface-inset);
+  --focus: #fae3aa;
+  --hairline: rgb(from var(--text) r g b / 0.12);
+  --hairline-strong: rgb(from var(--text) r g b / 0.24);
+  --danger: #ffc3c6;
+  --danger-bg: rgb(from var(--danger) r g b / 0.14);
+  --period: #b87664;
+  --rose-500: #de6e96;
+
+  --background: var(--bg);
+  --foreground: var(--text);
 
   --font-display: "Instrument Serif", Georgia, serif;
   --font-lz-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --font-lz-mono: "Space Mono", ui-monospace, Menlo, monospace;
   --font-lz-heading: Georgia, "Times New Roman", serif;
 
-  --paper: #f4f0ee;
-  --paper-dim: #c6bec0;
-  --smoke: #948b90;
-  --smoke-dim: #6a6266;
-  --rose-500: #de6e96;
-  --rose-400: #e88cad;
-  --ink-950: #0a0709;
-
-  /* Landing page — fern/sand palette (matches the shipped cm-app theme) */
-  --fern-900: #222a24;
-  --fern-800: #2c332d;
-  --fern-800-rgb: 44, 51, 45;
-  --fern-700: #39423a;
-  --fern-600: #49534a;
-  --fern-900-rgb: 34, 42, 36;
-
-  --sand-300: #e6e1d3;
-  --sand-400: #dfd7c4;
-  --sand-500: #d8cbaf;
-
-  --period: #b87664;
-
-  --border-subtle: rgba(230, 225, 211, 0.09);
-  --border-strong: rgba(230, 225, 211, 0.16);
-  --danger: #c9564a;
-  --danger-bg: rgba(201, 86, 74, 0.14);
+  /* Existing fern/sand names remain aliases for all current consumers. */
+  --paper: var(--text);
+  --paper-dim: var(--text-muted);
+  --smoke: var(--text-faint);
+  --smoke-dim: var(--text-faint);
+  --ink-950: var(--surface-inset);
+  --fern-900: var(--surface-inset);
+  --fern-800: var(--bg);
+  --fern-700: var(--surface);
+  --fern-600: var(--surface-muted);
+  --sand-300: var(--text);
+  --sand-400: var(--focus);
+  --sand-500: var(--accent);
+  --border-subtle: var(--hairline);
+  --border-strong: var(--hairline-strong);
 }
 
 @theme inline {
@@ -42,13 +53,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
