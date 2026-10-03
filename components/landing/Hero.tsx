@@ -2,7 +2,6 @@ import { ChatFlyoutButton } from "./ChatFlyoutButton";
 import { Eyebrow } from "./Eyebrow";
 import { PeriodDot } from "./PeriodDot";
 import { PhonePreview } from "./PhonePreview";
-import { PillButton } from "./PillButton";
 import { Wordmark } from "./Wordmark";
 
 /** The above-the-fold manifesto: headline copy on the left, phone mock + download CTA on the right. */
@@ -55,14 +54,6 @@ export function Hero() {
             no swiping. ever.
           </Eyebrow>
 
-          <div
-            className="lz-anim-rise mt-8"
-            style={{ animationDelay: "600ms" }}
-          >
-            <PillButton href="/login" size="md">
-              Login/Signup
-            </PillButton>
-          </div>
         </div>
 
         <div
