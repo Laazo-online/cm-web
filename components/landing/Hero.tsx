@@ -2,14 +2,15 @@ import { ChatFlyoutButton } from "./ChatFlyoutButton";
 import { Eyebrow } from "./Eyebrow";
 import { PeriodDot } from "./PeriodDot";
 import { PhonePreview } from "./PhonePreview";
+import { PillButton } from "./PillButton";
 import { Wordmark } from "./Wordmark";
 
 /** The above-the-fold manifesto: headline copy on the left, phone mock + download CTA on the right. */
 export function Hero() {
   return (
-    <header className="relative mx-auto max-w-7xl px-6 py-[clamp(56px,9vh,120px)] pb-[clamp(64px,10vh,120px)] sm:px-[clamp(24px,5vw,72px)]">
-      <div className="flex flex-wrap items-start gap-[clamp(40px,6vw,88px)]">
-        <div className="min-w-0 flex-1 basis-115">
+    <header className="relative mx-auto max-w-7xl px-6 pt-[clamp(32px,6vh,80px)] pb-[clamp(48px,8vh,96px)] sm:px-[clamp(24px,5vw,72px)]">
+      <div className="grid items-center gap-[clamp(48px,6vw,88px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)]">
+        <div className="min-w-0">
           <Wordmark
             animated
             dotDelayMs={560}
@@ -53,11 +54,20 @@ export function Hero() {
           >
             no swiping. ever.
           </Eyebrow>
+
+          <div
+            className="lz-anim-rise mt-8"
+            style={{ animationDelay: "600ms" }}
+          >
+            <PillButton href="/login" size="md">
+              Login/Signup
+            </PillButton>
+          </div>
         </div>
 
         <div
           id="download"
-          className="lz-anim-rise mt-[clamp(4px,1.2vw,16px)] flex flex-1 basis-[320px] flex-col items-center gap-7"
+          className="lz-anim-rise flex min-w-0 flex-col items-center gap-7"
           style={{ animationDelay: "640ms" }}
         >
           <PhonePreview />

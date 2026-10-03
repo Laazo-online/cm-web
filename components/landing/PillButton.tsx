@@ -15,7 +15,7 @@ interface PillButtonProps {
   className?: string;
 }
 
-/** The pill-shaped CTA link used in the nav and anywhere else a CTA goes straight to a destination. */
+/** A pill-shaped CTA link that goes straight to a destination. */
 export function PillButton({
   href,
   variant = "sand",

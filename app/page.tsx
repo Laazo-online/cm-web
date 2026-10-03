@@ -5,7 +5,6 @@ import { Footer } from "@/components/landing/Footer";
 import { Hero } from "@/components/landing/Hero";
 import { Manifesto } from "@/components/landing/Manifesto";
 import { MatchesVisual } from "@/components/landing/MatchesVisual";
-import { Nav } from "@/components/landing/Nav";
 import { PrivacySection } from "@/components/landing/PrivacySection";
 import { ValueSection } from "@/components/landing/ValueSection";
 import { VerifiedVisual } from "@/components/landing/VerifiedVisual";
@@ -19,7 +18,6 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="w-full overflow-x-hidden bg-(--fern-800)">
-      <Nav />
       <Hero />
       <Manifesto />
 

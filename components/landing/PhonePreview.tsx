@@ -12,7 +12,7 @@ import { TypingIndicator } from "./TypingIndicator";
 export function PhonePreview() {
   return (
     <div
-      className="relative h-[604px] w-[296px] overflow-hidden rounded-[44px] border border-(--border-strong) bg-(--fern-800)"
+      className="relative h-[604px] w-[296px] max-w-full overflow-hidden rounded-[44px] border border-(--border-strong) bg-(--fern-800)"
       style={{ boxShadow: "0 40px 90px rgba(0,0,0,.5), 0 0 0 10px var(--surface-inset)" }}
     >
       <div className="flex items-center justify-between px-[26px] pt-4">

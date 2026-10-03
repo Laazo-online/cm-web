@@ -1,16 +1,9 @@
-export interface NavLink {
+interface FooterLink {
   label: string;
   href: string;
 }
 
-export const NAV_LINKS: NavLink[] = [
-  { label: "Anonymous", href: "#anonymity" },
-  { label: "Matches", href: "#matches" },
-  { label: "Verified", href: "#verified" },
-  { label: "Private", href: "#privacy" },
-];
-
-export const FOOTER_LINKS: NavLink[] = [
+export const FOOTER_LINKS: FooterLink[] = [
   { label: "Anonymous", href: "#anonymity" },
   { label: "Verified", href: "#verified" },
   { label: "Privacy", href: "#privacy" },
