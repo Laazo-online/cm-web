@@ -8,10 +8,10 @@ interface WordmarkProps {
   dotDelayMs?: number;
 }
 
-/** The "laazo." wordmark with its signature terracotta period. */
+/** The "laazo." wordmark with its signature amber period. */
 export function Wordmark({
   className = "",
-  dotClassName = "text-(--period)",
+  dotClassName = "text-(--accent)",
   animated = false,
   dotDelayMs = 0,
 }: WordmarkProps) {

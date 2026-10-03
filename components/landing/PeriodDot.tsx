@@ -4,9 +4,9 @@ interface PeriodDotProps {
   delayMs?: number;
 }
 
-/** The signature terracotta "." — closes the wordmark and each headline clause. */
+/** The signature amber "." — closes the wordmark and each headline clause. */
 export function PeriodDot({
-  className = "text-(--period)",
+  className = "text-(--accent)",
   animated = false,
   delayMs = 0,
 }: PeriodDotProps) {

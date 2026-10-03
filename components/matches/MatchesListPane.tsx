@@ -62,7 +62,7 @@ export function MatchesListPane({
           className="text-[26px] leading-none tracking-tight text-(--sand-300)"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          laazo<span className="text-(--period)">.</span>
+          laazo<span className="text-(--accent)">.</span>
         </span>
       </div>
       {admissionStatus === "on_pause" && <PausedBanner />}
