@@ -90,7 +90,6 @@ export function getOnboardingStatus() {
 export function submitProfileBasics(input: {
   gender: Gender;
   lookingFor: Gender[];
-  dateOfBirth: string;
   agePreferenceMin: number;
   agePreferenceMax: number;
 }) {

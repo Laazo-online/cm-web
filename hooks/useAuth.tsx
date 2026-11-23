@@ -29,7 +29,7 @@ interface AuthContextValue {
     email: string,
     dateOfBirth: string,
   ) => Promise<string | null>;
-  completeSignup: (email: string, password: string) => Promise<string | null>;
+  completeSignup: (email: string, password: string, dateOfBirth: string) => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
   requestPasswordReset: (email: string) => Promise<string | null>;
   completePasswordReset: (password: string) => Promise<string | null>;
@@ -183,13 +183,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const completeSignup = async (
     email: string,
     password: string,
+    dateOfBirth: string,
   ): Promise<string | null> => {
     const supabaseToken = await getSupabaseToken();
     if (!supabaseToken)
       return "Your verification session expired. Please start again.";
     const { error } = await callAuthApi(
       "signup-complete",
-      { email: email.trim(), password },
+      { email: email.trim(), password, dateOfBirth },
       supabaseToken,
     );
     if (!error) {
