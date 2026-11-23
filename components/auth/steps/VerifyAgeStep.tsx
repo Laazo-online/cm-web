@@ -9,7 +9,6 @@ import {
   getMinDobIso,
   isValidDobString,
 } from "@/lib/dob";
-import { stashPendingSignupDob } from "@/lib/pendingSignupDob";
 import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
@@ -27,10 +26,6 @@ export function VerifyAgeStep({ state, update, setError }: StepProps) {
 
     if (age >= 18) {
       setConfirmOpen(false);
-      // Handed off here rather than resubmitted with signup-complete —
-      // dateOfBirth belongs to onboarding's own /onboarding/profile-basics
-      // contract, not account creation. profile-basics reads this once.
-      stashPendingSignupDob(dateOfBirth);
       update({ dateOfBirth, step: "create-password" });
       return;
     }
@@ -39,6 +34,7 @@ export function VerifyAgeStep({ state, update, setError }: StepProps) {
     const error = await recordUnderageSignup(state.email, dateOfBirth);
     setSubmitting(false);
     if (error) {
+      setConfirmOpen(false);
       setError(error);
       return;
     }
