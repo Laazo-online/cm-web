@@ -107,7 +107,7 @@ export default function OpenQuestionsPage() {
       setError(submitError);
       return;
     }
-    router.push("/onboarding/photos");
+    router.push("/onboarding/trait-questions");
   };
 
   if (loading) {

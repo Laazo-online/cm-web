@@ -1,0 +1,9 @@
+# WEB-002 implementation plan
+
+1. Obtain independent Sol design/parity review of the accompanying design; resolve findings before feature code.
+2. Extend onboarding types and BFF wrappers for trait catalog/answer and status next ID; update route resolver and open-answers handoff. Add behavior tests for shapes and resolution, including completed and old-server cases. Test BFF subject mismatch before upstream retry and both photo operations, same-subject and unscoped calls.
+3. Implement an onboarding-scoped client queue with ordered saves, one retry, failure metadata, cancellation, drain, explicit same-answer retry and disposal/generation guards. Exercise ordering, retries, failure/recovery, drain and reset with controlled asynchronous tests.
+4. Implement trait screen and four-step card. Load/validate catalog, resume server first unanswered, present accessible choices and immediate snapshot with independent 500 ms transition; handle loading, absent/null shares, invalid/empty data, errors, duplicates, navigation and stale callbacks.
+5. Gate every direct and resumed photos entry with queue drain and catalog prerequisites, including legacy photos status with missing traits; allow traits from that status without a loop; recover exact failure across navigation and wait before fresh upload URL/complete operations. Preserve completed and existing photo users without loops.
+6. Run focused Bun tests, `bun test`, typecheck and lint; fix failures. Request independent Sol correctness/security/test review and resolve substantive findings.
+7. Coordinate desktop/mobile real Next+BFF browser scenarios with isolated mock services, including slow saves, failure and recovery, and direct routes. Stop dev server before production build. Record exact results and gaps in ledger; parent orchestrates final review, commit, PR against dev and human review.
