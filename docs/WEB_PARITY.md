@@ -4,8 +4,8 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
-- **Current task:** WEB-000, documentation setup — **reviewing**; both independent Sol passes completed without blocking findings. PR creation is next. Design and implementation plan are linked in its evidence below.
-- **Next action:** open this setup PR against `dev`, record its URL, and stop for human review. Once its remote merge is confirmed and `dev` updated, begin WEB-001 with a design and plan.
+- **Current task:** WEB-000, documentation setup — **pr_open**, awaiting user review in [PR #9](https://github.com/Laazo-online/cm-web/pull/9). Both independent Sol passes completed without blocking findings. Design and implementation plan are linked in its evidence below.
+- **Next action:** user reviews PR #9. Recheck remote state on resumption; once its remote merge is confirmed and `dev` updated, record WEB-000 as merged and begin WEB-001 with a design and plan.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
 - **Reference revisions:** cm-app `fix/friends-unmatch` at `6e85f06` (one commit ahead of local dev), cm-server `dev` at `9686480`. Verify future tasks against updated references.
 - **Baseline verification reported:** `bun run typecheck` passed; `bun run lint` had zero errors and one font warning at `app/layout.tsx:32`; `bun test lib/flyoutPosition.test.mjs` passed five tests; `bun run build` passed after font network access. No live authenticated journey was verified.
@@ -38,10 +38,10 @@ Next action: <one concrete action>
 
 ### WEB-000 evidence
 
-- Status: `reviewing`. Design: [WEB-000 design](superpowers/specs/2026-11-23-web-000-parity-workflow-design.md). Plan: [WEB-000 plan](superpowers/plans/2026-11-23-web-000-parity-workflow.md). Terra authored; both Sol reviews completed.
-- Base / head: `dev` / `docs/web-parity-workflow`. Commit and PR: pending.
-- Acceptance: ledger, ordered backlog, setup design and plan, and AGENTS/README pointers implemented. Checks: `git diff --check` passed; relative Markdown links in all five changed files resolve. Browser verification and product regression tests are not applicable to this documentation-only change. Gaps: no PR or remote merge yet; baseline product verification limits remain recorded above.
-- Reviews: Sol completed separate spec/parity and correctness/security/tests passes with no blocking findings. Earlier findings about branch naming, remote PR recovery, sequential task selection, commit bookkeeping, and backlog coverage were resolved through Terra. Next action: open the PR and record its URL before handing off for user review.
+- Status: `pr_open`. Design: [WEB-000 design](superpowers/specs/2026-11-23-web-000-parity-workflow-design.md). Plan: [WEB-000 plan](superpowers/plans/2026-11-23-web-000-parity-workflow.md). Terra authored; both Sol reviews completed.
+- Base / head: `dev` / `docs/web-parity-workflow`. Reviewed implementation commit: `b3b6cf0`. PR: [#9](https://github.com/Laazo-online/cm-web/pull/9). Use remote PR metadata for the latest bookkeeping head.
+- Acceptance: ledger, ordered backlog, setup design and plan, and AGENTS/README pointers implemented. Checks: `git diff --check` passed; relative Markdown links in all five changed files resolve. Browser verification and product regression tests are not applicable to this documentation-only change. Gaps: user review and remote merge pending; baseline product verification limits remain recorded above. Remote CI status must be checked on the PR.
+- Reviews: Sol completed separate spec/parity and correctness/security/tests passes with no blocking findings. Earlier findings about branch naming, remote PR recovery, sequential task selection, commit bookkeeping, and backlog coverage were resolved through Terra. Next action: user reviews PR #9; on resumption confirm its remote state before proceeding.
 
 ## Ordered backlog
 
