@@ -1,5 +1,7 @@
 # cm-web
 
+Web parity workflow and progress: [docs/WEB_PARITY.md](docs/WEB_PARITY.md).
+
 laazo website
 
 ## Colors
