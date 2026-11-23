@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-export type OnboardingStepName = "profile-basics" | "open-questions" | "photos";
+export type OnboardingStepName = "profile-basics" | "open-questions" | "trait-questions" | "photos";
 
 const STEPS: { name: OnboardingStepName; label: string }[] = [
   { name: "profile-basics", label: "Basics" },
   { name: "open-questions", label: "Questions" },
+  { name: "trait-questions", label: "Quick questions" },
   { name: "photos", label: "Photos" },
 ];
 

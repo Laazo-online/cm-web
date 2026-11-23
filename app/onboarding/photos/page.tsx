@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { PhotoCropModal } from "@/components/onboarding/PhotoCropModal";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
+import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
+import { getOnboardingStatus, getTraitQuestions, resolveOnboardingRoute, validTraitCatalog } from "@/lib/onboarding";
 import { FormButton } from "@/components/auth/FormButton";
 import {
   completePhotos,
@@ -14,6 +16,8 @@ import {
 
 export default function PhotosPage() {
   const router = useRouter();
+  const journey = useOnboardingJourney();
+  const loadVersion = useRef(0);
 
   const [slots, setSlots] = useState<PhotoUploadUrl[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,34 +33,41 @@ export default function PhotosPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionChanged, setSessionChanged] = useState(false);
 
-  // Same shape as open-questions/page.tsx's applyCatalogResult — the
-  // effect below calls its own inline async IIFE (matching
-  // hooks/useAuth.tsx's fetch-on-mount pattern) so nothing setState-related
-  // happens synchronously within the effect body itself.
-  const applyUploadUrlsResult = ({
-    data,
-    error: fetchError,
-  }: Awaited<ReturnType<typeof getPhotoUploadUrls>>) => {
-    if (fetchError || !data) {
-      setLoadError(fetchError ?? "Could not prepare photo upload.");
-    } else {
-      setSlots(data.urls);
+  const prepare = async (version: number) => {
+    setLoading(true); setLoadError(null);
+    if (!await journey.queue.drain()) {
+      if (version === loadVersion.current) router.replace("/onboarding/trait-questions");
+      return;
     }
+    if (version !== loadVersion.current) return;
+    const status = await getOnboardingStatus();
+    if (version !== loadVersion.current) return;
+    if (!status.data || status.error || !status.subject) { setLoadError(status.error ?? "Could not verify your session."); setLoading(false); return; }
+    if (!journey.pin(status.subject)) { setLoadError("Your session changed. Please restart onboarding."); setLoading(false); return; }
+    const route = resolveOnboardingRoute(status.data);
+    if (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics", "open_answers"].includes(status.data.onboardingStep)) { router.replace(route); return; }
+    const catalog = await getTraitQuestions(status.subject);
+    if (version !== loadVersion.current) return;
+    if (!catalog.data || catalog.error || !validTraitCatalog(catalog.data)) { setLoadError(catalog.error ?? "Could not verify questions. Please try again."); setLoading(false); return; }
+    if (catalog.data.nextTraitQuestionId !== null) { router.replace("/onboarding/trait-questions"); return; }
+    const result = await getPhotoUploadUrls(status.subject);
+    if (version !== loadVersion.current) return;
+    if (result.error || !result.data) setLoadError(result.error ?? "Could not prepare photo upload.");
+    else setSlots(result.data.urls);
     setLoading(false);
   };
-
+  useLayoutEffect(() => { const guard = loadVersion; return () => { guard.current++; }; }, []);
   useEffect(() => {
-    (async () => {
-      applyUploadUrlsResult(await getPhotoUploadUrls());
-    })();
-  }, []);
-
-  const handleRetryLoad = () => {
-    setLoading(true);
-    setLoadError(null);
-    getPhotoUploadUrls().then(applyUploadUrlsResult);
-  };
+    const guard = loadVersion;
+    const version = ++guard.current;
+    void prepare(version);
+    return () => { guard.current++; };
+    // The journey is stable for the mounted onboarding layout.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [journey, router]);
+  const handleRetryLoad = () => { void prepare(++loadVersion.current); };
 
   const triggerPick = (position: number) => {
     pickPositionRef.current = position;
@@ -101,13 +112,21 @@ export default function PhotosPage() {
   // so this requests fresh ones right before actually uploading. Uploads
   // run in parallel.
   const handleFinish = async () => {
-    if (!allPicked) return;
+    if (!allPicked || submitting) return;
+    const version = loadVersion.current;
     setSubmitting(true);
     setError(null);
 
-    const { data: fresh, error: freshError } = await getPhotoUploadUrls();
+    if (!await journey.queue.drain() || !journey.subject) {
+      if (version !== loadVersion.current) return;
+      setSubmitting(false); router.replace("/onboarding/trait-questions"); return;
+    }
+    if (version !== loadVersion.current) return;
+    const { data: fresh, error: freshError, status: freshStatus } = await getPhotoUploadUrls(journey.subject);
+    if (version !== loadVersion.current) return;
     if (freshError || !fresh) {
       setSubmitting(false);
+      if (freshStatus === 409) setSessionChanged(true);
       setError(freshError ?? "Could not prepare photo upload.");
       return;
     }
@@ -129,6 +148,7 @@ export default function PhotosPage() {
         }),
       );
     } catch (err) {
+      if (version !== loadVersion.current) return;
       setSubmitting(false);
       setError(
         err instanceof Error
@@ -138,11 +158,16 @@ export default function PhotosPage() {
       return;
     }
 
-    const { error: completeError } = await completePhotos(
+    if (version !== loadVersion.current) return;
+    if (!await journey.queue.drain() || !journey.subject) { if (version !== loadVersion.current) return; setSubmitting(false); router.replace("/onboarding/trait-questions"); return; }
+    if (version !== loadVersion.current) return;
+    const { error: completeError, status: completeStatus } = await completePhotos(journey.subject,
       fresh.urls.map((s) => ({ position: s.position, s3Key: s.s3Key })),
     );
+    if (version !== loadVersion.current) return;
     setSubmitting(false);
     if (completeError) {
+      if (completeStatus === 409) setSessionChanged(true);
       setError(completeError);
       return;
     }
@@ -170,8 +195,8 @@ export default function PhotosPage() {
           >
             {loadError}
           </p>
-          <FormButton type="button" onClick={handleRetryLoad}>
-            Try again
+          <FormButton type="button" onClick={loadError.includes("session changed") ? () => window.location.assign("/onboarding") : handleRetryLoad}>
+            {loadError.includes("session changed") ? "Restart onboarding" : "Try again"}
           </FormButton>
         </div>
       </OnboardingCard>
@@ -184,7 +209,7 @@ export default function PhotosPage() {
       title="Add 3 photos."
       subtitle="Faces come later — these stay private until you and a match both choose to reveal."
     >
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      {sessionChanged ? <div role="alert"><p>Your session changed. Restart onboarding to continue.</p><FormButton type="button" onClick={() => window.location.assign("/onboarding")}>Restart onboarding</FormButton></div> : <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       <input
         ref={fileInputRef}
         type="file"
@@ -227,7 +252,7 @@ export default function PhotosPage() {
         <FormButton
           type="button"
           onClick={handleFinish}
-          disabled={!allPicked || submitting}
+          disabled={!allPicked || submitting || sessionChanged}
         >
           {submitting ? "Finishing…" : "Finish"}
         </FormButton>
