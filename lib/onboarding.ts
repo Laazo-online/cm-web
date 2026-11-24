@@ -9,6 +9,8 @@ export interface OnboardingStatus {
   profileStatus: "pending" | "ready" | "failed";
   onboardingStep: OnboardingStep;
   nextTraitQuestionId?: string | null;
+  dating: { started: boolean };
+  friends: { started: boolean; completed: boolean };
 }
 
 export interface OpenQuestion {
@@ -31,7 +33,14 @@ export interface PhotoUploadUrl {
 // a returning user never sees it again on login/session-resume.
 export function resolveOnboardingRoute(status: OnboardingStatus): string {
   if (status.onboardingStatus === "completed") return "/matches";
+  if (status.friends.completed) return "/friends";
+  if (status.onboardingStep !== "not_started" || status.dating.started) return resolveDatingStepRoute(status);
+  if (status.friends.started) return "/onboarding/friends/questions";
+  return "/onboarding/choose-mode";
+}
 
+export function resolveDatingStepRoute(status: OnboardingStatus): string {
+  if (status.onboardingStatus === "completed") return "/matches";
   switch (status.onboardingStep) {
     case "not_started":
       return "/onboarding/profile-basics";
@@ -81,11 +90,18 @@ async function callOnboardingApi<T>(
   }
 }
 
-export function getOnboardingStatus() {
-  return callOnboardingApi<OnboardingStatus>("status", { method: "GET" });
+export function validOnboardingStatus(value: unknown): value is OnboardingStatus {
+  if (!value || typeof value !== "object") return false;
+  const s = value as OnboardingStatus;
+  return ["not_started", "in_progress", "completed"].includes(s.onboardingStatus) && typeof s.onboardingStep === "string" && ["pending", "ready", "failed"].includes(s.profileStatus) && typeof s.dating?.started === "boolean" && typeof s.friends?.started === "boolean" && typeof s.friends?.completed === "boolean";
+}
+export async function getOnboardingStatus() {
+  const result = await callOnboardingApi<OnboardingStatus>("status", { method: "GET" });
+  if (!result.error && (!validOnboardingStatus(result.data) || !result.subject)) return { data: null, error: "Could not verify onboarding status. Please try again." };
+  return result;
 }
 
-export function submitProfileBasics(input: {
+export function submitProfileBasics(subject: string, input: {
   gender: Gender;
   lookingFor: Gender[];
   agePreferenceMin: number;
@@ -93,7 +109,7 @@ export function submitProfileBasics(input: {
 }) {
   return callOnboardingApi<{ onboardingStep: OnboardingStep }>(
     "profile-basics",
-    { body: input },
+    { body: input, subject },
   );
 }
 
@@ -104,10 +120,10 @@ export function getOpenQuestions() {
 }
 
 export function submitOpenAnswers(
-  answers: { questionKey: string; answerText: string }[],
+  subject: string, answers: { questionKey: string; answerText: string }[],
 ) {
   return callOnboardingApi<{ onboardingStep: OnboardingStep }>("answers/open", {
-    body: { answers },
+    body: { answers }, subject,
   });
 }
 
@@ -142,4 +158,42 @@ export function validTraitCatalog(data: { questions: TraitQuestion[]; nextTraitQ
     ids.add(q.id);
     return q.percentages == null || (typeof q.percentages.a === "number" && q.percentages.a >= 0 && q.percentages.a <= 100 && typeof q.percentages.b === "number" && q.percentages.b >= 0 && q.percentages.b <= 100);
   }) && (data.nextTraitQuestionId === null || ids.has(data.nextTraitQuestionId));
+}
+
+export function validFriendsCatalog(data: { questions: OpenQuestion[] }): boolean {
+  if (!data || !Array.isArray(data.questions) || data.questions.length < 3) return false;
+  const keys = new Set<string>();
+  return data.questions.every(q => {
+    if (!q || typeof q.key !== "string" || !q.key.trim() || keys.has(q.key) || typeof q.text !== "string" || !q.text.trim()) return false;
+    keys.add(q.key); return true;
+  });
+}
+
+export async function getFriendsQuestions(subject: string) {
+  const result = await callOnboardingApi<{ questions: OpenQuestion[] }>("friends/questions", { method: "GET", subject });
+  if (!result.error && (!result.data || !validFriendsCatalog(result.data))) return { data: null, error: "Could not verify the questions. Please try again." };
+  return result;
+}
+async function verifyAvailableAccount(subject: string): Promise<string | null> {
+  try {
+    const { response, json } = await sessionJson("/api/cm/users/me");
+    if (!response.ok || !json?.success || !json.data || json.data.id !== subject) return typeof json?.error === "string" ? json.error : "Could not verify your account.";
+    if (["suspended", "deleted"].includes(json.data.status)) return "Your account is unavailable.";
+    if (!["active", "paused"].includes(json.data.status)) return "Could not verify your account.";
+    return null;
+  } catch { return "Could not verify your account. Please try again."; }
+}
+export async function startMode(subject: string, mode: "dating" | "friends") {
+  const unavailable = await verifyAvailableAccount(subject); if (unavailable) return {data: null, error: unavailable};
+  const result = await callOnboardingApi<{status: string}>(mode === "dating" ? "start" : "friends/start", {subject});
+  if (!result.error && result.data?.status !== "started") return {data: null, error: "Could not confirm your selection."};
+  return result;
+}
+export async function submitFriendsAnswers(subject: string, answers: {questionKey: string; answerText: string}[]) {
+  const cleaned = answers.map(a => ({questionKey: a.questionKey, answerText: a.answerText.trim()}));
+  if (cleaned.length !== 3 || new Set(cleaned.map(a => a.questionKey)).size !== 3 || cleaned.some(a => !a.questionKey || !a.answerText || a.answerText.length > 2000)) return {data: null, error: "Choose three questions and answer each one (up to 2000 characters)."};
+  const unavailable = await verifyAvailableAccount(subject); if (unavailable) return {data: null, error: unavailable};
+  const result = await callOnboardingApi<{status: string}>("friends/answers", {subject, body: {answers: cleaned}});
+  if (!result.error && result.data?.status !== "completed") return {data: null, error: "Could not confirm your answers."};
+  return result;
 }

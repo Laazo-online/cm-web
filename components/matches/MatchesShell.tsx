@@ -21,7 +21,9 @@ export function MatchesShell({
   me,
   initialMatches,
   children,
+  friendsCompleted,
 }: {
+  friendsCompleted: boolean;
   me: Me;
   initialMatches: MatchListItem[];
   children: ReactNode;
@@ -35,9 +37,9 @@ export function MatchesShell({
       <div className="relative flex h-dvh w-full overflow-hidden bg-(--fern-900)">
         <div className="lg:hidden">
           <ProfileAvatarButton onClick={() => setRailOpen(true)} />
-          <LeftRail open={railOpen} onClose={() => setRailOpen(false)} />
+          <LeftRail friendsCompleted={friendsCompleted} open={railOpen} onClose={() => setRailOpen(false)} />
         </div>
-        <NavRail />
+        <NavRail friendsCompleted={friendsCompleted} />
         <div
           className={`h-full w-full flex-col bg-(--fern-800) lg:flex lg:w-93 lg:flex-none lg:border-r lg:border-(--border-strong) ${
             showingList ? "flex" : "hidden"

@@ -13,7 +13,7 @@ import { useCurrentUser } from "./CurrentUserContext";
 // product. Mobile keeps the avatar-click drawer (ProfileAvatarButton +
 // LeftRail) since a persistent 74px rail doesn't fit a phone-width
 // single-pane layout.
-export function NavRail() {
+export function NavRail({ friendsCompleted }: { friendsCompleted: boolean }) {
   const me = useCurrentUser();
   const { logout } = useAuth();
   const router = useRouter();
@@ -56,6 +56,7 @@ export function NavRail() {
         <Link href="/matches" aria-label="Matches" className={itemClass(isChats)}>
           <IconChat size={22} />
         </Link>
+        {friendsCompleted && <Link href="/friends" aria-label="Friends" className={itemClass(false)}>F</Link>}
         <Link
           href="/matches/profile"
           aria-label="Profile"

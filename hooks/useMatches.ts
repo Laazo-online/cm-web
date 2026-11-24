@@ -9,6 +9,7 @@ import type {
   AdmissionStatus,
   MatchListItem,
   MatchPreview,
+  Me,
 } from "@/lib/matchesApi";
 
 const TYPING_OTHER_TIMEOUT_MS = 7000;
@@ -35,8 +36,10 @@ export function useMatches(
     matches: MatchListItem[];
     waitlisted: boolean;
     admissionStatus: AdmissionStatus;
+    me: Me;
   },
 ) {
+  const [account, setAccount] = useState(initial.me);
   const [matches, setMatches] = useState<MatchListItem[]>(initial.matches);
   const [waitlisted, setWaitlisted] = useState(initial.waitlisted);
   const [admissionStatus, setAdmissionStatus] = useState<AdmissionStatus>(
@@ -72,6 +75,7 @@ export function useMatches(
     setError(null);
     try {
       const [matchesPage, me] = await Promise.all([getMatches(), getMe()]);
+      setAccount(me);
       setMatches(matchesPage.matches);
       setWaitlisted(me.waitlisted);
       setAdmissionStatus(me.admissionStatus);
@@ -237,6 +241,7 @@ export function useMatches(
   }, [matches, previews, lastReadAt, currentUserId]);
 
   return {
+    account,
     matches,
     loading,
     error,

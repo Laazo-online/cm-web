@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
+import { authGeneration } from "@/lib/authLifecycle";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { Chip } from "@/components/onboarding/Chip";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
 import {
   getOpenQuestions,
+  getOnboardingStatus,
   submitOpenAnswers,
   type OpenQuestion,
 } from "@/lib/onboarding";
@@ -16,6 +19,9 @@ const PICK_COUNT = 3;
 
 export default function OpenQuestionsPage() {
   const router = useRouter();
+  const journey = useOnboardingJourney();
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const [phase, setPhase] = useState<"picking" | "answering">("picking");
   const [catalog, setCatalog] = useState<OpenQuestion[]>([]);
@@ -46,15 +52,21 @@ export default function OpenQuestionsPage() {
   };
 
   useEffect(() => {
+    let active = true; const generation = authGeneration();
     (async () => {
-      applyCatalogResult(await getOpenQuestions());
+      const status = await getOnboardingStatus();
+      if (!active || generation !== authGeneration()) return;
+      if (!status.subject || status.error || !journey.pin(status.subject)) { setLoadError(status.error ?? "Your session changed. Please restart onboarding."); setLoading(false); return; }
+      const result = await getOpenQuestions(); if (active && generation === authGeneration()) applyCatalogResult(result);
     })();
-  }, []);
+    return () => { active = false; };
+  }, [journey]);
 
   const handleRetry = () => {
     setLoading(true);
     setLoadError(null);
-    getOpenQuestions().then(applyCatalogResult);
+    const generation = authGeneration();
+    getOpenQuestions().then(result => { if (mounted.current && generation === authGeneration()) applyCatalogResult(result); });
   };
 
   const selectedQuestions = selectedKeys
@@ -96,12 +108,15 @@ export default function OpenQuestionsPage() {
 
     setSubmitting(true);
     setError(null);
+    const generation = authGeneration();
+    if (!journey.subject) return;
     const { error: submitError } = await submitOpenAnswers(
-      selectedQuestions.map((question) => ({
+      journey.subject, selectedQuestions.map((question) => ({
         questionKey: question.key,
         answerText: answers[question.key] ?? "",
       })),
     );
+    if (!mounted.current || !journey.active || generation !== authGeneration()) return;
     setSubmitting(false);
     if (submitError) {
       setError(submitError);

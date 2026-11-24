@@ -1,7 +1,7 @@
 ﻿let generation = 0;
 let owner: number | null = null;
 const active = new Map<AbortController, Promise<void>>();
-export function isProtectedPath(pathname: string) { return pathname === "/welcome" || /^\/(matches|onboarding)(?:\/|$)/.test(pathname); }
+export function isProtectedPath(pathname: string) { return pathname === "/welcome" || /^\/(matches|onboarding|friends)(?:\/|$)/.test(pathname); }
 export function authGeneration() { return generation; }
 export async function beginAuthTransition(): Promise<number | null> {
   if (owner !== null) return null;

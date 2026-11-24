@@ -8,7 +8,9 @@ import { useCurrentUser } from "./CurrentUserContext";
 export function LeftRail({
   open,
   onClose,
+  friendsCompleted,
 }: {
+  friendsCompleted: boolean;
   open: boolean;
   onClose: () => void;
 }) {
@@ -43,6 +45,7 @@ export function LeftRail({
         >
           {me.displayHandle}
         </p>
+        {friendsCompleted && <Link href="/friends" onClick={onClose} className="rounded-md px-3 py-2">Friends</Link>}
         <Link
           href="/matches/profile"
           onClick={onClose}

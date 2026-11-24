@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMatches } from "@/hooks/useMatches";
 import { parseMessageContent } from "@/lib/chatReply";
 import { IconSearch } from "@/components/icons";
+import { accountMessage } from "@/lib/accountPresentation";
 import { useCurrentUser } from "./CurrentUserContext";
 import { MatchRow } from "./MatchRow";
 import { PausedBanner } from "./PausedBanner";
@@ -21,6 +22,7 @@ export function MatchesListPane({
 }) {
   const me = useCurrentUser();
   const {
+    account,
     matches,
     loading,
     error,
@@ -32,6 +34,7 @@ export function MatchesListPane({
     admissionStatus,
     waitlisted,
   } = useMatches(me.id, {
+    me,
     matches: initialMatches,
     waitlisted: initialWaitlisted,
     admissionStatus: initialAdmissionStatus,
@@ -107,6 +110,8 @@ export function MatchesListPane({
               Try again
             </button>
           </div>
+        ) : matches.length === 0 && accountMessage(account, true) ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><p>{accountMessage(account, true)}</p><button onClick={reload}>Refresh status</button></div>
         ) : matches.length === 0 ? (
           <EmptyState
             paused={admissionStatus === "on_pause"}

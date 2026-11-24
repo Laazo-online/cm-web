@@ -1,0 +1,188 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { accountMessage } from "@/lib/accountPresentation";
+import { useAuth } from "@/hooks/useAuth";
+import { authGeneration } from "@/lib/authLifecycle";
+import { cmGet } from "@/lib/cmClient";
+import {
+  getOnboardingStatus,
+  resolveDatingStepRoute,
+  startMode,
+  type OnboardingStatus,
+} from "@/lib/onboarding";
+type Account = {
+  id: string;
+  displayHandle: string | null;
+  status: string;
+  profileStatus: string;
+  admissionStatus: string;
+  pausedReason: string | null;
+  lookingFor: string[];
+  waitlisted: boolean;
+};
+export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
+  const router = useRouter(),
+    { logout } = useAuth();
+  const mounted = useRef(false);
+  const action = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    const actions = action;
+    return () => {
+      mounted.current = false;
+      actions.current++;
+    };
+  }, []);
+  const [status, setStatus] = useState<OnboardingStatus | null>(null),
+    [account, setAccount] = useState<Account | null>(null),
+    [subject, setSubject] = useState<string | null>(null),
+    [error, setError] = useState<string | null>(null),
+    [busy, setBusy] = useState(false),
+    [version, setVersion] = useState(0);
+  const refresh = useCallback(async (current: () => boolean) => {
+    try {
+      const [s, me] = await Promise.all([
+        getOnboardingStatus(),
+        cmGet<Account>("users/me"),
+      ]);
+      if (!current()) return;
+      if (s.error || !s.data || !s.subject || me.id !== s.subject)
+        throw new Error(s.error ?? "Could not verify your account.");
+      setStatus(s.data);
+      setSubject(s.subject);
+      setAccount(me);
+      setError(null);
+    } catch (e) {
+      if (current())
+        setError(
+          e instanceof Error ? e.message : "Could not load your account.",
+        );
+    }
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const gen = authGeneration();
+    void Promise.resolve().then(() => refresh(() => active && gen === authGeneration()));
+    return () => {
+      active = false;
+    };
+  }, [refresh, version]);
+  async function activate() {
+    if (busy || !subject) return;
+    setBusy(true);
+    setError(null);
+    const gen = authGeneration();
+    const ticket = ++action.current;
+    const current = () =>
+      mounted.current && ticket === action.current && gen === authGeneration();
+    const s = await getOnboardingStatus();
+    if (!current()) return;
+    if (s.error || !s.data || s.subject !== subject) {
+      setError(s.error ?? "Your session changed. Please try again.");
+      setBusy(false);
+      return;
+    }
+    const target = mode === "friends" ? "dating" : "friends";
+    if (
+      (target === "dating" && s.data.onboardingStatus === "completed") ||
+      (target === "friends" && s.data.friends.completed)
+    ) {
+      router.push(target === "dating" ? "/matches" : "/friends");
+      return;
+    }
+    const started = await startMode(subject, target);
+    if (!current()) return;
+    if (started.error) {
+      setError(started.error);
+      setBusy(false);
+      return;
+    }
+    router.push(
+      target === "dating"
+        ? resolveDatingStepRoute(s.data)
+        : "/onboarding/friends/questions",
+    );
+  }
+  const restricted =
+    account && ["suspended", "deleted"].includes(account.status);
+  return (
+    <main className="h-full w-full overflow-y-auto bg-(--fern-800) p-8 text-(--paper-dim)">
+      <div className="mx-auto max-w-xl space-y-5 rounded-3xl border border-(--border-subtle) bg-(--fern-700) p-8">
+        <h1 className="text-3xl text-(--sand-300)">
+          {mode === "friends" ? "Friends" : "Your account"}
+        </h1>
+        {error && <p role="alert">{error}</p>}
+        {account && status && (
+          <>
+            <p>{account.displayHandle ?? "Your account"}</p>
+            {restricted ? (
+              <p>
+                Your account is unavailable. Refresh your status or sign out.
+              </p>
+            ) : (
+              <>
+                {accountMessage(
+                  account,
+                  status.onboardingStatus === "completed",
+                ) && (
+                  <p>
+                    {accountMessage(
+                      account,
+                      status.onboardingStatus === "completed",
+                    )}
+                  </p>
+                )}
+                {mode === "friends" && (
+                  <p>
+                    Your Friends profile is complete. Friends conversations and
+                    discovery are not yet available on web.
+                  </p>
+                )}
+                <button
+                  className="w-full rounded-full bg-(--sand-500) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sand-300)"
+                  disabled={busy}
+                  onClick={activate}
+                >
+                  {mode === "friends"
+                    ? status.onboardingStatus === "completed"
+                      ? "Open Dating"
+                      : "Activate or continue Dating"
+                    : status.friends.completed
+                      ? "Open Friends"
+                      : "Activate or continue Friends"}
+                </button>
+              </>
+            )}{" "}
+          </>
+        )}
+        <p>
+          <button
+            className="rounded-full border border-(--sand-400) px-5 py-2 text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => setVersion((v) => v + 1)}
+          >
+            Refresh status
+          </button>
+        </p>
+        <p>
+          <button
+            className="rounded-full border border-(--border-subtle) px-5 py-2 text-(--paper-dim) focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => {
+              void (async () => {
+                action.current++;
+                await logout();
+                if (!mounted.current) return;
+                setAccount(null);
+                setStatus(null);
+                setSubject(null);
+                router.push("/login");
+              })();
+            }}
+          >
+            Sign out
+          </button>
+        </p>
+      </div>
+    </main>
+  );
+}

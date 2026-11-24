@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { FormButton } from "@/components/auth/FormButton";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
-import { getOnboardingStatus, getTraitQuestions, resolveOnboardingRoute, validTraitCatalog, type TraitChoice, type TraitQuestion } from "@/lib/onboarding";
+import { getOnboardingStatus, getTraitQuestions, resolveDatingStepRoute, validTraitCatalog, type TraitChoice, type TraitQuestion } from "@/lib/onboarding";
 
 export default function TraitQuestionsPage() {
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function TraitQuestionsPage() {
       const failedIndex = journey.catalog.findIndex(q => q.id === priorFailure.questionId);
       if (failedIndex >= 0) { setQuestions(journey.catalog); setIndex(failedIndex); setChoice(priorFailure.choice); chosen.current = true; setLoading(false); return; }
     }
-    const route = resolveOnboardingRoute(status.data);
+    const route = resolveDatingStepRoute(status.data);
     if (!journey.queue.failure && (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics"].includes(status.data.onboardingStep))) { router.replace(route); return; }
     const catalog = await getTraitQuestions(status.subject);
     if (generation !== alive.current) return;

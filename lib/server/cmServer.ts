@@ -95,7 +95,7 @@ export async function cmServerAuthedRequest<T>(
     response = await fetch(`${CM_SERVER_URL}${path}`, {
       method: options.method,
       cache: "no-store",
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(path === "/onboarding/friends/answers" ? 60000 : 10000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${options.accessToken}`,

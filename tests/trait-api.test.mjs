@@ -15,12 +15,12 @@ test("proxy rejects changed subject before forwarding scoped writes and accepts 
   let calls = 0; globalThis.fetch = async () => { calls++; return Response.json({ success: true, data: {} }); };
   const { NextRequest } = await import("next/server");
   const request = marker => new NextRequest("http://localhost/api/onboarding/x", { method: "POST", headers: { "content-type": "application/json", cookie: `cm_at=${currentToken}`, ...(marker ? { "x-onboarding-subject": marker } : {}) }, body: "{}" });
-  for (const path of ["answers/trait", "photos/upload-urls", "photos/complete"]) {
+  for (const path of ["answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/start", "friends/answers"]) {
     const context = { params: Promise.resolve({ path: path.split("/") }) };
     currentToken = token("second"); expect((await route.POST(request("first"), context)).status).toBe(409); expect(calls).toBe(0);
     currentToken = token("first"); expect((await route.POST(request("first"), context)).status).toBe(200); calls = 0;
   }
-  expect((await route.POST(request(), { params: Promise.resolve({ path: ["answers", "open"] }) })).status).toBe(200); expect(calls).toBe(1);
+  expect((await route.POST(request(), { params: Promise.resolve({ path: ["answers", "open"] }) })).status).toBe(409); expect(calls).toBe(0);
 });
 test("answer wrapper sends exact scoped payload and rejects malformed acknowledgements", async () => {
   let response = { onboardingStep: "trait_select", percentage: 23 }; let observed;

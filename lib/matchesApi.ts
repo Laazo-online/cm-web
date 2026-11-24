@@ -2,7 +2,6 @@ import { cmGet } from "./cmClient";
 
 export type AdmissionStatus =
   | "on_pause"
-  | "pending_admission"
   | "pending_clearance"
   | "admitted";
 
@@ -28,6 +27,10 @@ export interface MatchPreview {
 export interface Me {
   id: string;
   displayHandle: string;
+  status: "active" | "paused" | "suspended" | "deleted";
+  profileStatus: "pending" | "ready" | "failed";
+  pausedReason: string | null;
+  lookingFor: string[];
   waitlisted: boolean;
   admissionStatus: AdmissionStatus;
 }

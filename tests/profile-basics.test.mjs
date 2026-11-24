@@ -10,7 +10,7 @@ test("profile basics sends the server contract and returns errors without requir
   });
   try {
     const payload = { gender: "woman", lookingFor: ["man"], agePreferenceMin: 20, agePreferenceMax: 30 };
-    expect(await submitProfileBasics(payload)).toEqual({ data: null, error: "Please retry", status: 400 });
+    expect(await submitProfileBasics("user", payload)).toEqual({ data: null, error: "Please retry", status: 400 });
     expect(calls[0].url).toBe("/api/onboarding/profile-basics");
     expect(JSON.parse(calls[0].init.body)).toEqual(payload);
   } finally { globalThis.fetch = originalFetch; }

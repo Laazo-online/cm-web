@@ -17,14 +17,14 @@ export async function sessionEndpoint(request: NextRequest, socket = false) {
   } finally { tracking.release(); }
 }
 export async function authenticatedProxy(request: NextRequest, path: string, method: "GET" | "POST", onboarding = false) {
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh), current = tracking.current;
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, onboarding && path === "friends/answers" ? 145000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
   const body = method === "POST" ? await request.json().catch(() => ({})) : undefined;
   let data: unknown, token = "", err: unknown;
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
-    const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path);
+    const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
     if (scoped && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
     try { data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }
     catch (e) {

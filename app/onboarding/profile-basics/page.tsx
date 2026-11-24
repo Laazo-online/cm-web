@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
+import { authGeneration } from "@/lib/authLifecycle";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { Chip } from "@/components/onboarding/Chip";
 import { AgeRangeSlider } from "@/components/onboarding/AgeRangeSlider";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
-import { submitProfileBasics, type Gender } from "@/lib/onboarding";
+import { getOnboardingStatus, startMode, resolveDatingStepRoute, submitProfileBasics, type Gender } from "@/lib/onboarding";
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: "woman", label: "Woman" },
@@ -17,6 +19,24 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [
 
 export default function ProfileBasicsPage() {
   const router = useRouter();
+  const journey = useOnboardingJourney();
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let active = true; const generation = authGeneration();
+    const current = () => active && journey.active && generation === authGeneration();
+    (async () => {
+      const status = await getOnboardingStatus(); if (!current()) return;
+      if (status.error || !status.data || !status.subject || !journey.pin(status.subject)) { setError(status.error ?? "Your session changed. Please restart onboarding."); return; }
+      if (status.data.onboardingStatus === "completed" || status.data.onboardingStep !== "not_started") { router.replace(resolveDatingStepRoute(status.data)); return; }
+      const started = await startMode(status.subject, "dating"); if (!current()) return;
+      if (started.error) { setError(started.error); return; } setReady(true);
+    })();
+    return () => { active = false; };
+  }, [journey, router, version]);
 
   const [gender, setGender] = useState<Gender | null>(null);
   const [lookingFor, setLookingFor] = useState<Gender[]>([]);
@@ -24,8 +44,6 @@ export default function ProfileBasicsPage() {
   const [agePreferenceMax, setAgePreferenceMax] = useState(30);
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const toggleLookingFor = (value: Gender) => {
     setLookingFor((prev) =>
       prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value],
@@ -39,12 +57,15 @@ export default function ProfileBasicsPage() {
     if (!canSubmit || !gender || submitting) return;
     setSubmitting(true);
     setError(null);
-    const { error: submitError } = await submitProfileBasics({
+    const generation = authGeneration();
+    if (!journey.subject) return;
+    const { error: submitError } = await submitProfileBasics(journey.subject, {
       gender,
       lookingFor,
       agePreferenceMin,
       agePreferenceMax,
     });
+    if (!mounted.current || !journey.active || generation !== authGeneration()) return;
     setSubmitting(false);
     if (submitError) {
       setError(submitError);
@@ -56,7 +77,7 @@ export default function ProfileBasicsPage() {
   return (
     <OnboardingCard step="profile-basics" title="A few basics about you.">
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
+      {!ready ? <button type="button" onClick={() => { setError(null); setVersion(v => v + 1); }}>Try again</button> : <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
         <div className="flex flex-col gap-3">
           <span
             className="text-[13px] font-medium text-(--paper-dim)"
@@ -117,7 +138,7 @@ export default function ProfileBasicsPage() {
         <FormButton disabled={!canSubmit || submitting}>
           {submitting ? "Continuing…" : "Continue"}
         </FormButton>
-      </form>
+      </form>}
 
     </OnboardingCard>
   );

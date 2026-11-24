@@ -95,3 +95,20 @@ test("separate module instances share the process coordinator", async () => {
  const results=await Promise.all([resolve(undefined,"rt-module",a.current),copy.resolve(undefined,"rt-module",b.current)]);
  expect(calls).toBe(1); expect(results.map(x=>x.kind)).toEqual(["ok","ok"]); a.release(); b.release();
 });
+
+test("long scoped tracking survives thirty seconds and still respects logout", () => {
+ const now=Date.now; let clock=now(); Date.now=()=>clock;
+ try { const t=track("rt-long", 75000); clock+=31000; expect(t.current()).toBe(true); invalidate("rt-long"); expect(t.current()).toBe(false); clock+=31000; expect(t.current()).toBe(false); t.release(); } finally {Date.now=now;}
+});
+
+test("long Friends proxy response survives thirty seconds and logout invalidates a delayed response", async () => {
+ const now=Date.now; let clock=now(); Date.now=()=>clock;
+ try {
+  for (const shouldInvalidate of [false,true]) {
+   let release, entered; const gate=new Promise(r=>release=r), started=new Promise(r=>entered=r); const rt=`rt-friends-${shouldInvalidate}`;
+   globalThis.fetch=async () => {entered(); await gate; return Response.json({success:true,data:{status:"completed"}});};
+   const pending=authenticatedProxy(request(jwt("first"),rt,"POST"),"friends/answers","POST",true); await started; clock+=31000; if (shouldInvalidate) invalidate(rt); release();
+   const response=await pending; expect(response.status).toBe(shouldInvalidate ? 503 : 200); if (shouldInvalidate) expect(response.headers.get("set-cookie")).toBeNull();
+  }
+ } finally {Date.now=now;}
+});
