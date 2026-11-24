@@ -4,8 +4,8 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
-- **Current task:** WEB-004, mode selection, Friends onboarding and secondary activation — **implementing** on `feat/web-004-modes-friends-onboarding`. PR #12 is confirmed merged into `dev` at `9df1ace1b7f7a81bb42b318eb2a684f8e7f335e1`.
-- **Next action:** Terra implements the WEB-004 design with failing-then-passing behavioral tests; complete independent Sol reviews, desktop/mobile browser verification and checks, then open one PR against `dev` for user review.
+- **Current task:** WEB-004, mode selection, Friends onboarding and secondary activation — **reviewing** on `feat/web-004-modes-friends-onboarding`. PR #12 is confirmed merged into `dev` at `9df1ace1b7f7a81bb42b318eb2a684f8e7f335e1`.
+- **Next action:** independently re-review Terra's repair at `28996f0`, verify the production build and stable desktop/mobile journeys, resolve remaining findings, then open one PR against `dev` for user review.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
 - **Reference revisions:** cm-app `fix/friends-unmatch` at `6e85f06` (one commit ahead of local dev), cm-server `dev` at `9686480`. Verify future tasks against updated references.
 - **Baseline verification reported:** `bun run typecheck` passed; `bun run lint` had zero errors and one font warning at `app/layout.tsx:32`; `bun test lib/flyoutPosition.test.mjs` passed five tests; `bun run build` passed after font network access. No live authenticated journey was verified.
@@ -13,11 +13,15 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ### WEB-004 work in progress
 
-- Status: `implementing`. Design: [WEB-004 design](superpowers/specs/2026-11-24-web-004-modes-friends-onboarding-design.md). Plan: [WEB-004 plan](superpowers/plans/2026-11-24-web-004-modes-friends-onboarding.md).
+- Status: `reviewing`. Design: [WEB-004 design](superpowers/specs/2026-11-24-web-004-modes-friends-onboarding-design.md). Plan: [WEB-004 plan](superpowers/plans/2026-11-24-web-004-modes-friends-onboarding.md).
 - Base / branch: `dev` at `9df1ace1b7f7a81bb42b318eb2a684f8e7f335e1` / `feat/web-004-modes-friends-onboarding`. No PR opened yet. Provider reports no open task PRs at resumption.
 - Scope: durable mode selection, Friends catalog/three-answer setup and readiness, secondary activation and resume, minimal functional Friends account destination, mode-aware account state, and protection for new private routes. Friends lists/chat/Explore and full profile/settings remain later tasks.
 - Baseline observed on resumption: `bun test --randomize --seed=3` passed 39 tests / 1,225 assertions; `bun run typecheck` passed. No WEB-004 review, browser verification or production build has yet completed.
 - Process: retain this ledger as sole progress authority and the user's existing autonomous design/implementation authorization. Apply the roadmap skill's compatible TDD, independent review and delivery steps; do not introduce a second roadmap store or redundant approval gates. Terra implementation uses `gpt-6.1-terra`; independent Sol review retains the established `gpt-6.2-sol` routing.
+- Design review: independent Sol cleared revision 2 at `ab18fab` after clarifying the long generation budget/ambiguous recovery, parallel nested Dating loaders, and account availability on direct onboarding routes.
+- Implementation review checkpoint: both fresh Sol reviews requested changes at `4de1c523ff742cd8bb8b9204f63f496a0359009a`; each independently reproduced 49 tests / 1,276 assertions and clean diff checks. Repair cycle 1 is in progress: prevent direct/stale Dating retakes, preserve Friends submission ownership across route exits and distinguish acknowledged/ambiguous/definite outcomes, scope Dating sockets to the eligible shell, apply current account availability consistently, restore mobile Matches return, handle legacy step fallback and reconcile changed Friends catalogs. No implementation approval or PR yet.
+- Browser checkpoint: real Next/BFF fixtures exercised Friends setup, API subject protection, private route recovery, nested Dating redirects, generation/lost-response recovery, secondary activation and every Dating resume checkpoint. Final browser verification, account-switch races and production build remain pending after the review repairs; these checkpoints do not establish final acceptance. Use local Chromium because the built-in browser bootstrap failed with missing `sandboxPolicy` metadata.
+- Repair checkpoint: Terra committed cycle 1 at `28996f0`, reporting 59 passing tests / 1,324 assertions, typecheck and lint passing (existing font warning). Production build and stable production-client browser verification are now the coordinator's next checks. Both Sol reviewers must assess the new exact HEAD before clearance. Same-session ownership cannot provide distributed idempotency across full reloads, independent tabs or runtimes; ambiguous transport results remain conservative.
 
 ## Workflow
 
