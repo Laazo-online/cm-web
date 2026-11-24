@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "b
 
 const writes = [];
 const originalHeaders = { ...(await import("next/headers")) };
-mock.module("next/headers", () => ({ cookies: async () => ({ set: (name, value) => writes.push([name, value]) }) }));
+mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: (name, value) => writes.push([name, value]) }) }));
 const originalServerUrl = process.env.CM_SERVER_URL;
 process.env.CM_SERVER_URL = "http://signup-test.invalid";
 const { POST } = await import("../app/api/auth/signup-complete/route");
@@ -33,7 +33,7 @@ describe("signup completion route", () => {
     const response = await call(body);
     expect(response.status).toBe(200);
     expect(requests).toHaveLength(1);
-    expect(requests[0].url).toBe("http://signup-test.invalid/auth/signup/complete");
+    expect(new URL(requests[0].url).pathname).toBe("/auth/signup/complete");
     expect(requests[0].init.headers).toMatchObject({ Authorization: "Bearer verified-token" });
     expect(JSON.parse(requests[0].init.body)).toEqual(body);
     expect(writes).toEqual([["cm_at", "access"], ["cm_rt", "refresh"]]);

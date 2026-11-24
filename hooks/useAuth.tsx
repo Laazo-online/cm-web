@@ -5,12 +5,14 @@ import {
   useContext,
   useEffect,
   useState,
+  useCallback,
   type ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
-import { getChatSocket } from "@/lib/socket";
+import { getChatSocket, reconnectChatSocket, stopChatSocket } from "@/lib/socket";
+import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 
 interface CheckEmailOutcome {
   exists: boolean;
@@ -92,18 +94,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const [sessionError, setSessionError] = useState(false);
+  const [socketError, setSocketError] = useState(false);
   useEffect(() => {
-    (async () => {
-      try {
-        const response = await fetch("/api/auth/session");
-        const json = await response
-          .json()
-          .catch(() => ({ authenticated: false }));
-        setIsAuthenticated(Boolean(json?.authenticated));
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const unavailable = () => setSocketError(true);
+    const connected = () => setSocketError(false);
+    window.addEventListener("cm-socket-unavailable", unavailable);
+    window.addEventListener("cm-socket-connected", connected);
+    return () => { window.removeEventListener("cm-socket-unavailable", unavailable); window.removeEventListener("cm-socket-connected", connected); };
+  }, []);
+  const checkSession = useCallback(async () => {
+    const generation = authGeneration();
+    setLoading(true); setSessionError(false);
+    try {
+      const { response, json } = await sessionJson("/api/auth/session");
+      if (generation !== authGeneration()) return;
+      if (response.status === 401 && json?.code === "SESSION_INVALID") { setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
+      else if (response.ok && typeof json?.authenticated === "boolean") setIsAuthenticated(json.authenticated);
+      else setSessionError(true);
+    } catch { if (generation === authGeneration()) setSessionError(true); }
+    finally { if (generation === authGeneration()) setLoading(false); }
+  }, []);
+  useEffect(() => { void Promise.resolve().then(checkSession); }, [checkSession]);
+  useEffect(() => {
+    const invalid = () => { void (async () => { const ticket = await beginAuthTransition(); if (ticket === null) return; stopChatSocket(); setIsAuthenticated(false); setLoading(false); endAuthTransition(ticket); window.location.assign("/login"); })(); };
+    window.addEventListener("cm-session-invalid", invalid);
+    return () => window.removeEventListener("cm-session-invalid", invalid);
   }, []);
 
   useEffect(() => {
@@ -111,8 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const socket = getChatSocket();
     if (isAuthenticated) {
       if (!socket.connected) socket.connect();
-    } else if (socket.connected) {
-      socket.disconnect();
+    } else {
+      stopChatSocket();
     }
   }, [isAuthenticated, loading]);
 
@@ -188,11 +204,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabaseToken = await getSupabaseToken();
     if (!supabaseToken)
       return "Your verification session expired. Please start again.";
+    const ticket = await beginAuthTransition();
+    if (ticket === null) return "Another session change is in progress.";
+    stopChatSocket();
     const { error } = await callAuthApi(
       "signup-complete",
       { email: email.trim(), password, dateOfBirth },
       supabaseToken,
     );
+    endAuthTransition(ticket); setLoading(false);
+    if (!error || isAuthenticated) reconnectChatSocket();
     if (!error) {
       setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
@@ -204,10 +225,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<string | null> => {
+    const ticket = await beginAuthTransition();
+    if (ticket === null) return "Another session change is in progress.";
+    stopChatSocket();
     const { error } = await callAuthApi("login", {
       email: email.trim(),
       password,
     });
+    endAuthTransition(ticket); setLoading(false);
+    if (!error || isAuthenticated) reconnectChatSocket();
     if (!error) setIsAuthenticated(true);
     return error;
   };
@@ -220,11 +246,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabaseToken = await getSupabaseToken();
     if (!supabaseToken)
       return "Your verification session expired. Please start again.";
+    const ticket = await beginAuthTransition();
+    if (ticket === null) return "Another session change is in progress.";
+    stopChatSocket();
     const { error } = await callAuthApi(
       "password-reset-complete",
       { password },
       supabaseToken,
     );
+    endAuthTransition(ticket); setLoading(false);
+    if (!error || isAuthenticated) reconnectChatSocket();
     if (!error) {
       setIsAuthenticated(true);
       await supabase.auth.signOut();
@@ -233,7 +264,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async (): Promise<void> => {
+    const ticket = await beginAuthTransition();
+    if (ticket === null) return;
+    stopChatSocket();
     await callAuthApi("logout", {});
+    endAuthTransition(ticket); setLoading(false);
     setIsAuthenticated(false);
   };
 
@@ -254,7 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
       }}
     >
-      {children}
+      {sessionError ? <div role="alert">Session temporarily unavailable. <button onClick={() => void checkSession()}>Retry</button></div> : <>{isAuthenticated && socketError && <div role="alert">Realtime connection unavailable. <button onClick={reconnectChatSocket}>Reconnect</button></div>}{children}</>}
     </AuthContext.Provider>
   );
 }

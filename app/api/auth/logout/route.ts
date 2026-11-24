@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { cmServerRequest } from "@/lib/server/cmServer";
+import { invalidate } from "@/lib/server/sessionCoordinator";
 import { clearSessionCookies, getRefreshToken } from "@/lib/server/session";
 
-export async function POST() {
+async function handlePost() {
   const refreshToken = await getRefreshToken();
+  invalidate(refreshToken);
   if (refreshToken) {
     try {
       await cmServerRequest("/auth/logout", { refreshToken });
@@ -14,4 +16,10 @@ export async function POST() {
   }
   await clearSessionCookies();
   return NextResponse.json({ success: true, data: { loggedOut: true } });
+}
+
+export async function POST() {
+  const response = await handlePost();
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }

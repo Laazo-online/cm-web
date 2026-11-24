@@ -1,6 +1,6 @@
 ﻿import { afterAll, afterEach, expect, mock, test } from "bun:test";
 const headersModule = { ...(await import("next/headers")) };
-const token = subject => `e30.${Buffer.from(JSON.stringify({ sub: subject })).toString("base64url")}.signature`;
+const token = subject => `e30.${Buffer.from(JSON.stringify({ sub: subject, exp: Math.floor(Date.now() / 1000) + 1800 })).toString("base64url")}.signature`;
 let currentToken = token("first");
 mock.module("next/headers", () => ({ cookies: async () => ({ get: name => name === "cm_at" ? { value: currentToken } : undefined, set() {}, delete() {} }) }));
 const originalServerUrl = process.env.CM_SERVER_URL;
@@ -13,7 +13,8 @@ afterEach(() => { globalThis.fetch = originalFetch; });
 afterAll(() => { mock.module("next/headers", () => headersModule); });
 test("proxy rejects changed subject before forwarding scoped writes and accepts same subject and unscoped calls", async () => {
   let calls = 0; globalThis.fetch = async () => { calls++; return Response.json({ success: true, data: {} }); };
-  const request = marker => new Request("http://localhost/api/onboarding/x", { method: "POST", headers: { "content-type": "application/json", ...(marker ? { "x-onboarding-subject": marker } : {}) }, body: "{}" });
+  const { NextRequest } = await import("next/server");
+  const request = marker => new NextRequest("http://localhost/api/onboarding/x", { method: "POST", headers: { "content-type": "application/json", cookie: `cm_at=${currentToken}`, ...(marker ? { "x-onboarding-subject": marker } : {}) }, body: "{}" });
   for (const path of ["answers/trait", "photos/upload-urls", "photos/complete"]) {
     const context = { params: Promise.resolve({ path: path.split("/") }) };
     currentToken = token("second"); expect((await route.POST(request("first"), context)).status).toBe(409); expect(calls).toBe(0);

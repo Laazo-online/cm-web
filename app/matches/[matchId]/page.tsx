@@ -1,6 +1,7 @@
+import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
-import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { ChatThread } from "@/components/chat/ChatThread";
 import type { MessagePage, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
@@ -32,11 +33,7 @@ export default async function ChatThreadPage({
       }),
     ]);
   } catch (err) {
-    if (err instanceof CmServerError && err.status === 401) redirect("/login");
-    // A stale link to an ended/nonexistent match (403/404), or any other
-    // failure — the matches list is still a valid, actionable fallback.
-    if (err instanceof CmServerError) redirect("/matches");
-    throw err;
+    return await handleSsrFailure(err);
   }
 
   return (

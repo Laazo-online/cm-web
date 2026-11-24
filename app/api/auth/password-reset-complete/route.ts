@@ -7,7 +7,7 @@ interface AuthTokens {
   refreshToken: string;
 }
 
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   const supabaseToken =
     request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const body = await request.json().catch(() => null);
@@ -38,4 +38,10 @@ export async function POST(request: Request) {
     await setSessionCookies(tokens);
     return { loggedIn: true };
   });
+}
+
+export async function POST(request: Request) {
+  const response = await handlePost(request);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
