@@ -25,3 +25,24 @@ test("server 503 is a definite rejection but session unavailable is ambiguous", 
  expect((await owner.submit(async()=>({error:"generation unavailable",status:503}),async()=>false,async()=>{})).kind).toBe("rejected");
  expect((await owner.submit(async()=>({error:"session unavailable",status:503,uncertain:true}),async()=>false,async()=>{})).kind).toBe("ambiguous");
 });
+
+test("confirmed readiness wins deferred preflight false, error and late post", async () => {
+ for (const scenario of ["false","error","post"]) {
+  const owner=friendsOwner(`race-${scenario}`,40); const gate=deferred(); let posts=0, entered; const started=new Promise(r=>entered=r);
+  const result=owner.submit(async()=>{posts++; entered(); return gate.promise;},async()=>{if(scenario==="post") return false; entered(); return gate.promise;},async()=>{});
+  await started; owner.confirm(); if(scenario==="error") gate.resolve(Promise.reject(new Error("outage"))); else gate.resolve(scenario==="post" ? {error:"rejected",status:500} : false);
+  expect((await result).kind).toBe("ready"); expect(owner.snapshot().kind).toBe("ready"); if(scenario!=="post") expect(posts).toBe(0);
+ }
+});
+
+test("preflight restriction is a definite rejection without posting or polling", async () => {
+ const { submitFriendsAnswers } = await import("../lib/onboarding"); const original = globalThis.fetch; let reads=0, posts=0;
+ globalThis.fetch=async (url) => {if(String(url).includes("users/me")) return Response.json({success:true,data:{id:"user",status:"suspended"}}); posts++; return Response.json({success:true,data:{}});};
+ try {const owner=friendsOwner("user-preflight", 45); const result=await owner.submit(()=>submitFriendsAnswers("user",[{questionKey:"a",answerText:"A"},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}]),async()=>{reads++;return false;},async()=>{}); expect(result.kind).toBe("rejected"); expect(result.error).toContain("unavailable"); expect(posts).toBe(0); expect(reads).toBe(1);} finally {globalThis.fetch=original;}
+});
+
+test("confirmed readiness during account preflight prevents the actual POST", async () => {
+ const { submitFriendsAnswers }=await import("../lib/onboarding"); const old=globalThis.fetch; const gate=deferred(); let entered; const started=new Promise(r=>entered=r); let writes=0;
+ globalThis.fetch=async url=>{ if(String(url).includes("users/me")){entered(); await gate.promise; return Response.json({success:true,data:{id:"preflight",status:"active"}});} writes++; return Response.json({success:true,data:{status:"completed"}}); };
+ try {const owner=friendsOwner("preflight",47); const pending=owner.submit(()=>submitFriendsAnswers("preflight",[{questionKey:"a",answerText:"A"},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}],()=>owner.snapshot()?.kind !== "ready"),async()=>false,async()=>{}); await started; owner.confirm(); gate.resolve(); expect((await pending).kind).toBe("ready"); expect(writes).toBe(0);} finally {globalThis.fetch=old;}
+});

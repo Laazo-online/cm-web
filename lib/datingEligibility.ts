@@ -5,6 +5,7 @@ export function datingWriteAllowed(
     OnboardingStatus,
     "onboardingStatus" | "onboardingStep" | "nextTraitQuestionId"
   >,
+  questionId?: unknown,
 ): boolean {
   if (status.onboardingStatus === "completed") return false;
   switch (path) {
@@ -24,7 +25,10 @@ export function datingWriteAllowed(
     case "answers/trait":
       return (
         status.onboardingStep === "open_answers" ||
-        status.onboardingStep === "trait_select"
+        status.onboardingStep === "trait_select" ||
+        (status.onboardingStep === "photos" &&
+          typeof status.nextTraitQuestionId === "string" &&
+          status.nextTraitQuestionId === questionId)
       );
     case "photos/upload-urls":
     case "photos/complete":

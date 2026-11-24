@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { FormButton } from "@/components/auth/FormButton";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
-import { getOnboardingStatus, getTraitQuestions, resolveDatingStepRoute, validTraitCatalog, type TraitChoice, type TraitQuestion } from "@/lib/onboarding";
+import { getOnboardingStatus, getTraitQuestions, resolveDatingStepRoute, verifyAvailableAccount, validTraitCatalog, type TraitChoice, type TraitQuestion } from "@/lib/onboarding";
 
 export default function TraitQuestionsPage() {
   const router = useRouter();
@@ -30,6 +30,9 @@ export default function TraitQuestionsPage() {
     if (generation !== alive.current) return;
     if (status.error || !status.data || !status.subject) { setError(status.error ?? "Could not verify your session."); setLoading(false); return; }
     if (!journey.pin(status.subject)) { setError("Your session changed. Please restart onboarding."); setLoading(false); return; }
+    const unavailable = await verifyAvailableAccount(status.subject);
+    if (generation !== alive.current) return;
+    if (unavailable) { setError(unavailable); setLoading(false); return; }
     if (priorFailure && journey.catalog) {
       const failedIndex = journey.catalog.findIndex(q => q.id === priorFailure.questionId);
       if (failedIndex >= 0) { setQuestions(journey.catalog); setIndex(failedIndex); setChoice(priorFailure.choice); chosen.current = true; setLoading(false); return; }

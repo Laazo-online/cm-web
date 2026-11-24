@@ -11,6 +11,7 @@ export class FriendsOwner {
       error: string | null;
       status?: number;
       uncertain?: boolean;
+      notSent?: boolean;
     }>,
     status: () => Promise<boolean>,
     wait: () => Promise<void> = () =>
@@ -29,13 +30,17 @@ export class FriendsOwner {
       error: string | null;
       status?: number;
       uncertain?: boolean;
+      notSent?: boolean;
     }>,
     status: () => Promise<boolean>,
     wait: () => Promise<void>,
   ): Promise<OwnerResult> {
     try {
-      if (await status()) return (this.state = { kind: "ready" });
+      const complete = await status();
+      if (this.snapshot()?.kind === "ready" || complete)
+        return (this.state = { kind: "ready" });
     } catch {
+      if (this.snapshot()?.kind === "ready") return this.state!;
       return (this.state = {
         kind: "ambiguous",
         error: "Could not verify your profile. Check again before retrying.",
@@ -43,12 +48,15 @@ export class FriendsOwner {
     }
     if (this.state?.kind === "ambiguous" && Date.now() < this.retryAfter)
       return this.state;
+    if (this.snapshot()?.kind === "ready") return this.state!;
     const result = await post();
+    if (this.snapshot()?.kind === "ready") return this.state!;
     if (
       result.error &&
-      result.status &&
-      !result.uncertain &&
-      ![502, 504].includes(result.status)
+      (result.notSent ||
+        (result.status &&
+          !result.uncertain &&
+          ![502, 504].includes(result.status)))
     )
       return (this.state = { kind: "rejected", error: result.error });
     const acknowledged = !result.error;
@@ -58,11 +66,15 @@ export class FriendsOwner {
     if (!acknowledged) this.retryAfter = Date.now() + 60000;
     for (let i = 0; i < 3; i++) {
       try {
-        if (await status()) return (this.state = { kind: "ready" });
+        const complete = await status();
+        if (this.snapshot()?.kind === "ready" || complete)
+          return (this.state = { kind: "ready" });
       } catch {
+        if (this.snapshot()?.kind === "ready") return this.state!;
         /* retain outcome for manual check */
       }
       if (i < 2) await wait();
+      if (this.snapshot()?.kind === "ready") return this.state!;
     }
     return this.state;
   }

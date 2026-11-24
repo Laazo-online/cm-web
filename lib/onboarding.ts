@@ -191,11 +191,12 @@ export async function startMode(subject: string, mode: "dating" | "friends") {
   if (!result.error && result.data?.status !== "started") return {data: null, error: "Could not confirm your selection."};
   return result;
 }
-export async function submitFriendsAnswers(subject: string, answers: {questionKey: string; answerText: string}[]) {
+export async function submitFriendsAnswers(subject: string, answers: {questionKey: string; answerText: string}[], canSend: () => boolean = () => true) {
   const cleaned = answers.map(a => ({questionKey: a.questionKey, answerText: a.answerText.trim()}));
-  if (cleaned.length !== 3 || new Set(cleaned.map(a => a.questionKey)).size !== 3 || cleaned.some(a => !a.questionKey || !a.answerText || a.answerText.length > 2000)) return {data: null, error: "Choose three questions and answer each one (up to 2000 characters)."};
-  const unavailable = await verifyAvailableAccount(subject); if (unavailable) return {data: null, error: unavailable};
+  if (cleaned.length !== 3 || new Set(cleaned.map(a => a.questionKey)).size !== 3 || cleaned.some(a => !a.questionKey || !a.answerText || a.answerText.length > 2000)) return {data: null, error: "Choose three questions and answer each one (up to 2000 characters).", notSent: true};
+  const unavailable = await verifyAvailableAccount(subject); if (unavailable) return {data: null, error: unavailable, notSent: true};
+  if (!canSend()) return {data: null, error: "Submission no longer needed.", notSent: true};
   const result = await callOnboardingApi<{status: string}>("friends/answers", {subject, body: {answers: cleaned}});
-  if (!result.error && result.data?.status !== "completed") return {data: null, error: "Could not confirm your answers."};
+  if (!result.error && result.data?.status !== "completed") return {data: null, error: "Could not confirm your answers.", uncertain: true};
   return result;
 }

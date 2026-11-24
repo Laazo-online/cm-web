@@ -136,3 +136,9 @@ test("guarded Dating write keeps bounded tracking through slow preflight", async
   const pending=authenticatedProxy(request(jwt("first"),"rt-guarded","POST"),"answers/open","POST",true); await started; clock+=71000; release(); expect((await pending).status).toBe(200);
  } finally {Date.now=now;}
 });
+
+test("legacy photos accepts missing trait answer without rewinding the step", async () => {
+ let writes=0; globalThis.fetch=async url => {const path=String(url); if(path.endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if(path.endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"in_progress",onboardingStep:"photos",nextTraitQuestionId:"q",profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}}); writes++; return Response.json({success:true,data:{onboardingStep:"trait_select",percentage:50}});};
+ const req = new NextRequest("http://localhost/api/onboarding/answers/trait", {method:"POST",headers:{cookie:`cm_at=${jwt("first")}; cm_rt=rt-legacy`,"x-onboarding-subject":"first","content-type":"application/json"},body:JSON.stringify({questionId:"q",choice:"a"})});
+ const res=await authenticatedProxy(req,"answers/trait","POST",true); expect(res.status).toBe(200); expect(writes).toBe(1);
+});

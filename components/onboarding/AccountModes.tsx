@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ActivationGuard } from "@/lib/activationGuard";
 import { accountMessage } from "@/lib/accountPresentation";
 import { useAuth } from "@/hooks/useAuth";
 import { authGeneration } from "@/lib/authLifecycle";
@@ -32,21 +33,21 @@ export function AccountModes({
   const router = useRouter(),
     { logout } = useAuth();
   const mounted = useRef(false);
-  const action = useRef(0);
-  useEffect(() => {
-    mounted.current = true;
-    const actions = action;
-    return () => {
-      mounted.current = false;
-      actions.current++;
-    };
-  }, []);
+
   const [status, setStatus] = useState<OnboardingStatus | null>(null),
     [account, setAccount] = useState<Account | null>(null),
     [subject, setSubject] = useState<string | null>(initialSubject),
     [error, setError] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
+  const [action] = useState(() => new ActivationGuard(setBusy));
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      action.invalidate(false);
+    };
+  }, [action]);
   const refresh = useCallback(
     async (current: () => boolean) => {
       try {
@@ -98,12 +99,11 @@ export function AccountModes({
   }, [refresh, version]);
   async function activate() {
     if (busy || !subject) return;
-    setBusy(true);
     setError(null);
     const gen = authGeneration();
-    const ticket = ++action.current;
+    const ticket = action.begin();
     const current = () =>
-      mounted.current && ticket === action.current && gen === authGeneration();
+      mounted.current && action.current(ticket) && gen === authGeneration();
     const unavailable = await verifyAvailableAccount(subject);
     if (!current()) return;
     if (unavailable) {
@@ -215,7 +215,7 @@ export function AccountModes({
           <button
             className="rounded-full border border-(--sand-400) px-5 py-2 text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => {
-              action.current++;
+              action.invalidate();
               setAccount(null);
               setStatus(null);
               setError(null);
@@ -230,7 +230,7 @@ export function AccountModes({
             className="rounded-full border border-(--border-subtle) px-5 py-2 text-(--paper-dim) focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => {
               void (async () => {
-                action.current++;
+                action.invalidate();
                 await logout();
                 if (!mounted.current) return;
                 setAccount(null);

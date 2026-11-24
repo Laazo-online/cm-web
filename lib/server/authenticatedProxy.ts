@@ -34,7 +34,7 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
         const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
         if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
-        if (!datingWriteAllowed(path, status)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
+        if (!datingWriteAllowed(path, status, body && typeof body === "object" ? (body as {questionId?: unknown}).questionId : undefined)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
       }
       if (!current()) throw new CmServerError("Session temporarily unavailable.", 503);
       data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }

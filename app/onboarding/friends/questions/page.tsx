@@ -52,6 +52,7 @@ export default function FriendsQuestions() {
         return;
       }
       if (status.data.friends.completed) {
+        friendsOwner(status.subject, gen).confirm();
         router.replace("/friends");
         return;
       }
@@ -154,6 +155,7 @@ export default function FriendsQuestions() {
                 questionKey,
                 answerText: answers[questionKey] ?? "",
               })),
+              () => gen === authGeneration() && owner.snapshot()?.kind !== "ready",
             )
           : Promise.resolve({ error: "Session changed.", status: 409 }),
       async () => {

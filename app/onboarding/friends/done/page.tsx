@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
+import { checkFriendsDone } from "@/lib/friendsDone";
 import { friendsOwner } from "@/lib/friendsSubmission";
 import { getOnboardingStatus, verifyAvailableAccount } from "@/lib/onboarding";
 export default function FriendsDone() {
@@ -15,34 +16,32 @@ export default function FriendsDone() {
     let active = true;
     const gen = authGeneration();
     (async () => {
-      const pinned = journey.subject;
-      const previous = pinned ? friendsOwner(pinned, gen).snapshot() : null;
-      if (version === 0 && previous && previous.kind !== "ready") {
-        const unavailable = await verifyAvailableAccount(pinned!);
-        if (!active || !journey.active || gen !== authGeneration()) return;
-        setError(
-          unavailable ??
-            previous.error ??
-            "Your Friends profile is still being prepared.",
-        );
-        setChecking(false);
-        return;
-      }
-      const status = await getOnboardingStatus();
+      let subject = journey.subject;
+      const previous =
+        version === 0 && subject ? friendsOwner(subject, gen).snapshot() : null;
+      const result = await checkFriendsDone(
+        previous,
+        async () => {
+          const status = await getOnboardingStatus();
+          if (!active || !journey.active || gen !== authGeneration())
+            throw new Error("Session changed.");
+          if (status.error || !status.data)
+            throw new Error(status.error ?? "Could not check your profile.");
+          if (!status.subject || !journey.pin(status.subject))
+            throw new Error("Your session changed. Please restart onboarding.");
+          subject = status.subject;
+          return { completed: status.data.friends.completed };
+        },
+        async () =>
+          subject
+            ? verifyAvailableAccount(subject)
+            : "Could not verify your account.",
+      );
       if (!active || !journey.active || gen !== authGeneration()) return;
-      if (status.error || !status.data)
-        setError(status.error ?? "Could not check your profile.");
-      else if (!status.subject || !journey.pin(status.subject))
-        setError("Your session changed. Please restart onboarding.");
-      else {
-        const unavailable = await verifyAvailableAccount(status.subject);
-        if (!active || !journey.active || gen !== authGeneration()) return;
-        if (unavailable) setError(unavailable);
-        else if (status.data.friends.completed) {
-          friendsOwner(status.subject, gen).confirm();
-          setReady(true);
-        } else setError("Your Friends profile is still being prepared.");
-      }
+      if (result.ready && subject) {
+        friendsOwner(subject, gen).confirm();
+        setReady(true);
+      } else setError(result.error);
       setChecking(false);
     })();
     return () => {
