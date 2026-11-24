@@ -1,5 +1,6 @@
+import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import { redirect } from "next/navigation";
-import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { getValidAccessToken } from "@/lib/server/session";
 import {
   resolveOnboardingRoute,
@@ -30,8 +31,7 @@ export default async function OnboardingEntry() {
       },
     );
   } catch (err) {
-    if (err instanceof CmServerError && err.status === 401) redirect("/login");
-    redirect("/onboarding/profile-basics");
+    return await handleSsrFailure(err);
   }
 
   redirect(resolveOnboardingRoute(status));

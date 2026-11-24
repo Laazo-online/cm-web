@@ -21,14 +21,14 @@ interface CmServerEnvelope<T> {
   error?: unknown;
 }
 
-async function parseCmServerResponse<T>(response: Response): Promise<T> {
+async function parseCmServerResponse<T>(response: Response, requireData = false): Promise<T> {
   const json = (await response
     .json()
     .catch(() => null)) as CmServerEnvelope<T> | null;
-  if (!response.ok || !json?.success) {
+  if (!response.ok || json?.success !== true || (requireData && !("data" in json))) {
     const message =
       typeof json?.error === "string" ? json.error : "Request failed";
-    throw new CmServerError(message, response.status || 500);
+    throw new CmServerError(message, response.ok ? 502 : response.status || 500);
   }
   return json.data as T;
 }
@@ -51,6 +51,8 @@ export async function cmServerRequest<T>(
   try {
     response = await fetch(`${CM_SERVER_URL}${path}`, {
       method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
       headers: {
         "Content-Type": "application/json",
         ...(options.supabaseToken
@@ -92,6 +94,8 @@ export async function cmServerAuthedRequest<T>(
   try {
     response = await fetch(`${CM_SERVER_URL}${path}`, {
       method: options.method,
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${options.accessToken}`,
@@ -107,7 +111,7 @@ export async function cmServerAuthedRequest<T>(
     );
   }
 
-  return parseCmServerResponse<T>(response);
+  return parseCmServerResponse<T>(response, options.method === "GET");
 }
 
 // Shared response-mapping wrapper for every /api/auth/* route handler —

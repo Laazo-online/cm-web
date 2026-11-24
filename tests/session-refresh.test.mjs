@@ -1,0 +1,97 @@
+﻿import { afterEach, expect, test } from "bun:test";
+import { NextRequest } from "next/server";
+const previousUrl = process.env.CM_SERVER_URL; process.env.CM_SERVER_URL ||= "http://refresh-test.invalid";
+const { authenticatedProxy } = await import("../lib/server/authenticatedProxy");
+const { invalidate, resolve, track } = await import("../lib/server/sessionCoordinator");
+if (previousUrl === undefined) delete process.env.CM_SERVER_URL; else process.env.CM_SERVER_URL = previousUrl;
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
+const jwt = (sub, exp = Math.floor(Date.now()/1000)+1800) => `e30.${Buffer.from(JSON.stringify({sub, exp})).toString("base64url")}.sig`;
+const request = (at, rt, method = "GET", marker = "first") => new NextRequest("http://localhost/api/onboarding/answers/trait?x=1", { method, headers: { cookie: `cm_at=${at}; cm_rt=${rt}`, "x-onboarding-subject": marker, "content-type": "application/json" }, ...(method === "POST" ? { body: '{"answer":"a"}' } : {}) });
+test("coalesces only same refresh token and validates transient responses", async () => {
+ let calls = 0; globalThis.fetch = async (_url, init) => { calls++; await new Promise(r=>setTimeout(r, 20)); const rt = JSON.parse(init.body).refreshToken; return Response.json({ success: true, data: { accessToken: jwt(rt), refreshToken: rt } }); };
+ const a = track("coalesce-a").current, b = track("coalesce-b").current;
+ const results = await Promise.all([resolve(undefined,"coalesce-a",a),resolve(undefined,"coalesce-a",a),resolve(undefined,"coalesce-b",b)]);
+ expect(calls).toBe(2); expect(results.map(x=>x.kind)).toEqual(["ok","ok","ok"]); expect(results[0].token).not.toBe(results[2].token);
+ globalThis.fetch = async () => Response.json({success:true,data:{} });
+ expect((await resolve(undefined,"malformed",track("malformed").current)).kind).toBe("unavailable");
+ globalThis.fetch = async () => Response.json({success:false}, {status:429});
+ expect((await resolve(undefined,"rate-limit",track("rate-limit").current)).kind).toBe("unavailable");
+ globalThis.fetch = async () => Response.json({success:false}, {status:401});
+ expect((await resolve(undefined,"revoked",track("revoked").current)).kind).toBe("invalid");
+});
+test("401 refreshes once and replays same POST and query with subject rechecked", async () => {
+ const calls = []; globalThis.fetch = async (url,init) => { calls.push({url:String(url),init}); if (String(url).endsWith("/auth/refresh")) return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-replay"}}); return calls.filter(c=>c.url.includes("answers/trait")).length === 1 ? Response.json({success:false},{status:401}) : Response.json({success:true,data:{ok:true}}); };
+ const res = await authenticatedProxy(request(jwt("first"),"rt-replay","POST"),"answers/trait","POST",true);
+ expect(res.status).toBe(200); expect(calls).toHaveLength(3); expect(calls[0].url).toEndWith("?x=1"); expect(calls[2].init.body).toBe(calls[0].init.body); expect(res.cookies.get("cm_rt")?.value).toBe("rt-replay");
+});
+test("late original 401 after invalidation cannot refresh, replay or write cookies", async () => {
+ let release; const gate = new Promise(r=>release=r); const calls=[];
+ globalThis.fetch = async url => { calls.push(String(url)); await gate; return Response.json({success:false},{status:401}); };
+ const pending = authenticatedProxy(request(jwt("first"),"rt-late"),"questions/trait","GET",true);
+ await new Promise(r=>setTimeout(r,10)); invalidate("rt-late"); release(); const res=await pending;
+ expect(res.status).toBe(503); expect(calls).toHaveLength(1); expect(res.headers.get("set-cookie")).toBeNull();
+});
+test("replay subject mismatch never forwards under changed token", async () => {
+ const calls=[]; globalThis.fetch = async (url) => { calls.push(String(url)); return String(url).endsWith("/auth/refresh") ? Response.json({success:true,data:{accessToken:jwt("second"),refreshToken:"rt-subject"}}) : Response.json({success:false},{status:401}); };
+ const res=await authenticatedProxy(request(jwt("first"),"rt-subject"),"questions/trait","GET",true);
+ expect(res.status).toBe(409); expect(calls).toHaveLength(2);
+});
+test("malformed successful upstream GET envelopes become 502", async () => {
+ for (const body of [{ success: true }, { success: "yes", data: {} }]) {
+  globalThis.fetch = async () => Response.json(body);
+  const res = await authenticatedProxy(request(jwt("first"),"rt-envelope"), "status", "GET", true);
+  expect(res.status).toBe(502);
+ }
+});
+test("malformed access JWT triggers refresh", async () => {
+ let calls=0; globalThis.fetch=async () => { calls++; return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-shape"}}); };
+ const tracked=track("rt-shape"); const result=await resolve(`x.${Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+1800})).toString("base64url")}`,"rt-shape",tracked.current); tracked.release();
+ expect(result.kind).toBe("ok"); expect(calls).toBe(1);
+});
+test("invalidated refresh cannot join old in-flight refresh", async () => {
+ let release; const gate=new Promise(r=>release=r); let calls=0;
+ globalThis.fetch=async () => { calls++; await gate; return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-flight"}}); };
+ const old=track("rt-flight"); const pending=resolve(undefined,"rt-flight",old.current); invalidate("rt-flight"); const next=track("rt-flight");
+ expect((await resolve(undefined,"rt-flight",next.current)).kind).toBe("stale"); release(); expect((await pending).kind).toBe("stale"); expect(calls).toBe(1); old.release(); next.release();
+});
+test("released tracking entries do not exhaust capacity or block active sessions", () => {
+ const live=track("rt-live");
+ for(let i=0;i<1100;i++) { const temporary=track(`rt-temp-${i}`); expect(temporary.current()).toBe(true); temporary.release(); }
+ expect(live.current()).toBe(true); live.release();
+});
+test("auth transition waits for delayed response body and rejects its stale result", async () => {
+ const { sessionJson, beginAuthTransition, endAuthTransition } = await import("../lib/authLifecycle");
+ let release; const gate=new Promise(r=>release=r);
+ globalThis.fetch=async () => ({ status:200, json:async () => { await gate; return {success:true,data:{old:true}}; } });
+ const pending=sessionJson("/api/cm/test").catch(e=>e); await new Promise(r=>setTimeout(r,1));
+ const transition=beginAuthTransition(); release(); const result=await pending, ticket=await transition;
+ expect(result).toBeInstanceOf(Error); expect(ticket).not.toBeNull(); endAuthTransition(ticket);
+});
+test("Proxy forwards unrelated encoded cookie bytes without decoding delimiters", async () => {
+ const { proxy } = await import("../proxy");
+ globalThis.fetch=async () => Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-cookie"}});
+ const req=new NextRequest("http://localhost/matches",{headers:{cookie:"theme=a%3Bb%3Dc; emoji=%E2%98%83; cm_rt=rt-cookie"}});
+ const res=await proxy(req); const forwarded=res.headers.get("x-middleware-request-cookie");
+ expect(forwarded).toContain("theme=a%3Bb%3Dc"); expect(forwarded).toContain("emoji=%E2%98%83"); expect(forwarded).toContain("cm_at=");
+});
+test("Proxy does not redirect an unsafe unauthenticated request", async () => {
+ const { proxy } = await import("../proxy"); const res=await proxy(new NextRequest("http://localhost/onboarding",{method:"POST"}));
+ expect(res.status).toBe(401); expect(res.headers.get("location")).toBeNull();
+});
+test("protected path detection leaves public login boot alone", async () => {
+ const { isProtectedPath } = await import("../lib/authLifecycle");
+ for (const path of ["/matches", "/matches/abc", "/onboarding", "/onboarding/photos", "/welcome"]) expect(isProtectedPath(path)).toBe(true);
+ for (const path of ["/login", "/", "/matches-other", "/welcome-extra"]) expect(isProtectedPath(path)).toBe(false);
+});
+test("expired hanging tracking cannot release a newer entry", () => {
+ const now=Date.now; let clock=now(); Date.now=()=>clock;
+ try { const old=track("rt-expire"); clock+=31000; const next=track("rt-expire"); expect(old.current()).toBe(false); old.release(); expect(next.current()).toBe(true); next.release(); } finally { Date.now=now; }
+});
+test("separate module instances share the process coordinator", async () => {
+ const copy = await import("../lib/server/sessionCoordinator.ts?copy=1");
+ let calls=0; globalThis.fetch=async () => { calls++; await new Promise(r=>setTimeout(r,20)); return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-module"}}); };
+ const a=track("rt-module"), b=copy.track("rt-module");
+ const results=await Promise.all([resolve(undefined,"rt-module",a.current),copy.resolve(undefined,"rt-module",b.current)]);
+ expect(calls).toBe(1); expect(results.map(x=>x.kind)).toEqual(["ok","ok"]); a.release(); b.release();
+});

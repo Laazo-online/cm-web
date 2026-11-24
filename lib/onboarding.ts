@@ -1,3 +1,4 @@
+import { sessionJson } from "./authLifecycle";
 export type Gender = "man" | "woman" | "non_binary";
 
 export type OnboardingStep =
@@ -55,13 +56,12 @@ async function callOnboardingApi<T>(
 ): Promise<{ data: T | null; error: string | null; status?: number; subject?: string }> {
   const method = init.method ?? "POST";
   try {
-    const response = await fetch(`/api/onboarding/${path}`, {
+    const { response, json } = await sessionJson(`/api/onboarding/${path}`, {
       method,
       headers: { "Content-Type": "application/json", ...(init.subject ? { "x-onboarding-subject": init.subject } : {}) },
       cache: "no-store",
       ...(method === "POST" ? { body: JSON.stringify(init.body ?? {}) } : {}),
     });
-    const json = await response.json().catch(() => null);
     if (!response.ok || !json?.success) {
       return {
         data: null,

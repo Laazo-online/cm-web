@@ -1,7 +1,8 @@
+import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
-import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { MatchesShell } from "@/components/matches/MatchesShell";
 import type { Me, MatchListItem } from "@/lib/matchesApi";
 
@@ -24,11 +25,7 @@ export default async function MatchesLayout({
       ),
     ]);
   } catch (err) {
-    // This data is required to render anything under /matches — there's no
-    // "safe" page to fall back to other than /login again, matching the
-    // guard above's behavior for a missing token.
-    if (err instanceof CmServerError) redirect("/login");
-    throw err;
+    return await handleSsrFailure(err);
   }
 
   return (

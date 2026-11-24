@@ -1,7 +1,3 @@
-import { NextResponse } from "next/server";
-import { getSession } from "@/lib/server/session";
-
-export async function GET() {
-  const session = await getSession();
-  return NextResponse.json(session);
-}
+﻿import { NextRequest } from "next/server";
+import { sessionEndpoint } from "@/lib/server/authenticatedProxy";
+export function GET(request: NextRequest) { return sessionEndpoint(request); }
