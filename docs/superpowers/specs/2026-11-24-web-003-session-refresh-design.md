@@ -1,4 +1,4 @@
-﻿# WEB-003: session refresh design
+# WEB-003: session refresh design
 
 ## Contract and scope
 
@@ -29,4 +29,3 @@ AuthProvider handles session-fetch rejection, malformed responses and 503 as an 
 Exercise actual Proxy and Route Handler cookie boundaries, request forwarding into the same SSR render, nested matchers, expired/missing AT, same- and cross-session parallel requests, stable RT and expiry-derived cookie age, single 401 replay including identical POST, refresh 401 versus 429/5xx/network and malformed payload, repeated 401, and subject mismatch after refresh. Test logout/account-switch in-flight guards, request isolation/no cache, client generation, session error/retry and bounded socket rejection. Preserve existing DOB/trait tests. Browser QA uses real Next/BFF with isolated mocked server and test JWTs at desktop/mobile sizes, including delayed refresh, concurrent tabs and recovery; it does not establish live-account behavior. Build only after coordinated QA/server shutdown.
 
 Next 16 local `proxy.md` documents request-header forwarding and Node runtime; `cookies.md` limits mutation to writable responses; `route-handlers.md` and caching guides describe request-time behavior. Explicit no-store remains required for every sensitive fetch/response. Proxy can run in a separate runtime from application handlers, hence no assumption of shared in-memory state across those boundaries.
-
