@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { enterDatingSocket } from "@/lib/socket";
 import { CurrentUserProvider } from "./CurrentUserContext";
 import { ProfileAvatarButton } from "./ProfileAvatarButton";
 import { LeftRail } from "./LeftRail";
@@ -28,6 +29,7 @@ export function MatchesShell({
   initialMatches: MatchListItem[];
   children: ReactNode;
 }) {
+  useEffect(() => enterDatingSocket(), []);
   const [railOpen, setRailOpen] = useState(false);
   const pathname = usePathname();
   const showingList = pathname === "/matches";

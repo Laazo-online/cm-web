@@ -11,7 +11,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
-import { getChatSocket, reconnectChatSocket, stopChatSocket } from "@/lib/socket";
+import { reconnectChatSocket, stopChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 
 interface CheckEmailOutcome {
@@ -122,16 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("cm-session-invalid", invalid);
   }, []);
 
-  useEffect(() => {
-    if (loading) return;
-    const socket = getChatSocket();
-    if (isAuthenticated) {
-      if (!socket.connected) socket.connect();
-    } else {
-      stopChatSocket();
-    }
-  }, [isAuthenticated, loading]);
-
   const checkEmail = async (email: string): Promise<CheckEmailOutcome> => {
     if (!isAllowedEmail(email)) {
       return {
@@ -213,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabaseToken,
     );
     endAuthTransition(ticket); setLoading(false);
-    if (!error || isAuthenticated) reconnectChatSocket();
+    if (error && isAuthenticated) reconnectChatSocket();
     if (!error) {
       setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
@@ -233,7 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
     endAuthTransition(ticket); setLoading(false);
-    if (!error || isAuthenticated) reconnectChatSocket();
+    if (error && isAuthenticated) reconnectChatSocket();
     if (!error) setIsAuthenticated(true);
     return error;
   };
@@ -255,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabaseToken,
     );
     endAuthTransition(ticket); setLoading(false);
-    if (!error || isAuthenticated) reconnectChatSocket();
+    if (error && isAuthenticated) reconnectChatSocket();
     if (!error) {
       setIsAuthenticated(true);
       await supabase.auth.signOut();

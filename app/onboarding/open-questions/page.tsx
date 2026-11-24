@@ -12,6 +12,8 @@ import {
   getOpenQuestions,
   getOnboardingStatus,
   submitOpenAnswers,
+  resolveDatingStepRoute,
+  verifyAvailableAccount,
   type OpenQuestion,
 } from "@/lib/onboarding";
 
@@ -21,8 +23,14 @@ export default function OpenQuestionsPage() {
   const router = useRouter();
   const journey = useOnboardingJourney();
   const mounted = useRef(false);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
+  const [version, setVersion] = useState(0);
   const [phase, setPhase] = useState<"picking" | "answering">("picking");
   const [catalog, setCatalog] = useState<OpenQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +40,7 @@ export default function OpenQuestionsPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsResume, setNeedsResume] = useState(false);
 
   // Applying the result happens after getOpenQuestions' promise resolves,
   // never synchronously — so calling it from either the mount effect's own
@@ -52,21 +61,49 @@ export default function OpenQuestionsPage() {
   };
 
   useEffect(() => {
-    let active = true; const generation = authGeneration();
+    let active = true;
+    const generation = authGeneration();
     (async () => {
       const status = await getOnboardingStatus();
       if (!active || generation !== authGeneration()) return;
-      if (!status.subject || status.error || !journey.pin(status.subject)) { setLoadError(status.error ?? "Your session changed. Please restart onboarding."); setLoading(false); return; }
-      const result = await getOpenQuestions(); if (active && generation === authGeneration()) applyCatalogResult(result);
+      if (!status.subject || status.error || !journey.pin(status.subject)) {
+        setLoadError(
+          status.error ?? "Your session changed. Please restart onboarding.",
+        );
+        setLoading(false);
+        return;
+      }
+      if (!status.data) {
+        setLoadError("Could not verify onboarding status.");
+        setLoading(false);
+        return;
+      }
+      if (
+        status.data.onboardingStatus === "completed" ||
+        status.data.onboardingStep !== "profile_basics"
+      ) {
+        router.replace(resolveDatingStepRoute(status.data));
+        return;
+      }
+      const unavailable = await verifyAvailableAccount(status.subject);
+      if (!active || generation !== authGeneration()) return;
+      if (unavailable) {
+        setLoadError(unavailable);
+        setLoading(false);
+        return;
+      }
+      const result = await getOpenQuestions();
+      if (active && generation === authGeneration()) applyCatalogResult(result);
     })();
-    return () => { active = false; };
-  }, [journey]);
+    return () => {
+      active = false;
+    };
+  }, [journey, router, version]);
 
   const handleRetry = () => {
     setLoading(true);
     setLoadError(null);
-    const generation = authGeneration();
-    getOpenQuestions().then(result => { if (mounted.current && generation === authGeneration()) applyCatalogResult(result); });
+    setVersion((v) => v + 1);
   };
 
   const selectedQuestions = selectedKeys
@@ -110,15 +147,19 @@ export default function OpenQuestionsPage() {
     setError(null);
     const generation = authGeneration();
     if (!journey.subject) return;
-    const { error: submitError } = await submitOpenAnswers(
-      journey.subject, selectedQuestions.map((question) => ({
-        questionKey: question.key,
-        answerText: answers[question.key] ?? "",
-      })),
-    );
-    if (!mounted.current || !journey.active || generation !== authGeneration()) return;
+    const { error: submitError, status: submitStatus } =
+      await submitOpenAnswers(
+        journey.subject,
+        selectedQuestions.map((question) => ({
+          questionKey: question.key,
+          answerText: answers[question.key] ?? "",
+        })),
+      );
+    if (!mounted.current || !journey.active || generation !== authGeneration())
+      return;
     setSubmitting(false);
     if (submitError) {
+      setNeedsResume(submitStatus === 409);
       setError(submitError);
       return;
     }
@@ -201,6 +242,25 @@ export default function OpenQuestionsPage() {
       onBack={handleBack}
     >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      {needsResume && (
+        <button
+          type="button"
+          onClick={() => {
+            void (async () => {
+              const gen = authGeneration();
+              const status = await getOnboardingStatus();
+              if (!mounted.current || gen !== authGeneration()) return;
+              if (!status.data || status.subject !== journey.subject) {
+                setError(status.error ?? "Could not verify your session.");
+                return;
+              }
+              router.replace(resolveDatingStepRoute(status.data));
+            })();
+          }}
+        >
+          Resume onboarding
+        </button>
+      )}
       <div className="flex flex-col gap-6">
         <textarea
           rows={5}

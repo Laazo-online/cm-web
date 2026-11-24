@@ -16,3 +16,10 @@ test("catalog must have three distinct usable keys", () => {
   expect(validFriendsCatalog({questions:[{key:"a",text:"A"},{key:"b",text:"B"},{key:"c",text:"C"}]})).toBe(true);
   expect(validFriendsCatalog({questions:[{key:"a",text:"A"},{key:"a",text:"B"},{key:"c",text:"C"}]})).toBe(false);
 });
+
+test("step routing and malformed status matrix", async () => {
+ const { validOnboardingStatus } = await import("../lib/onboarding");
+ for (const [step, next, path] of [["not_started",null,"/onboarding/profile-basics"],["profile_basics",null,"/onboarding/open-questions"],["open_answers",null,"/onboarding/trait-questions"],["trait_select","q","/onboarding/trait-questions"],["trait_select",null,"/onboarding/photos"],["photos",null,"/onboarding/photos"]]) expect(resolveDatingStepRoute({...fresh,onboardingStep:step,nextTraitQuestionId:next})).toBe(path);
+ expect(validOnboardingStatus(fresh)).toBe(true);
+ for (const bad of [null, {}, {...fresh,friends:null}, {...fresh,dating:{}}, {...fresh,profileStatus:"unknown"}]) expect(validOnboardingStatus(bad)).toBe(false);
+});

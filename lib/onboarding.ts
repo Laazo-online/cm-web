@@ -62,7 +62,7 @@ export function resolveDatingStepRoute(status: OnboardingStatus): string {
 async function callOnboardingApi<T>(
   path: string,
   init: { method?: "GET" | "POST"; body?: unknown; subject?: string } = {},
-): Promise<{ data: T | null; error: string | null; status?: number; subject?: string }> {
+): Promise<{ data: T | null; error: string | null; status?: number; subject?: string; uncertain?: boolean }> {
   const method = init.method ?? "POST";
   try {
     const { response, json } = await sessionJson(`/api/onboarding/${path}`, {
@@ -75,6 +75,7 @@ async function callOnboardingApi<T>(
       return {
         data: null,
         status: response.status,
+        ...(response.status === 502 || response.status === 504 || json?.code === "SESSION_UNAVAILABLE" ? { uncertain: true } : {}),
         error:
           typeof json?.error === "string"
             ? json.error
@@ -85,6 +86,7 @@ async function callOnboardingApi<T>(
   } catch {
     return {
       data: null,
+      uncertain: true,
       error: "Could not reach the server. Check your connection and try again.",
     };
   }
@@ -174,7 +176,7 @@ export async function getFriendsQuestions(subject: string) {
   if (!result.error && (!result.data || !validFriendsCatalog(result.data))) return { data: null, error: "Could not verify the questions. Please try again." };
   return result;
 }
-async function verifyAvailableAccount(subject: string): Promise<string | null> {
+export async function verifyAvailableAccount(subject: string): Promise<string | null> {
   try {
     const { response, json } = await sessionJson("/api/cm/users/me");
     if (!response.ok || !json?.success || !json.data || json.data.id !== subject) return typeof json?.error === "string" ? json.error : "Could not verify your account.";

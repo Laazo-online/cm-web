@@ -7,6 +7,7 @@ import {
   getOnboardingStatus,
   resolveOnboardingRoute,
   startMode,
+  verifyAvailableAccount,
 } from "@/lib/onboarding";
 import { FormButton } from "@/components/auth/FormButton";
 export default function ChooseMode() {
@@ -40,6 +41,12 @@ export default function ChooseMode() {
         setError(
           status.error ?? "Your session changed. Please restart onboarding.",
         );
+        return;
+      }
+      const unavailable = await verifyAvailableAccount(status.subject);
+      if (!active || gen !== authGeneration()) return;
+      if (unavailable) {
+        setError(unavailable);
         return;
       }
       if (

@@ -1,7 +1,8 @@
-import Link from "next/link";
+import { WelcomeActions } from "@/components/onboarding/WelcomeActions";
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
-import { cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { AccountError } from "@/components/onboarding/AccountError";
+import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import {
   resolveOnboardingRoute,
@@ -29,6 +30,8 @@ export default async function WelcomePage() {
       }),
     ]);
   } catch (err) {
+    if (err instanceof CmServerError && err.status !== 401)
+      return <AccountError message={err.message} />;
     return await handleSsrFailure(err);
   }
   if (!validOnboardingStatus(status))
@@ -46,12 +49,9 @@ export default async function WelcomePage() {
         <p className="mt-3">
           {accountMessage(account, true) ?? "Your Dating profile is ready."}
         </p>
-        <Link
-          className="mt-8 inline-block rounded-full bg-(--sand-500) px-8 py-3 text-(--accent-text)"
-          href="/matches"
-        >
-          Continue
-        </Link>
+        <WelcomeActions
+          available={!["suspended", "deleted"].includes(account.status)}
+        />
       </div>
     </main>
   );

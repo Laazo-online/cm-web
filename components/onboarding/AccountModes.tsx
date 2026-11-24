@@ -9,6 +9,7 @@ import {
   getOnboardingStatus,
   resolveDatingStepRoute,
   startMode,
+  verifyAvailableAccount,
   type OnboardingStatus,
 } from "@/lib/onboarding";
 type Account = {
@@ -21,7 +22,13 @@ type Account = {
   lookingFor: string[];
   waitlisted: boolean;
 };
-export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
+export function AccountModes({
+  mode,
+  initialSubject,
+}: {
+  mode: "dating" | "friends";
+  initialSubject: string;
+}) {
   const router = useRouter(),
     { logout } = useAuth();
   const mounted = useRef(false);
@@ -36,34 +43,55 @@ export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
   }, []);
   const [status, setStatus] = useState<OnboardingStatus | null>(null),
     [account, setAccount] = useState<Account | null>(null),
-    [subject, setSubject] = useState<string | null>(null),
+    [subject, setSubject] = useState<string | null>(initialSubject),
     [error, setError] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
-  const refresh = useCallback(async (current: () => boolean) => {
-    try {
-      const [s, me] = await Promise.all([
-        getOnboardingStatus(),
-        cmGet<Account>("users/me"),
-      ]);
-      if (!current()) return;
-      if (s.error || !s.data || !s.subject || me.id !== s.subject)
-        throw new Error(s.error ?? "Could not verify your account.");
-      setStatus(s.data);
-      setSubject(s.subject);
-      setAccount(me);
-      setError(null);
-    } catch (e) {
-      if (current())
-        setError(
-          e instanceof Error ? e.message : "Could not load your account.",
-        );
-    }
-  }, []);
+  const refresh = useCallback(
+    async (current: () => boolean) => {
+      try {
+        const [s, me] = await Promise.all([
+          getOnboardingStatus(),
+          cmGet<Account>("users/me"),
+        ]);
+        if (!current()) return;
+        if (
+          s.error ||
+          !s.data ||
+          !s.subject ||
+          me.id !== s.subject ||
+          s.subject !== initialSubject
+        )
+          throw new Error(s.error ?? "Could not verify your account.");
+        if (
+          (mode === "friends" && !s.data.friends.completed) ||
+          (mode === "dating" && s.data.onboardingStatus !== "completed")
+        )
+          throw new Error(
+            "Your mode is not complete. Refresh or resume onboarding.",
+          );
+        setStatus(s.data);
+        setSubject(s.subject);
+        setAccount(me);
+        setError(null);
+      } catch (e) {
+        if (current()) {
+          setAccount(null);
+          setStatus(null);
+          setError(
+            e instanceof Error ? e.message : "Could not load your account.",
+          );
+        }
+      }
+    },
+    [initialSubject, mode],
+  );
   useEffect(() => {
     let active = true;
     const gen = authGeneration();
-    void Promise.resolve().then(() => refresh(() => active && gen === authGeneration()));
+    void Promise.resolve().then(() =>
+      refresh(() => active && gen === authGeneration()),
+    );
     return () => {
       active = false;
     };
@@ -76,10 +104,33 @@ export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
     const ticket = ++action.current;
     const current = () =>
       mounted.current && ticket === action.current && gen === authGeneration();
+    const unavailable = await verifyAvailableAccount(subject);
+    if (!current()) return;
+    if (unavailable) {
+      setAccount(null);
+      setStatus(null);
+      setError(unavailable);
+      setBusy(false);
+      return;
+    }
     const s = await getOnboardingStatus();
     if (!current()) return;
     if (s.error || !s.data || s.subject !== subject) {
+      setAccount(null);
+      setStatus(null);
       setError(s.error ?? "Your session changed. Please try again.");
+      setBusy(false);
+      return;
+    }
+    if (
+      (mode === "friends" && !s.data.friends.completed) ||
+      (mode === "dating" && s.data.onboardingStatus !== "completed")
+    ) {
+      setAccount(null);
+      setStatus(null);
+      setError(
+        "Your mode is no longer complete. Refresh or resume onboarding.",
+      );
       setBusy(false);
       return;
     }
@@ -91,7 +142,11 @@ export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
       router.push(target === "dating" ? "/matches" : "/friends");
       return;
     }
-    const started = await startMode(subject, target);
+    const alreadyStarted =
+      target === "dating" ? s.data.dating.started : s.data.friends.started;
+    const started = alreadyStarted
+      ? { error: null }
+      : await startMode(subject, target);
     if (!current()) return;
     if (started.error) {
       setError(started.error);
@@ -159,7 +214,13 @@ export function AccountModes({ mode }: { mode: "dating" | "friends" }) {
         <p>
           <button
             className="rounded-full border border-(--sand-400) px-5 py-2 text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={() => setVersion((v) => v + 1)}
+            onClick={() => {
+              action.current++;
+              setAccount(null);
+              setStatus(null);
+              setError(null);
+              setVersion((v) => v + 1);
+            }}
           >
             Refresh status
           </button>

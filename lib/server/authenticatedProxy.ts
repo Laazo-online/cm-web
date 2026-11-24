@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AT, RT, age, cookieOptions, resolve, track, type Result } from "./sessionCoordinator";
+import { datingWriteAllowed } from "../datingEligibility";
+import { validOnboardingStatus } from "../onboarding";
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
 function subject(token: string): string | null { try { const x = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()); return typeof x.sub === "string" && x.sub ? x.sub : null; } catch { return null; } }
@@ -17,7 +19,7 @@ export async function sessionEndpoint(request: NextRequest, socket = false) {
   } finally { tracking.release(); }
 }
 export async function authenticatedProxy(request: NextRequest, path: string, method: "GET" | "POST", onboarding = false) {
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, onboarding && path === "friends/answers" ? 145000 : undefined), current = tracking.current;
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, onboarding && path === "friends/answers" ? 145000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
   const body = method === "POST" ? await request.json().catch(() => ({})) : undefined;
@@ -26,7 +28,16 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
     token = result.token;
     const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
     if (scoped && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
-    try { data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }
+    try {
+      if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {
+        const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
+        if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
+        const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
+        if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
+        if (!datingWriteAllowed(path, status)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
+      }
+      if (!current()) throw new CmServerError("Session temporarily unavailable.", 503);
+      data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }
     catch (e) {
       err = e;
       if (!(e instanceof CmServerError && e.status === 401) || attempt || !current()) break;

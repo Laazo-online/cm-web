@@ -7,10 +7,11 @@ import {
   getFriendsQuestions,
   getOnboardingStatus,
   startMode,
+  verifyAvailableAccount,
   submitFriendsAnswers,
   type OpenQuestion,
 } from "@/lib/onboarding";
-import { FriendsSubmission } from "@/lib/friendsSubmission";
+import { friendsOwner } from "@/lib/friendsSubmission";
 import { FormButton } from "@/components/auth/FormButton";
 export default function FriendsQuestions() {
   const router = useRouter(),
@@ -54,7 +55,29 @@ export default function FriendsQuestions() {
         router.replace("/friends");
         return;
       }
-      const start = await startMode(status.subject, "friends");
+      const owner = friendsOwner(status.subject, gen);
+      const running = owner.pending();
+      const previous = owner.snapshot();
+      if (running) {
+        const result = await running;
+        if (!current()) return;
+        if (result.kind !== "rejected") {
+          router.replace("/onboarding/friends/done");
+          return;
+        }
+        setError(result.error ?? "Could not save answers.");
+      } else if (
+        previous &&
+        (previous.kind === "ready" ||
+          previous.kind === "acknowledged" ||
+          (previous.kind === "ambiguous" && !journey.consumeFriendsRetry()))
+      ) {
+        router.replace("/onboarding/friends/done");
+        return;
+      }
+      const start = status.data.friends.started
+        ? { error: await verifyAvailableAccount(status.subject) }
+        : await startMode(status.subject, "friends");
       if (!current()) return;
       if (start.error) {
         setError(start.error);
@@ -68,6 +91,17 @@ export default function FriendsQuestions() {
       else {
         setSubject(status.subject);
         setCatalog(result.data.questions);
+        const keys = new Set(result.data.questions.map((q) => q.key));
+        const retained = journey.friendsSelected.filter((key) => keys.has(key));
+        journey.setFriendsSelected(retained);
+        setSelected(retained);
+        const kept = Object.fromEntries(
+          Object.entries(journey.friendsAnswers).filter(([key]) =>
+            keys.has(key),
+          ),
+        );
+        journey.setFriendsAnswers(kept);
+        setAnswers(kept);
       }
       setBusy(false);
     })();
@@ -100,50 +134,44 @@ export default function FriendsQuestions() {
       journey.active &&
       gen === authGeneration() &&
       journey.subject === subject;
-    {
-      const prior = await getOnboardingStatus();
-      if (!current()) return;
-      if (prior.subject !== subject || !prior.data) {
-        setError(prior.error ?? "Could not check your profile.");
-        submitting.current = false;
-        setBusy(false);
-        return;
-      }
-      if (prior.data.friends.completed) {
-        router.push("/onboarding/friends/done");
-        return;
-      }
-      if (journey.friendsRetryAfter && Date.now() < journey.friendsRetryAfter) {
-        setError(
-          "Your previous submission may still be finishing. Check again shortly before retrying.",
-        );
-        submitting.current = false;
-        setBusy(false);
-        return;
-      }
+    if (
+      selected.length !== 3 ||
+      selected.some((key) => !catalog.some((q) => q.key === key))
+    ) {
+      submitting.current = false;
+      setBusy(false);
+      setStep(-1);
+      setError("Choose three available questions.");
+      return;
     }
-    const submission = new FriendsSubmission(
+    const owner = friendsOwner(subject, gen);
+    const result = await owner.submit(
       () =>
-        submitFriendsAnswers(
-          subject,
-          selected.map((questionKey) => ({
-            questionKey,
-            answerText: answers[questionKey] ?? "",
-          })),
-        ),
+        gen === authGeneration()
+          ? submitFriendsAnswers(
+              subject,
+              selected.map((questionKey) => ({
+                questionKey,
+                answerText: answers[questionKey] ?? "",
+              })),
+            )
+          : Promise.resolve({ error: "Session changed.", status: 409 }),
       async () => {
         const status = await getOnboardingStatus();
         if (status.subject !== subject || !status.data)
           throw new Error(status.error ?? "Could not check status.");
-        return { completed: status.data.friends.completed };
+        return status.data.friends.completed;
       },
-      current,
     );
-    const result = await submission.run();
-    if (!current() || result.kind === "stale") return;
-    if (result.kind === "pending") {
+    if (!current()) return;
+    if (result.kind === "rejected") {
+      submitting.current = false;
+      setBusy(false);
+      setError(result.error ?? "Could not save answers.");
+      return;
+    }
+    if (result.kind === "ambiguous")
       journey.setFriendsPending(result.error ?? null);
-    } else journey.clearFriendsError();
     router.push("/onboarding/friends/done");
   }
   const current = catalog.find((q) => q.key === selected[step]);
@@ -153,7 +181,7 @@ export default function FriendsQuestions() {
         <h1 className="text-3xl text-(--sand-300)">Friends questions</h1>
         {error && <div role="alert">{error}</div>}
         {busy ? (
-          <p>Setting up your Friends profile...</p>
+          <p role="status">Setting up your Friends profile...</p>
         ) : !subject ? (
           <button
             onClick={() => {

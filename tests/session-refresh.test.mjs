@@ -21,9 +21,10 @@ test("coalesces only same refresh token and validates transient responses", asyn
  expect((await resolve(undefined,"revoked",track("revoked").current)).kind).toBe("invalid");
 });
 test("401 refreshes once and replays same POST and query with subject rechecked", async () => {
- const calls = []; globalThis.fetch = async (url,init) => { calls.push({url:String(url),init}); if (String(url).endsWith("/auth/refresh")) return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-replay"}}); return calls.filter(c=>c.url.includes("answers/trait")).length === 1 ? Response.json({success:false},{status:401}) : Response.json({success:true,data:{ok:true}}); };
+ const calls = []; globalThis.fetch = async (url,init) => { calls.push({url:String(url),init}); if (String(url).endsWith("/auth/refresh")) return Response.json({success:true,data:{accessToken:jwt("first"),refreshToken:"rt-replay"}}); if (String(url).endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if (String(url).endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"in_progress",onboardingStep:"trait_select",profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}}); return calls.filter(c=>c.url.includes("answers/trait")).length === 1 ? Response.json({success:false},{status:401}) : Response.json({success:true,data:{ok:true}}); };
  const res = await authenticatedProxy(request(jwt("first"),"rt-replay","POST"),"answers/trait","POST",true);
- expect(res.status).toBe(200); expect(calls).toHaveLength(3); expect(calls[0].url).toEndWith("?x=1"); expect(calls[2].init.body).toBe(calls[0].init.body); expect(res.cookies.get("cm_rt")?.value).toBe("rt-replay");
+ const writes = calls.filter(c=>c.url.includes("answers/trait"));
+ expect(res.status).toBe(200); expect(writes).toHaveLength(2); expect(writes[0].url).toEndWith("?x=1"); expect(writes[1].init.body).toBe(writes[0].init.body); expect(res.cookies.get("cm_rt")?.value).toBe("rt-replay");
 });
 test("late original 401 after invalidation cannot refresh, replay or write cookies", async () => {
  let release; const gate = new Promise(r=>release=r); const calls=[];
@@ -110,5 +111,28 @@ test("long Friends proxy response survives thirty seconds and logout invalidates
    const pending=authenticatedProxy(request(jwt("first"),rt,"POST"),"friends/answers","POST",true); await started; clock+=31000; if (shouldInvalidate) invalidate(rt); release();
    const response=await pending; expect(response.status).toBe(shouldInvalidate ? 503 : 200); if (shouldInvalidate) expect(response.headers.get("set-cookie")).toBeNull();
   }
+ } finally {Date.now=now;}
+});
+
+test("completed Dating blocks an open answer retake before mutation", async () => {
+ let calls=[]; globalThis.fetch=async url => {calls.push(String(url)); if (String(url).includes("users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if (String(url).includes("onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"completed",onboardingStep:"completed",profileStatus:"ready",dating:{started:true},friends:{started:false,completed:false}}}); return Response.json({success:true,data:{}});};
+ const response=await authenticatedProxy(request(jwt("first"),"rt-retake","POST"),"answers/open","POST",true);
+ expect(response.status).toBe(409); expect(calls.some(url=>url.includes("answers/open"))).toBe(false);
+});
+
+test("Friends is protected and recovery rejects unsafe returns", async () => {
+ const { isProtectedPath } = await import("../lib/authLifecycle"); const { GET } = await import("../app/api/auth/recover/route");
+ expect(isProtectedPath("/friends")).toBe(true); expect(isProtectedPath("/friends-other")).toBe(false);
+ const recover = value => GET(new NextRequest(`http://localhost/api/auth/recover?return=${encodeURIComponent(value)}`));
+ expect((await recover("/friends?tab=one")).status).toBe(307);
+ for (const value of ["//evil.test/friends", "https://evil.test/friends", "/friends/%2foutside", "/friends/../login", "/friends?__cm_retry=1", "/public"]) expect((await recover(value)).status).toBe(400);
+});
+
+test("guarded Dating write keeps bounded tracking through slow preflight", async () => {
+ const now=Date.now; let clock=now(); Date.now=()=>clock;
+ try {
+  let release, entered; const gate=new Promise(r=>release=r), started=new Promise(r=>entered=r);
+  globalThis.fetch=async url => { const path=String(url); if(path.endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if(path.endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"in_progress",onboardingStep:"profile_basics",profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}}); entered(); await gate; return Response.json({success:true,data:{}}); };
+  const pending=authenticatedProxy(request(jwt("first"),"rt-guarded","POST"),"answers/open","POST",true); await started; clock+=71000; release(); expect((await pending).status).toBe(200);
  } finally {Date.now=now;}
 });
