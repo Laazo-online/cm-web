@@ -5,7 +5,8 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 ## State and next action
 
 - **Current delivery:** WEB-004, mode selection, Friends onboarding and secondary activation — **pr_open**, [PR #13](https://github.com/Laazo-online/cm-web/pull/13) against `dev`. Final implementation reviewed and verified by the coordinator at `896d1c9819b5ba1af79e977d993684046c5f0e34`.
-- **Next action:** continue with WEB-005 on a branch stacked on WEB-004; the user will review the PRs on return. No merge or deployment is authorized.
+- **Current task:** WEB-005 profile/settings — `designing`, on `feat/web-005-profile-settings`, stacked on WEB-004 at `a3f4c8a`. Design and plan are linked below. The user will review the PRs on return; no merge or deployment is authorized.
+- **Next action:** implement and verify WEB-005, then open its stacked PR against `feat/web-004-modes-friends-onboarding`.
 - **2026-11-25 execution authorization:** the user requested direct completion without subagent development, then explicitly permitted pairing further WEB tasks in the same PR or stacking PRs/commits while away. Continue in backlog order with stacked task PRs; record their actual base/dependency and keep this ledger authoritative. This overrides the sequential pre-merge stop and further subagent implementation/review routing for this run; no fresh independent review is claimed.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
 - **Reference revisions:** cm-app `fix/friends-unmatch` at `6e85f06` (one commit ahead of local dev), cm-server `dev` at `9686480`. Verify future tasks against updated references.
@@ -33,6 +34,14 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 - Second repair committed at `cab572a`: Terra reports 65 passing tests / 1,352 assertions, typecheck and lint passing with the existing font warning. Added deferred readiness/POST/account-preflight races, definite not-sent outcomes, legacy trait BFF recovery and refresh serialization coverage. Stable browser verification and renewed exact-HEAD Sol clearance are pending; no PR opened.
 
 ## Workflow
+
+### WEB-005 work in progress
+
+- Status: `designing`. Design: [WEB-005 design](superpowers/specs/2026-11-25-web-005-profile-settings-design.md). Plan: [WEB-005 plan](superpowers/plans/2026-11-25-web-005-profile-settings.md).
+- Base / branch: `feat/web-004-modes-friends-onboarding` at `a3f4c8a` / `feat/web-005-profile-settings`; depends on [PR #13](https://github.com/Laazo-online/cm-web/pull/13). PR #13 is open against `dev`; no WEB-005 PR exists yet. Vercel reports the existing private-organization/Hobby-plan restriction.
+- Scope: immutable identity, Dating preferences, authenticated password change, confirmed account deletion, inactivity unpause and shared account-state recovery. Read server `9686480` and app `6e85f06`; reuse WEB-004 account surfaces. Photos/retakes/pitches are WEB-006.
+- Process: direct implementation/review under the user's explicit 2026-11-25 continuation/stacking authorization. Baseline inherited from WEB-004: 66 tests / 1,367 assertions, typegen/typecheck/lint/build/diff checks pass; one existing font lint warning. WEB-005 tests/browser checks are not yet run.
+
 
 1. Fetch remote refs and query remote PR state, including open, MERGED and CLOSED PRs, before selecting a task, since `dev` may not contain pending ledger changes. Inspect the worktree, recover and check out the correct task branch, and reconcile the ledger with remote state before deciding what to resume. Resume any open task or PR before starting another. Work in backlog order. Preserve existing user edits; inspect the worktree and existing branches first. Start each task on a clean branch from an updated `dev`, keep unrelated changes out, and record base and head.
 2. Before feature code, read the relevant local Next guides in `node_modules/next/dist/docs/`. Inspect current server endpoints and app behavior. Write a design in `docs/superpowers/specs/` and an implementation plan in `docs/superpowers/plans/`, using task ID and date in each filename. Map acceptance criteria to actual server endpoints and app references, including loading, empty, error and recovery states. Make routine decisions autonomously; ask only for material ambiguity.
