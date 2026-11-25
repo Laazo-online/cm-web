@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AT, RT, age, cookieOptions, resolve, track, type Result } from "./sessionCoordinator";
 import { datingWriteAllowed } from "../datingEligibility";
-import { validOnboardingStatus } from "../onboarding";
+import { validOnboardingStatus, validTraitCatalog, type TraitQuestion } from "../onboarding";
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
 function subject(token: string): string | null { try { const x = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()); return typeof x.sub === "string" && x.sub ? x.sub : null; } catch { return null; } }
@@ -34,7 +34,15 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
         const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
         if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
-        if (!datingWriteAllowed(path, status, body && typeof body === "object" ? (body as {questionId?: unknown}).questionId : undefined)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
+        let nextTraitQuestionId = status.nextTraitQuestionId;
+        if (path === "answers/trait" && status.onboardingStatus !== "completed" && status.onboardingStep === "photos") {
+          // Status exposes a next question only at trait_select. Legacy photo
+          // accounts must use the catalog to prove which answer is missing.
+          const catalog = await cmServerAuthedRequest<{questions: TraitQuestion[]; nextTraitQuestionId: string | null}>("/onboarding/questions/trait", {method: "GET", accessToken: token});
+          if (!catalog || !validTraitCatalog(catalog)) throw new CmServerError("Could not verify questions. Please try again.", 502);
+          nextTraitQuestionId = catalog.nextTraitQuestionId;
+        }
+        if (!datingWriteAllowed(path, {...status, nextTraitQuestionId}, body && typeof body === "object" ? (body as {questionId?: unknown}).questionId : undefined)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
       }
       if (!current()) throw new CmServerError("Session temporarily unavailable.", 503);
       data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }

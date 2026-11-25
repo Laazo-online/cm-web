@@ -138,7 +138,27 @@ test("guarded Dating write keeps bounded tracking through slow preflight", async
 });
 
 test("legacy photos accepts missing trait answer without rewinding the step", async () => {
- let writes=0; globalThis.fetch=async url => {const path=String(url); if(path.endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if(path.endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"in_progress",onboardingStep:"photos",nextTraitQuestionId:"q",profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}}); writes++; return Response.json({success:true,data:{onboardingStep:"trait_select",percentage:50}});};
+ let writes=0; globalThis.fetch=async url => {const path=String(url); if(path.endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if(path.endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"in_progress",onboardingStep:"photos",nextTraitQuestionId:null,profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}}); if(path.endsWith("/onboarding/questions/trait")) return Response.json({success:true,data:{questions:[{id:"q",prompt:"A question",optionA:"A",optionB:"B",position:1}],nextTraitQuestionId:"q"}}); writes++; return Response.json({success:true,data:{onboardingStep:"trait_select",percentage:50}});};
  const req = new NextRequest("http://localhost/api/onboarding/answers/trait", {method:"POST",headers:{cookie:`cm_at=${jwt("first")}; cm_rt=rt-legacy`,"x-onboarding-subject":"first","content-type":"application/json"},body:JSON.stringify({questionId:"q",choice:"a"})});
  const res=await authenticatedProxy(req,"answers/trait","POST",true); expect(res.status).toBe(200); expect(writes).toBe(1);
+});
+
+test("legacy trait recovery rejects retakes and unavailable or malformed catalogs before writing", async () => {
+ for (const [label, next, code] of [["answered",null,409],["different","other",409],["malformed","q",502],["outage","q",503],["completed","q",409]]) {
+  let writes=0, catalogs=0;
+  globalThis.fetch=async url => {
+   const path=String(url);
+   if(path.endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}});
+   if(path.endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:label==="completed"?"completed":"in_progress",onboardingStep:"photos",nextTraitQuestionId:null,profileStatus:"pending",dating:{started:true},friends:{started:false,completed:false}}});
+   if(path.endsWith("/onboarding/questions/trait")) {
+    catalogs++;
+    if(label==="outage") return Response.json({success:false,error:"Catalog unavailable"},{status:503});
+    return Response.json({success:true,data:{questions:label==="malformed"?[]:[{id:"q",prompt:"Question",optionA:"A",optionB:"B",position:1},{id:"other",prompt:"Other",optionA:"A",optionB:"B",position:2}],nextTraitQuestionId:next}});
+   }
+   writes++; return Response.json({success:true,data:{onboardingStep:"trait_select",percentage:50}});
+  };
+  const req=new NextRequest("http://localhost/api/onboarding/answers/trait",{method:"POST",headers:{cookie:`cm_at=${jwt("first")}; cm_rt=rt-legacy-${label}`,"x-onboarding-subject":"first","content-type":"application/json"},body:JSON.stringify({questionId:"q",choice:"a"})});
+  const response=await authenticatedProxy(req,"answers/trait","POST",true);
+  expect(response.status).toBe(code); expect(writes).toBe(0); expect(catalogs).toBe(label==="completed"?0:1);
+ }
 });

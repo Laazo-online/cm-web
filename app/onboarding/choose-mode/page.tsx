@@ -92,6 +92,7 @@ export default function ChooseMode() {
             <input
               type="radio"
               name="mode"
+              disabled={!subject || busy}
               checked={mode === m}
               onChange={() => setMode(m)}
             />{" "}
