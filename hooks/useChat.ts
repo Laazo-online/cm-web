@@ -10,6 +10,7 @@ import {
 import { ChatController, type ChatMessage } from "@/lib/chatRecovery";
 import { buildReplyContent } from "@/lib/chatReply";
 import { markRead } from "@/lib/readState";
+import { useAccountGeneration } from "./useAccountGeneration";
 export type { ChatMessage } from "@/lib/chatRecovery";
 
 export function useChat(
@@ -21,7 +22,7 @@ export function useChat(
     pitchCard: PitchCardData | null;
   },
 ) {
-  const [generation] = useState(authGeneration);
+  const generation = useAccountGeneration(currentUserId);
   const [owner] = useState(
     () =>
       new ChatController(matchId, currentUserId, initial, {

@@ -14,6 +14,7 @@ import { getMatchMessages } from "@/lib/chatApi";
 import { validMessage } from "@/lib/chatRecovery";
 import { newerPreview } from "@/lib/matchRecovery";
 import { getReadState, clearMatchRead } from "@/lib/readState";
+import { useAccountGeneration } from "./useAccountGeneration";
 
 export function useMatches(
   currentUserId: string,
@@ -24,6 +25,7 @@ export function useMatches(
     me: Me;
   },
 ) {
+  const generation = useAccountGeneration(currentUserId);
   const [account, setAccount] = useState(initial.me),
     [matches, setMatches] = useState(initial.matches);
   const [loading, setLoading] = useState(false),
@@ -125,7 +127,6 @@ export function useMatches(
     }
   }, [currentUserId, joinRooms]);
   useEffect(() => {
-    const generation = authGeneration();
     let active = true;
     const owner = {
       current: () => active && generation === authGeneration(),
@@ -275,7 +276,7 @@ export function useMatches(
       for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
     };
-  }, [currentUserId, joinRooms, load]);
+  }, [currentUserId, generation, joinRooms, load]);
   const unread = useMemo(() => {
     const result: Record<string, boolean> = {};
     for (const match of matches) {
