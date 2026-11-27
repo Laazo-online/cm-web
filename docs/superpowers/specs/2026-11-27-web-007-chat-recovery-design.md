@@ -22,6 +22,8 @@ Typing is match/sender-scoped, renewed while editing, stops after idle/blur/send
 
 Match refresh is lifecycle/generation guarded, coalesces trailing refreshes, traverses supported list cursors and merges previews monotonically. Preview failures stay visible and retryable. Focus/visibility/reconnect refreshes recover gaps. Current visible, near-bottom thread messages update browser-local seen state only at the observed confirmed message timestamp; clicking a row or opening a hidden tab never marks future content seen. Storage is validated, monotonic and best effort when unavailable, with same-tab and storage-event synchronization.
 
+An exclusive auth transition invalidates old work even when an account action fails. Resume a retained private view only after a fresh read verifies the same available account and current generation. Failed deletion performs that verification; if verification is unavailable, explicit account refresh can provide the same verified recovery signal. Different/restricted subjects do not resume the old view. Restart the view's owned lifetime rather than making old callbacks current again.
+
 Server and first hydration render use a stable placeholder for localized timestamps/date dividers; after mount use browser-local formatting. Calendar grouping uses a deterministic UTC grouping boundary during SSR/first hydration, then the browser calendar. Invalid/future dates degrade predictably, and relative dates use calendar-day boundaries across DST. No blanket hydration suppression.
 
 ## Acceptance and validation
