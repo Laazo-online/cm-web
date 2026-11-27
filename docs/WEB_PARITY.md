@@ -6,7 +6,7 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 - **Current delivery:** WEB-004 — **merged**, provider-confirmed [PR #13](https://github.com/Laazo-online/cm-web/pull/13) into `dev` on 2026-11-27 at `3d5650da7c1960789458731f2b43caa78202830c`.
 - **Current delivery:** WEB-005 — **merged**, provider-confirmed [PR #14](https://github.com/Laazo-online/cm-web/pull/14) into `dev` at `3217237e0cf9dc07680d054f21490f8758ef6f54`, 2026-11-27T11:12:52Z.
-- **Current task:** WEB-006 own photos, retakes and pitch state — `designing`, on `feat/web-006-profile-retakes` from that merged `dev`. No open task PR exists. No agent merge or deployment is authorized.
+- **Current task:** WEB-006 own photos, retakes and pitch state — `implementing`, on `feat/web-006-profile-retakes` from that merged `dev`. No open task PR exists. No agent merge or deployment is authorized.
 - **Next action:** implement/verify WEB-006 against its design and plan, then open its PR against `dev`.
 - **2026-11-25 execution authorization:** the user requested direct completion without subagent development, then explicitly permitted pairing further WEB tasks in the same PR or stacking PRs/commits while away. Continue in backlog order with stacked task PRs; record their actual base/dependency and keep this ledger authoritative. This overrides the sequential pre-merge stop and further subagent implementation/review routing for this run; no fresh independent review is claimed.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
@@ -51,10 +51,11 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ### WEB-006 work in progress
 
-- Status: `designing`. Design: [WEB-006 design](superpowers/specs/2026-11-27-web-006-photos-retakes-design.md). Plan: [WEB-006 plan](superpowers/plans/2026-11-27-web-006-photos-retakes.md).
+- Status: `implementing`. Design: [WEB-006 design](superpowers/specs/2026-11-27-web-006-photos-retakes-design.md). Plan: [WEB-006 plan](superpowers/plans/2026-11-27-web-006-photos-retakes.md).
 - Base / branch: `dev` at `3217237e0cf9dc07680d054f21490f8758ef6f54` / `feat/web-006-profile-retakes`. PR #14 is confirmed merged; provider reports no open PRs. Server/app contract references remain `9686480` / `6e85f06`.
 - Scope: own-photo read/replacement with crop/upload recovery, explicit Dating/Friends retakes, mode-specific acknowledgment/pitch state and protection for new paths. No general own-pitch/version endpoint exists, so existing completion cannot confirm a retake revision. Direct implementation/review follows the user's continuing no-subagent authorization.
-- Inherited baseline: 79 tests / 1,430 assertions, typegen/typecheck/lint/build/diff checks pass; one existing font warning. WEB-006 checks have not yet run. Next: red contract/controller regressions before application changes.
+- Inherited baseline: 79 tests / 1,430 assertions, typegen/typecheck/lint/build/diff checks pass; one existing font warning.
+- Implementation checkpoint: new explicit retake aliases, subject/completion guards, photo slot methods, upload/confirmation/readback flow, account status/links and protected retake form are implemented. Focused tests were demonstrated red before implementation; randomized suite passes 89 tests / 1,486 assertions. Typecheck passes. Initial desktop/mobile media QA passes 26 groups. A bounded image-error test exposed duplicate initial reads in Strict Mode; deferred loading fixed it. Crop resource cleanup, keyboard/Escape/focus controls and invalid-image handling are implemented. Extra race/failure checks, existing-settings regressions, final review/build and PR remain pending. Fixture artifacts use the local temp `cm-web-web006-browser*` prefix; no live account/photo changes are claimed.
 
 ## Workflow
 

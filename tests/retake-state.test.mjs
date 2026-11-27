@@ -1,0 +1,12 @@
+import {expect,test} from "bun:test";
+test("a pending retake is owned across re-entry and cannot be mistaken for old completion",async()=>{
+ const {RetakeOwner}=await import("../lib/retakeState");const owner=new RetakeOwner();let release,calls=0;const gate=new Promise(r=>release=r);
+ const pending=owner.submit(async()=>{calls++;await gate;return {error:"Lost response",uncertain:true};});expect(owner.snapshot().kind).toBe("pending");expect(owner.submit(async()=>{calls++;return {error:null};})).toBe(pending);expect(owner.reset()).toBe(false);release();expect((await pending).kind).toBe("uncertain");expect(calls).toBe(1);expect(owner.reset()).toBe(false);
+});
+test("only an acknowledged retake is saved and explicit resets/retries respect outcomes",async()=>{
+ const {RetakeOwner}=await import("../lib/retakeState");const owner=new RetakeOwner();expect((await owner.submit(async()=>({error:"Generation failed"}))).kind).toBe("failed");expect((await owner.submit(async()=>({error:null}))).kind).toBe("saved");let calls=0;await owner.submit(async()=>{calls++;return {error:null};});expect(calls).toBe(0);expect(owner.reset()).toBe(true);expect(owner.snapshot().kind).toBe("idle");
+});
+test("retake API accepts only the mode-specific acknowledgement and trims exact answers",async()=>{
+ const {submitRetake}=await import("../lib/profileMedia");const old=globalThis.fetch;let seen;
+ try{globalThis.fetch=async(url,init)=>{seen={url,init};return Response.json({success:true,data:{friends:{completed:true}}});};const answers=[{questionKey:"a",answerText:" A "},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}];expect((await submitRetake("a","friends",answers)).uncertain).toBe(true);expect(seen.url).toBe("/api/onboarding/retake/friends");expect(JSON.parse(seen.init.body).answers[0].answerText).toBe("A");globalThis.fetch=async()=>Response.json({success:true,data:{onboardingStep:"completed"}});expect((await submitRetake("a","dating",answers)).error).toBeNull();}finally{globalThis.fetch=old;}
+});

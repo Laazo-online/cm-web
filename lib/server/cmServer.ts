@@ -75,6 +75,7 @@ interface CmServerAuthedRequestOptions {
   method: "GET" | "POST" | "PATCH" | "DELETE";
   accessToken: string;
   body?: unknown;
+  timeoutMs?: number;
 }
 
 // The /onboarding/* (and any future non-/auth/*) counterpart to
@@ -95,7 +96,7 @@ export async function cmServerAuthedRequest<T>(
     response = await fetch(`${CM_SERVER_URL}${path}`, {
       method: options.method,
       cache: "no-store",
-      signal: AbortSignal.timeout(path === "/onboarding/friends/answers" ? 60000 : 10000),
+      signal: AbortSignal.timeout(options.timeoutMs ?? (path === "/onboarding/friends/answers" ? 60000 : 10000)),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${options.accessToken}`,

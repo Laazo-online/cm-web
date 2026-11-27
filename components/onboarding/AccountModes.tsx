@@ -8,6 +8,7 @@ import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
 import { validAccountProfile, type AccountProfile } from "@/lib/accountSettings";
 import { AccountSettings } from "./AccountSettings";
+import { AccountMedia } from "./AccountMedia";
 import {
   getOnboardingStatus,
   resolveDatingStepRoute,
@@ -203,6 +204,7 @@ export function AccountModes({
                       : "Activate or continue Friends"}
                 </button>
                 <AccountSettings account={account} datingComplete={status.onboardingStatus === "completed"} busy={busy || settingsBusy} onBusyChange={setSettingsBusy} onSaved={next=>{setAccount(next);window.dispatchEvent(new Event("cm-account-updated"));}} />
+                <AccountMedia key={account.id} subject={account.id} dating={status.onboardingStatus==="completed"} friends={status.friends.completed} origin={mode} busy={busy||settingsBusy} onBusyChange={setSettingsBusy}/>
               </>
             )}{" "}
           </>
