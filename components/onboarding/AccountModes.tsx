@@ -6,6 +6,8 @@ import { accountMessage } from "@/lib/accountPresentation";
 import { useAuth } from "@/hooks/useAuth";
 import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
+import { validAccountProfile, type AccountProfile } from "@/lib/accountSettings";
+import { AccountSettings } from "./AccountSettings";
 import {
   getOnboardingStatus,
   resolveDatingStepRoute,
@@ -13,16 +15,6 @@ import {
   verifyAvailableAccount,
   type OnboardingStatus,
 } from "@/lib/onboarding";
-type Account = {
-  id: string;
-  displayHandle: string | null;
-  status: string;
-  profileStatus: string;
-  admissionStatus: string;
-  pausedReason: string | null;
-  lookingFor: string[];
-  waitlisted: boolean;
-};
 export function AccountModes({
   mode,
   initialSubject,
@@ -35,11 +27,12 @@ export function AccountModes({
   const mounted = useRef(false);
 
   const [status, setStatus] = useState<OnboardingStatus | null>(null),
-    [account, setAccount] = useState<Account | null>(null),
+    [account, setAccount] = useState<AccountProfile | null>(null),
     [subject, setSubject] = useState<string | null>(initialSubject),
     [error, setError] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
+  const [settingsBusy, setSettingsBusy] = useState(false);
   const [action] = useState(() => new ActivationGuard(setBusy));
   useEffect(() => {
     mounted.current = true;
@@ -53,13 +46,14 @@ export function AccountModes({
       try {
         const [s, me] = await Promise.all([
           getOnboardingStatus(),
-          cmGet<Account>("users/me"),
+          cmGet<AccountProfile>("users/me"),
         ]);
         if (!current()) return;
         if (
           s.error ||
           !s.data ||
           !s.subject ||
+          !validAccountProfile(me) ||
           me.id !== s.subject ||
           s.subject !== initialSubject
         )
@@ -98,7 +92,7 @@ export function AccountModes({
     };
   }, [refresh, version]);
   async function activate() {
-    if (busy || !subject) return;
+    if (busy || settingsBusy || !subject) return;
     setError(null);
     const gen = authGeneration();
     const ticket = action.begin();
@@ -168,6 +162,7 @@ export function AccountModes({
           {mode === "friends" ? "Friends" : "Your account"}
         </h1>
         {error && <p role="alert">{error}</p>}
+        {!account && !error && <p role="status">Loading your account...</p>}
         {account && status && (
           <>
             <p>{account.displayHandle ?? "Your account"}</p>
@@ -196,7 +191,7 @@ export function AccountModes({
                 )}
                 <button
                   className="w-full rounded-full bg-(--sand-500) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sand-300)"
-                  disabled={busy}
+                  disabled={busy || settingsBusy}
                   onClick={activate}
                 >
                   {mode === "friends"
@@ -207,12 +202,14 @@ export function AccountModes({
                       ? "Open Friends"
                       : "Activate or continue Friends"}
                 </button>
+                <AccountSettings account={account} datingComplete={status.onboardingStatus === "completed"} busy={busy || settingsBusy} onBusyChange={setSettingsBusy} onSaved={next=>{setAccount(next);window.dispatchEvent(new Event("cm-account-updated"));}} />
               </>
             )}{" "}
           </>
         )}
         <p>
           <button
+            disabled={settingsBusy}
             className="rounded-full border border-(--sand-400) px-5 py-2 text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => {
               action.invalidate();
@@ -227,6 +224,7 @@ export function AccountModes({
         </p>
         <p>
           <button
+            disabled={settingsBusy}
             className="rounded-full border border-(--border-subtle) px-5 py-2 text-(--paper-dim) focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => {
               void (async () => {

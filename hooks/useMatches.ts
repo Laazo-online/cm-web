@@ -59,6 +59,7 @@ export function useMatches(
   );
   const missedLiveUpdatesRef = useRef(false);
   const loadInFlightRef = useRef(false);
+  const accountReloadPendingRef = useRef(false);
 
   const joinRooms = useCallback(() => {
     const socket = getChatSocket();
@@ -68,48 +69,63 @@ export function useMatches(
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<void> => {
     if (loadInFlightRef.current) return;
     loadInFlightRef.current = true;
-    setLoading(true);
-    setError(null);
-    try {
-      const [matchesPage, me] = await Promise.all([getMatches(), getMe()]);
-      setAccount(me);
-      setMatches(matchesPage.matches);
-      setWaitlisted(me.waitlisted);
-      setAdmissionStatus(me.admissionStatus);
-      matchIdsRef.current = matchesPage.matches.map((m) => m.id);
-      joinRooms();
-      setLastReadAt(getReadState(currentUserId));
+    do {
+      accountReloadPendingRef.current = false;
+      setLoading(true);
+      setError(null);
+      try {
+        const [matchesPage, me] = await Promise.all([getMatches(), getMe()]);
+        setAccount(me);
+        setMatches(matchesPage.matches);
+        setWaitlisted(me.waitlisted);
+        setAdmissionStatus(me.admissionStatus);
+        matchIdsRef.current = matchesPage.matches.map((m) => m.id);
+        joinRooms();
+        setLastReadAt(getReadState(currentUserId));
 
-      const results = await Promise.all(
-        matchesPage.matches.map(async (m) => {
-          const page = await getMatchMessages(m.id, { limit: 1 }).catch(
-            () => null,
-          );
-          return { id: m.id, latest: page?.messages[0] ?? null };
-        }),
-      );
-      setPreviews((prev) => {
-        const next = { ...prev };
-        for (const r of results) {
-          if (!r.latest) continue;
-          next[r.id] = {
-            content: r.latest.content,
-            senderUserId: r.latest.senderUserId,
-            createdAt: r.latest.createdAt,
-          };
-        }
-        return next;
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load matches.");
-    } finally {
-      setLoading(false);
-      loadInFlightRef.current = false;
-    }
+        const results = await Promise.all(
+          matchesPage.matches.map(async (m) => {
+            const page = await getMatchMessages(m.id, { limit: 1 }).catch(
+              () => null,
+            );
+            return { id: m.id, latest: page?.messages[0] ?? null };
+          }),
+        );
+        setPreviews((prev) => {
+          const next = { ...prev };
+          for (const r of results) {
+            if (!r.latest) continue;
+            next[r.id] = {
+              content: r.latest.content,
+              senderUserId: r.latest.senderUserId,
+              createdAt: r.latest.createdAt,
+            };
+          }
+          return next;
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not load matches.");
+      } finally {
+        setLoading(false);
+      }
+    } while (accountReloadPendingRef.current);
+    loadInFlightRef.current = false;
   }, [joinRooms, currentUserId]);
+
+  useEffect(() => {
+    const updated = () => {
+      if (loadInFlightRef.current) accountReloadPendingRef.current = true;
+      else void load();
+    };
+    window.addEventListener("cm-account-updated", updated);
+    return () => {
+      accountReloadPendingRef.current = false;
+      window.removeEventListener("cm-account-updated", updated);
+    };
+  }, [load]);
 
   useEffect(() => {
     const socket = getChatSocket();

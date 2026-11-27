@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AT, RT, age, cookieOptions, resolve, track, type Result } from "./sessionCoordinator";
+import { AT, RT, age, cookieOptions, invalidate, resolve, track, type Result } from "./sessionCoordinator";
 import { datingWriteAllowed } from "../datingEligibility";
 import { validOnboardingStatus, validTraitCatalog, type TraitQuestion } from "../onboarding";
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
@@ -18,17 +18,30 @@ export async function sessionEndpoint(request: NextRequest, socket = false) {
   write(response, result, current); return response;
   } finally { tracking.release(); }
 }
-export async function authenticatedProxy(request: NextRequest, path: string, method: "GET" | "POST", onboarding = false) {
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, onboarding && path === "friends/answers" ? 145000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
+export async function authenticatedProxy(request: NextRequest, path: string, method: "GET" | "POST" | "PATCH" | "DELETE", onboarding = false) {
+  const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)));
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, accountMutation ? 90000 : onboarding && path === "friends/answers" ? 145000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
-  const body = method === "POST" ? await request.json().catch(() => ({})) : undefined;
+  const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => ({})) : undefined;
   let data: unknown, token = "", err: unknown;
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
     const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
     if (scoped && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
+    if (accountMutation && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
+    let operationStarted = false;
     try {
+      if (accountMutation) {
+        const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
+        if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
+        if (method === "PATCH") {
+          const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
+          if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
+          if (status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing matching preferences.", 409);
+        }
+        if (path === "users/me/unpause" && me.status === "active") {data = me; err = undefined; break;}
+      }
       if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
@@ -45,10 +58,11 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
         if (!datingWriteAllowed(path, {...status, nextTraitQuestionId}, body && typeof body === "object" ? (body as {questionId?: unknown}).questionId : undefined)) throw new CmServerError("Your onboarding has changed. Please resume from your current step.", 409);
       }
       if (!current()) throw new CmServerError("Session temporarily unavailable.", 503);
+      operationStarted = true;
       data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }
     catch (e) {
       err = e;
-      if (!(e instanceof CmServerError && e.status === 401) || attempt || !current()) break;
+      if (!(e instanceof CmServerError && e.status === 401) || attempt || !current() || (path === "auth/change-password" && operationStarted)) break;
       result = await resolve(undefined, refresh, current, true);
     }
   }
@@ -57,6 +71,9 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   else if (result.kind === "invalid") response = reply({ success: false, error: "Not authenticated.", code: "SESSION_INVALID" }, 401);
   else if (err) response = reply({ success: false, error: err instanceof Error ? err.message : "Request failed.", ...(err instanceof CmServerError && err.status === 401 ? { code: "OPERATION_REJECTED" } : {}) }, err instanceof CmServerError ? err.status : 500);
   else { response = reply({ success: true, data }); if (onboarding && path === "status" && subject(token)) response.headers.set("x-onboarding-subject", subject(token)!); }
-  write(response, result, current); return response;
+  if (accountMutation && method === "DELETE" && result.kind === "ok" && !err && current()) {
+    invalidate(refresh); response.cookies.delete(AT); response.cookies.delete(RT);
+  } else write(response, result, current);
+  return response;
   } finally { tracking.release(); }
 }
