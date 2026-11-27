@@ -2,7 +2,7 @@ export interface AccountPresentation {
   status: string;
   profileStatus: string;
   admissionStatus: string;
-  lookingFor: string[];
+  lookingFor: string[] | null;
   waitlisted: boolean;
   pausedReason: string | null;
 }

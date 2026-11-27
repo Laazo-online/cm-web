@@ -72,7 +72,7 @@ export async function cmServerRequest<T>(
 }
 
 interface CmServerAuthedRequestOptions {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   accessToken: string;
   body?: unknown;
 }
@@ -100,7 +100,7 @@ export async function cmServerAuthedRequest<T>(
         "Content-Type": "application/json",
         Authorization: `Bearer ${options.accessToken}`,
       },
-      ...(options.method === "POST"
+      ...(["POST", "PATCH"].includes(options.method)
         ? { body: JSON.stringify(options.body ?? {}) }
         : {}),
     });

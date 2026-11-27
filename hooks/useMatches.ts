@@ -59,6 +59,7 @@ export function useMatches(
   );
   const missedLiveUpdatesRef = useRef(false);
   const loadInFlightRef = useRef(false);
+  const accountReloadPendingRef = useRef(false);
 
   const joinRooms = useCallback(() => {
     const socket = getChatSocket();
@@ -68,7 +69,7 @@ export function useMatches(
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<void> => {
     if (loadInFlightRef.current) return;
     loadInFlightRef.current = true;
     setLoading(true);
@@ -108,8 +109,24 @@ export function useMatches(
     } finally {
       setLoading(false);
       loadInFlightRef.current = false;
+      if (accountReloadPendingRef.current) {
+        accountReloadPendingRef.current = false;
+        void load();
+      }
     }
   }, [joinRooms, currentUserId]);
+
+  useEffect(() => {
+    const updated = () => {
+      if (loadInFlightRef.current) accountReloadPendingRef.current = true;
+      else void load();
+    };
+    window.addEventListener("cm-account-updated", updated);
+    return () => {
+      accountReloadPendingRef.current = false;
+      window.removeEventListener("cm-account-updated", updated);
+    };
+  }, [load]);
 
   useEffect(() => {
     const socket = getChatSocket();
