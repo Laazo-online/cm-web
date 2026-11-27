@@ -209,11 +209,7 @@ export class ChatController {
             ),
           });
           if (p.code === "MATCH_NOT_ACTIVE") {
-            this.disconnected();
-            this.update({
-              ended: true,
-              connectionError: "This match is no longer active.",
-            });
+            this.end();
           }
         },
       ),
@@ -238,11 +234,7 @@ export class ChatController {
       }),
       on("match:ended", (p: { matchId: string }) => {
         if (p?.matchId !== this.matchId) return;
-        this.disconnected();
-        this.update({
-          ended: true,
-          connectionError: "This match is no longer active.",
-        });
+        this.end();
       }),
     ];
     if (socket.connected) this.join();
@@ -279,6 +271,17 @@ export class ChatController {
     const timer = this.sendTimers.get(id);
     if (timer) this.cancel(timer);
     this.sendTimers.delete(id);
+  }
+  private end() {
+    this.disconnected();
+    this.syncAgain = false;
+    this.update({
+      ended: true,
+      nextCursor: null,
+      historyError: null,
+      syncError: null,
+      connectionError: "This match is no longer active.",
+    });
   }
   private clearOtherTyping() {
     if (this.incomingTyping) this.cancel(this.incomingTyping);
@@ -321,12 +324,12 @@ export class ChatController {
               baseline ? { since: `${baseline.id}|${baseline.createdAt}` } : {},
             ),
           );
-          if (!alive()) return;
+          if (!alive() || this.state.ended) return;
           if (page.hasMore) {
             reset = true;
             serial = this.liveSerial;
             page = this.page(await this.deps.fetchPage({}));
-            if (!alive()) return;
+            if (!alive() || this.state.ended) return;
           }
           if (reset) {
             ++this.historyRevision;
@@ -369,7 +372,7 @@ export class ChatController {
             )
               this.liveRows.delete(id);
         } catch (error) {
-          if (alive())
+          if (alive() && !this.state.ended)
             this.update({
               syncError:
                 error instanceof Error
@@ -377,7 +380,7 @@ export class ChatController {
                   : "Could not refresh messages. Please retry.",
             });
         }
-      } while (alive() && this.syncAgain);
+      } while (alive() && !this.state.ended && this.syncAgain);
     };
     this.syncing = run().finally(() => {
       if (alive()) {
@@ -402,7 +405,8 @@ export class ChatController {
     this.update({ loadingOlder: true, historyError: null });
     try {
       const page = this.page(await this.deps.fetchPage({ cursor }));
-      if (!alive() || revision !== this.historyRevision) return;
+      if (!alive() || this.state.ended || revision !== this.historyRevision)
+        return;
       if (page.nextCursor === cursor)
         throw Error("History did not advance. Please retry later.");
       this.update({
@@ -410,7 +414,7 @@ export class ChatController {
         nextCursor: page.nextCursor ?? null,
       });
     } catch (error) {
-      if (alive() && revision === this.historyRevision)
+      if (alive() && !this.state.ended && revision === this.historyRevision)
         this.update({
           historyError:
             error instanceof Error

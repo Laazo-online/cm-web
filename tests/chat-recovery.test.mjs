@@ -364,6 +364,19 @@ test("a scoped inactive-match send rejection prevents further sends", async () =
   expect(f.owner.send("another")).toBe(false);
   f.dispose();
 });
+test("an ended thread drops unavailable history controls and ignores a late catch-up failure", async () => {
+  const gate = deferred(),
+    f = fixture([message("base")], () => gate.promise, "cursor");
+  f.join();
+  const pending = f.owner.sync();
+  f.socket.receive("match:ended", { matchId: "match" });
+  gate.reject(Error("Match no longer active"));
+  await pending;
+  expect(f.owner.snapshot().nextCursor).toBeNull();
+  expect(f.owner.snapshot().syncError).toBeNull();
+  expect(f.owner.snapshot().messages.map((m) => m.id)).toEqual(["base"]);
+  f.dispose();
+});
 test("a truncated-window reset drops old acknowledged locals while retaining acknowledgments received during its fresh read", async () => {
   let truncated = false;
   const fresh = deferred();
