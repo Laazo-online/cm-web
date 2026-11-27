@@ -26,3 +26,19 @@ test("own-photo allocation/confirmation only permits real slots and exact method
 test("photo reads and writes require the current Dating subject and reject foreign keys",async()=>{
  for(const scenario of ["missing","incomplete","foreign"]){let writes=0;globalThis.fetch=async(url,init)=>{if(init.method!=="GET")writes++;return ok(String(url).endsWith("/users/me")?{id:"a",status:"active"}:{...complete,onboardingStatus:scenario==="incomplete"?"not_started":"completed"});};const path=scenario==="foreign"?"users/me/photos/1":"users/me/photos";const method=scenario==="foreign"?"PATCH":"GET";const response=await authenticatedProxy(request(path,method,method==="PATCH"?{s3Key:"users/b/profile/1.jpg"}:undefined,false,scenario==="missing"?null:"a"),path,method);expect(response.status).toBe(scenario==="foreign"?400:409);expect(writes).toBe(0);}
 });
+test("retake replay preserves body/query and rejects a changed refresh subject before another write",async()=>{
+ for(const changed of [false,true]){
+  const writes=[];globalThis.fetch=async(url,init)=>{
+   const path=String(url);
+   if(path.endsWith("/auth/refresh"))return ok({accessToken:jwt(changed?"b":"a"),refreshToken:JSON.parse(init.body).refreshToken});
+   if(path.endsWith("/users/me"))return ok({id:"a",status:"active"});
+   if(path.endsWith("/onboarding/status"))return ok(complete);
+   writes.push({path,body:JSON.parse(init.body)});
+   return writes.length===1?Response.json({success:false,error:"Expired"},{status:401}):ok({onboardingStep:"completed"});
+  };
+  const body={answers:[{questionKey:"a",answerText:"A"},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}]},base=request("retake/dating","POST",body,true);
+  const req=new NextRequest(base.url+"?checkpoint=1",{method:"POST",headers:base.headers,body:JSON.stringify(body)});
+  const response=await authenticatedProxy(req,"retake/dating","POST",true);expect(response.status).toBe(changed?409:200);expect(writes).toHaveLength(changed?1:2);
+  for(const write of writes){expect(write.path.endsWith("/onboarding/answers/open?checkpoint=1")).toBe(true);expect(write.body).toEqual(body);}
+ }
+});

@@ -1,4 +1,8 @@
 import {expect,test} from "bun:test";
+test("each unconfirmed retake has its own bounded explicit-retry delay",async()=>{
+ const {RetakeOwner}=await import("../lib/retakeState");const now=Date.now;let clock=now(),calls=0;Date.now=()=>clock;
+ try{const owner=new RetakeOwner(),action=async()=>{calls++;return {error:"Lost response",uncertain:true};};await owner.submit(action);clock+=184999;await owner.submit(action);expect(calls).toBe(1);clock+=2;await owner.submit(action);expect(calls).toBe(2);await owner.submit(action);expect(calls).toBe(2);expect(owner.reset()).toBe(false);}finally{Date.now=now;}
+});
 test("a pending retake is owned across re-entry and cannot be mistaken for old completion",async()=>{
  const {RetakeOwner}=await import("../lib/retakeState");const owner=new RetakeOwner();let release,calls=0;const gate=new Promise(r=>release=r);
  const pending=owner.submit(async()=>{calls++;await gate;return {error:"Lost response",uncertain:true};});expect(owner.snapshot().kind).toBe("pending");expect(owner.submit(async()=>{calls++;return {error:null};})).toBe(pending);expect(owner.reset()).toBe(false);release();expect((await pending).kind).toBe("uncertain");expect(calls).toBe(1);expect(owner.reset()).toBe(false);
