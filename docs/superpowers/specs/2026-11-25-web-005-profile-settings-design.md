@@ -2,6 +2,8 @@
 
 The user authorized continuing the ordered WEB backlog in stacked PRs on 2026-11-25, with direct implementation and review. This task builds on WEB-004 PR #13 (`feat/web-004-modes-friends-onboarding`, `a3f4c8a`). Keep `docs/WEB_PARITY.md` as the sole progress ledger. No merge or deployment is authorized.
 
+Resumed 2026-11-27 after provider-confirmed merge of PR #13 into `dev` at `3d5650d`. The existing implementation was preserved and that merged base integrated normally. WEB-005 now targets `dev` directly; functional scope and contracts are unchanged.
+
 ## Outcome and contracts
 
 Both the Dating account page (`/matches/profile`) and Friends account destination (`/friends`) expose the same supported settings. Friends-only users retain their independent destination and do not receive Dating preference controls before Dating completion. Reuse WEB-004 account/mode presentation and navigation.
