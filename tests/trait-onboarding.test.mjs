@@ -3,7 +3,7 @@ import { TraitQueue } from "../lib/traitQueue";
 import { resolveOnboardingRoute, validTraitCatalog } from "../lib/onboarding";
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const deferred = () => { let resolve; const promise = new Promise(r => resolve = r); return { promise, resolve }; };
-const status = (onboardingStep, nextTraitQuestionId, onboardingStatus = "in_progress") => ({ onboardingStep, nextTraitQuestionId, onboardingStatus, profileStatus: "pending" });
+const status = (onboardingStep, nextTraitQuestionId, onboardingStatus = "in_progress") => ({ onboardingStep, nextTraitQuestionId, onboardingStatus, profileStatus: "pending", dating: { started: true }, friends: { started: false, completed: false } });
 describe("trait onboarding", () => {
   test("status routing preserves earlier, partial, complete and old sessions", () => {
     expect(resolveOnboardingRoute(status("open_answers", null))).toBe("/onboarding/trait-questions");

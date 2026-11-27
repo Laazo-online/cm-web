@@ -16,9 +16,9 @@ export function EmptyState({
         : "Nothing yet - good.";
 
   const body = paused
-    ? "Reactivate your profile from the profile section to start matching again."
+    ? "Refresh your status to check for changes."
     : pendingClearance
-      ? "Invite more of your friends from your university to make the process faster."
+      ? "Clearance applies to matches with women."
       : waitlisted
         ? "Matches are handed out fairly, a few at a time. Yours is on its way - we’ll nudge you the moment it lands."
         : "We match slowly and on purpose. When someone appears here, they were picked for you - not for everyone.";

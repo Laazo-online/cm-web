@@ -27,17 +27,17 @@ export function invalidate(token?: string | null) {
   if (!token) return;
   clean(); const k = key(token), old = generations.get(k);
   if (!old && generations.size >= LIMIT) { registry.saturatedUntil = Date.now() + LIFETIME; return; }
-  if (old) { old.generation++; old.invalidated = true; old.until = Date.now() + LIFETIME; }
+  if (old) { old.generation++; old.invalidated = true; old.until = Math.max(old.until, Date.now() + LIFETIME); }
   else generations.set(k, { generation: 1, active: 0, invalidated: true, until: Date.now() + LIFETIME });
 }
-export function track(refresh?: string | null): { current: Current; release: () => void } {
+export function track(refresh?: string | null, lifetime = LIFETIME): { current: Current; release: () => void } {
   const started = Date.now(); clean();
-  if (!refresh) return { current: () => Date.now() - started < LIFETIME, release: () => {} };
+  if (!refresh) return { current: () => Date.now() - started < lifetime, release: () => {} };
   const k = key(refresh); let e = generations.get(k);
   if (e?.invalidated || (!e && (Date.now() < registry.saturatedUntil || generations.size >= LIMIT))) return { current: () => false, release: () => {} };
-  if (!e) { e = { generation: 0, until: started + LIFETIME, active: 0, invalidated: false }; generations.set(k, e); }
-  e.active++; e.until = Math.max(e.until, started + LIFETIME); const entry = e, generation = e.generation;
-  const current: Current = () => Date.now() - started < LIFETIME && generations.get(k) === entry && entry.generation === generation && !entry.invalidated;
+  if (!e) { e = { generation: 0, until: started + lifetime, active: 0, invalidated: false }; generations.set(k, e); }
+  e.active++; e.until = Math.max(e.until, started + lifetime); const entry = e, generation = e.generation;
+  const current: Current = () => Date.now() - started < lifetime && generations.get(k) === entry && entry.generation === generation && !entry.invalidated;
   current.flightKey = `${k}:${generation}`;
   let released = false;
   return { current, release: () => { if (released) return; released = true; if (generations.get(k) === entry) { entry.active = Math.max(0, entry.active - 1); if (!entry.active && !entry.invalidated) generations.delete(k); } } };

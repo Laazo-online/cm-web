@@ -7,7 +7,18 @@ class Journey {
   active = false;
   subject: string | null = null;
   catalog: TraitQuestion[] | null = null;
+  friendsRetryRequested = false;
+  friendsRetryAfter = 0;
+  friendsError: string | null = null;
+  friendsSelected: string[] = [];
+  friendsAnswers: Record<string, string> = {};
   queue = new TraitQueue(item => this.active && this.subject ? submitTraitAnswer(this.subject, item.questionId, item.choice) : Promise.resolve({ error: "Session unavailable.", status: 409 }));
+  requestFriendsRetry() { this.friendsRetryRequested = true; }
+  consumeFriendsRetry() { const value = this.friendsRetryRequested; this.friendsRetryRequested = false; return value; }
+  setFriendsSelected(value: string[]) { this.friendsSelected = value; }
+  setFriendsAnswers(value: Record<string, string>) { this.friendsAnswers = value; }
+  setFriendsPending(error: string | null) { this.friendsRetryAfter = Date.now() + 60000; this.friendsError = error; }
+  clearFriendsError() { this.friendsError = null; }
   setActive(active: boolean) { this.active = active; }
   setCatalog(catalog: TraitQuestion[]) { this.catalog = catalog; }
   pin(subject: string) { if (this.subject && this.subject !== subject) return false; this.subject = subject; return true; }

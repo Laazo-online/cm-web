@@ -6,7 +6,7 @@ import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { PhotoCropModal } from "@/components/onboarding/PhotoCropModal";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
-import { getOnboardingStatus, getTraitQuestions, resolveOnboardingRoute, validTraitCatalog } from "@/lib/onboarding";
+import { getOnboardingStatus, getTraitQuestions, resolveDatingStepRoute, validTraitCatalog } from "@/lib/onboarding";
 import { FormButton } from "@/components/auth/FormButton";
 import {
   completePhotos,
@@ -46,7 +46,7 @@ export default function PhotosPage() {
     if (version !== loadVersion.current) return;
     if (!status.data || status.error || !status.subject) { setLoadError(status.error ?? "Could not verify your session."); setLoading(false); return; }
     if (!journey.pin(status.subject)) { setLoadError("Your session changed. Please restart onboarding."); setLoading(false); return; }
-    const route = resolveOnboardingRoute(status.data);
+    const route = resolveDatingStepRoute(status.data);
     if (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics", "open_answers"].includes(status.data.onboardingStep)) { router.replace(route); return; }
     const catalog = await getTraitQuestions(status.subject);
     if (version !== loadVersion.current) return;

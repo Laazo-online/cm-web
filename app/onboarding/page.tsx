@@ -4,6 +4,7 @@ import { cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { getValidAccessToken } from "@/lib/server/session";
 import {
   resolveOnboardingRoute,
+  validOnboardingStatus,
   type OnboardingStatus,
 } from "@/lib/onboarding";
 
@@ -34,5 +35,6 @@ export default async function OnboardingEntry() {
     return await handleSsrFailure(err);
   }
 
+  if (!validOnboardingStatus(status)) return <main><p role="alert">Could not verify onboarding status.</p><a href="/onboarding">Try again</a></main>;
   redirect(resolveOnboardingRoute(status));
 }

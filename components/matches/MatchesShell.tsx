@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { enterDatingSocket } from "@/lib/socket";
 import { CurrentUserProvider } from "./CurrentUserContext";
 import { ProfileAvatarButton } from "./ProfileAvatarButton";
 import { LeftRail } from "./LeftRail";
@@ -21,11 +22,14 @@ export function MatchesShell({
   me,
   initialMatches,
   children,
+  friendsCompleted,
 }: {
+  friendsCompleted: boolean;
   me: Me;
   initialMatches: MatchListItem[];
   children: ReactNode;
 }) {
+  useEffect(() => enterDatingSocket(), []);
   const [railOpen, setRailOpen] = useState(false);
   const pathname = usePathname();
   const showingList = pathname === "/matches";
@@ -35,9 +39,9 @@ export function MatchesShell({
       <div className="relative flex h-dvh w-full overflow-hidden bg-(--fern-900)">
         <div className="lg:hidden">
           <ProfileAvatarButton onClick={() => setRailOpen(true)} />
-          <LeftRail open={railOpen} onClose={() => setRailOpen(false)} />
+          <LeftRail friendsCompleted={friendsCompleted} open={railOpen} onClose={() => setRailOpen(false)} />
         </div>
-        <NavRail />
+        <NavRail friendsCompleted={friendsCompleted} />
         <div
           className={`h-full w-full flex-col bg-(--fern-800) lg:flex lg:w-93 lg:flex-none lg:border-r lg:border-(--border-strong) ${
             showingList ? "flex" : "hidden"

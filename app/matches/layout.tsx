@@ -4,6 +4,11 @@ import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
 import { cmServerAuthedRequest } from "@/lib/server/cmServer";
 import { MatchesShell } from "@/components/matches/MatchesShell";
+import {
+  resolveOnboardingRoute,
+  type OnboardingStatus,
+} from "@/lib/onboarding";
+import { getDatingGateStatus } from "@/lib/server/datingGate";
 import type { Me, MatchListItem } from "@/lib/matchesApi";
 
 export default async function MatchesLayout({
@@ -14,22 +19,35 @@ export default async function MatchesLayout({
   const accessToken = await getValidAccessToken();
   if (!accessToken) redirect("/login");
 
+  let status: OnboardingStatus;
+  try {
+    status = await getDatingGateStatus(accessToken);
+  } catch (err) {
+    return await handleSsrFailure(err);
+  }
+  if (status.onboardingStatus !== "completed")
+    redirect(resolveOnboardingRoute(status));
+
   let me: Me;
   let matchesPage: { matches: MatchListItem[]; nextCursor: string | null };
   try {
     [me, matchesPage] = await Promise.all([
       cmServerAuthedRequest<Me>("/users/me", { method: "GET", accessToken }),
-      cmServerAuthedRequest<{ matches: MatchListItem[]; nextCursor: string | null }>(
-        "/matches?status=active",
-        { method: "GET", accessToken },
-      ),
+      cmServerAuthedRequest<{
+        matches: MatchListItem[];
+        nextCursor: string | null;
+      }>("/matches?status=active", { method: "GET", accessToken }),
     ]);
   } catch (err) {
     return await handleSsrFailure(err);
   }
 
   return (
-    <MatchesShell me={me} initialMatches={matchesPage.matches}>
+    <MatchesShell
+      friendsCompleted={status.friends.completed}
+      me={me}
+      initialMatches={matchesPage.matches}
+    >
       {children}
     </MatchesShell>
   );
