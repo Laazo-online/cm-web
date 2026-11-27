@@ -1,0 +1,548 @@
+import type { Message, MessagePage } from "./chatApi";
+
+export interface ChatMessage extends Message {
+  status: "sent" | "sending" | "error" | "unconfirmed";
+  clientMessageId?: string;
+  error?: string;
+}
+export function validMessage(
+  value: unknown,
+  matchId: string,
+): value is Message {
+  if (!value || typeof value !== "object") return false;
+  const m = value as Message;
+  return (
+    typeof m.id === "string" &&
+    !!m.id &&
+    m.matchId === matchId &&
+    typeof m.senderUserId === "string" &&
+    !!m.senderUserId &&
+    typeof m.content === "string" &&
+    typeof m.createdAt === "string" &&
+    Number.isFinite(Date.parse(m.createdAt))
+  );
+}
+export function compareMessages(
+  a: Pick<Message, "createdAt" | "id">,
+  b: Pick<Message, "createdAt" | "id">,
+) {
+  return (
+    Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+export function mergeMessages(
+  previous: ChatMessage[],
+  incoming: Message[],
+): ChatMessage[] {
+  const rows = new Map(previous.map((m) => [m.id, m]));
+  for (const m of incoming)
+    rows.set(m.id, { ...rows.get(m.id), ...m, status: "sent" });
+  return [...rows.values()].sort(compareMessages);
+}
+export interface ChatSnapshot {
+  messages: ChatMessage[];
+  nextCursor: string | null;
+  loadingOlder: boolean;
+  syncing: boolean;
+  historyError: string | null;
+  syncError: string | null;
+  connectionError: string | null;
+  canSend: boolean;
+  otherTyping: boolean;
+  ended: boolean;
+}
+interface ChatSocket {
+  connected: boolean;
+  // Socket.IO has event-specific overloads; this port deliberately accepts JSON.
+  on(event: string, listener: (...args: unknown[]) => void): unknown;
+  off(event: string, listener: (...args: unknown[]) => void): unknown;
+  emit(event: string, payload: unknown): unknown;
+}
+type Timer = ReturnType<typeof setTimeout>;
+interface Dependencies {
+  fetchPage: (options: {
+    since?: string;
+    cursor?: string;
+  }) => Promise<MessagePage>;
+  schedule?: (fn: () => void, delay: number) => Timer;
+  cancel?: (timer: Timer) => void;
+}
+
+/** A mounted thread owns its timers and reads; it never owns the shared socket. */
+export class ChatController {
+  private state: ChatSnapshot;
+  private listeners = new Set<() => void>();
+  private socket: ChatSocket | null = null;
+  private lifetime = 0;
+  private current = () => false;
+  private baseline: Message | null;
+  private syncing: Promise<void> | null = null;
+  private syncAgain = false;
+  private olderFlight = false;
+  private historyRevision = 0;
+  private liveSerial = 0;
+  private liveRows = new Map<string, { serial: number; message: Message }>();
+  private sendTimers = new Map<string, Timer>();
+  private joinTimer?: Timer;
+  private incomingTyping?: Timer;
+  private outgoingTyping?: Timer;
+  private typingAt = 0;
+  private schedule: NonNullable<Dependencies["schedule"]>;
+  private cancel: NonNullable<Dependencies["cancel"]>;
+  constructor(
+    private matchId: string,
+    private userId: string,
+    initial: { messages: Message[]; nextCursor: string | null },
+    private deps: Dependencies,
+  ) {
+    const messages = mergeMessages(
+      [],
+      initial.messages.filter((m) => validMessage(m, matchId)),
+    );
+    this.baseline = messages.at(-1) ?? null;
+    this.state = {
+      messages,
+      nextCursor: initial.nextCursor,
+      loadingOlder: false,
+      syncing: false,
+      historyError: null,
+      syncError: null,
+      connectionError: null,
+      canSend: false,
+      otherTyping: false,
+      ended: false,
+    };
+    this.schedule = deps.schedule ?? ((fn, delay) => setTimeout(fn, delay));
+    this.cancel = deps.cancel ?? ((timer) => clearTimeout(timer));
+  }
+  snapshot = () => this.state;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  private update(patch: Partial<ChatSnapshot>) {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) listener();
+  }
+  private capture() {
+    const lifetime = this.lifetime;
+    return () => lifetime === this.lifetime && this.current();
+  }
+  private page(page: MessagePage) {
+    if (
+      !page ||
+      !Array.isArray(page.messages) ||
+      !page.messages.every((m) => validMessage(m, this.matchId)) ||
+      (page.nextCursor != null && typeof page.nextCursor !== "string") ||
+      (page.hasMore !== undefined && typeof page.hasMore !== "boolean")
+    )
+      throw Error("Could not verify message history. Please retry.");
+    return page;
+  }
+  start(socket: ChatSocket, current: () => boolean) {
+    const lifetime = ++this.lifetime;
+    this.socket = socket;
+    this.current = current;
+    const alive = this.capture();
+    const on = <P>(event: string, fn: (payload: P) => void) => {
+      const guarded = (payload: unknown) => {
+        if (alive()) fn(payload as P);
+      };
+      socket.on(event, guarded);
+      return () => {
+        socket.off(event, guarded);
+      };
+    };
+    const cleanup = [
+      on("connect", () => this.join()),
+      on("disconnect", () => this.disconnected()),
+      on("connect_error", () => this.disconnected()),
+      on("room:joined", (p: { matchId: string }) => {
+        if (p?.matchId !== this.matchId || this.state.ended) return;
+        if (this.joinTimer) this.cancel(this.joinTimer);
+        this.joinTimer = undefined;
+        this.update({ canSend: true, connectionError: null });
+        void this.sync();
+      }),
+      on("room:error", (p: { matchId?: string; message?: string }) => {
+        if (p?.matchId !== this.matchId) return;
+        if (this.joinTimer) this.cancel(this.joinTimer);
+        this.joinTimer = undefined;
+        this.update({
+          canSend: false,
+          connectionError:
+            p.message || "Could not join this chat. Please reconnect.",
+        });
+      }),
+      on("message:new", (p: Message) => {
+        if (!validMessage(p, this.matchId) || this.state.ended) return;
+        this.liveRows.set(p.id, { serial: ++this.liveSerial, message: p });
+        this.update({ messages: mergeMessages(this.state.messages, [p]) });
+        if (p.senderUserId !== this.userId) this.clearOtherTyping();
+      }),
+      on("message:sent", (p: { clientMessageId: string; messageId: string }) =>
+        this.acknowledge(p),
+      ),
+      on(
+        "message:error",
+        (p: { clientMessageId?: string; message?: string; code?: string }) => {
+          if (!p?.clientMessageId) return;
+          const local = this.state.messages.find(
+            (m) =>
+              m.clientMessageId === p.clientMessageId && m.status !== "sent",
+          );
+          if (!local) return;
+          this.clearSend(p.clientMessageId);
+          this.update({
+            messages: this.state.messages.map((m) =>
+              m === local
+                ? {
+                    ...m,
+                    status:
+                      p.code === "INTERNAL_ERROR" ? "unconfirmed" : "error",
+                    error: p.message || "Message rejected. Please retry.",
+                  }
+                : m,
+            ),
+          });
+          if (p.code === "MATCH_NOT_ACTIVE") {
+            this.disconnected();
+            this.update({
+              ended: true,
+              connectionError: "This match is no longer active.",
+            });
+          }
+        },
+      ),
+      on("typing:start", (p: { matchId: string; userId: string }) => {
+        if (
+          p?.matchId !== this.matchId ||
+          !p.userId ||
+          p.userId === this.userId ||
+          !socket.connected ||
+          this.state.ended
+        )
+          return;
+        this.clearOtherTyping();
+        this.update({ otherTyping: true });
+        this.incomingTyping = this.schedule(() => {
+          if (alive()) this.clearOtherTyping();
+        }, 7000);
+      }),
+      on("typing:stop", (p: { matchId: string; userId: string }) => {
+        if (p?.matchId === this.matchId && p.userId && p.userId !== this.userId)
+          this.clearOtherTyping();
+      }),
+      on("match:ended", (p: { matchId: string }) => {
+        if (p?.matchId !== this.matchId) return;
+        this.disconnected();
+        this.update({
+          ended: true,
+          connectionError: "This match is no longer active.",
+        });
+      }),
+    ];
+    if (socket.connected) this.join();
+    else this.disconnected();
+    return () => {
+      for (const off of cleanup) off();
+      if (this.lifetime !== lifetime) return;
+      this.stopTyping();
+      this.disconnected();
+      ++this.lifetime;
+      this.current = () => false;
+      this.syncing = null;
+      this.syncAgain = false;
+      this.olderFlight = false;
+      this.update({ syncing: false, loadingOlder: false });
+    };
+  }
+  join = () => {
+    if (!this.current() || this.state.ended || !this.socket?.connected) return;
+    if (this.joinTimer) this.cancel(this.joinTimer);
+    this.update({ canSend: false, connectionError: "Connecting to chat…" });
+    const alive = this.capture();
+    this.joinTimer = this.schedule(() => {
+      if (alive())
+        this.update({
+          connectionError:
+            "Chat connection could not be confirmed. Please reconnect.",
+          canSend: false,
+        });
+    }, 8000);
+    this.socket.emit("room:join", { matchId: this.matchId });
+  };
+  private clearSend(id: string) {
+    const timer = this.sendTimers.get(id);
+    if (timer) this.cancel(timer);
+    this.sendTimers.delete(id);
+  }
+  private clearOtherTyping() {
+    if (this.incomingTyping) this.cancel(this.incomingTyping);
+    this.incomingTyping = undefined;
+    this.update({ otherTyping: false });
+  }
+  private disconnected() {
+    if (this.joinTimer) this.cancel(this.joinTimer);
+    this.joinTimer = undefined;
+    this.stopTyping();
+    this.clearOtherTyping();
+    for (const id of this.sendTimers.keys()) this.clearSend(id);
+    this.update({
+      canSend: false,
+      connectionError: this.state.ended
+        ? "This match is no longer active."
+        : "Chat disconnected. Reconnect to send messages.",
+      messages: this.state.messages.map((m) =>
+        m.status === "sending" ? { ...m, status: "unconfirmed" } : m,
+      ),
+    });
+  }
+  sync = (): Promise<void> => {
+    if (!this.current() || this.state.ended) return Promise.resolve();
+    if (this.syncing) {
+      this.syncAgain = true;
+      return this.syncing;
+    }
+    const alive = this.capture();
+    const run = async () => {
+      do {
+        this.syncAgain = false;
+        this.update({ syncing: true, syncError: null });
+        try {
+          const baseline = this.baseline;
+          let reset = !baseline,
+            serial = this.liveSerial;
+          let page = this.page(
+            await this.deps.fetchPage(
+              baseline ? { since: `${baseline.id}|${baseline.createdAt}` } : {},
+            ),
+          );
+          if (!alive()) return;
+          if (page.hasMore) {
+            reset = true;
+            serial = this.liveSerial;
+            page = this.page(await this.deps.fetchPage({}));
+            if (!alive()) return;
+          }
+          if (reset) {
+            ++this.historyRevision;
+            const retained = this.state.messages.filter(
+              (m) => m.status !== "sent",
+            );
+            const newest = [...page.messages].sort(compareMessages).at(-1);
+            const live = [...this.liveRows.values()]
+              .filter(
+                (row) =>
+                  row.serial > serial ||
+                  !newest ||
+                  compareMessages(row.message, newest) > 0,
+              )
+              .map((row) => row.message);
+            this.update({
+              messages: mergeMessages(
+                mergeMessages(retained, page.messages),
+                live,
+              ),
+              nextCursor: page.nextCursor ?? null,
+              historyError: null,
+            });
+          } else
+            this.update({
+              messages: mergeMessages(this.state.messages, page.messages),
+            });
+          const newest = [...page.messages].sort(compareMessages).at(-1);
+          if (reset) this.baseline = newest ?? null;
+          else if (
+            newest &&
+            (!this.baseline || compareMessages(newest, this.baseline) > 0)
+          )
+            this.baseline = newest;
+          // Only arrivals after the latest HTTP snapshot need retaining on reset.
+          for (const [id, row] of this.liveRows)
+            if (
+              this.baseline &&
+              compareMessages(row.message, this.baseline) <= 0
+            )
+              this.liveRows.delete(id);
+        } catch (error) {
+          if (alive())
+            this.update({
+              syncError:
+                error instanceof Error
+                  ? error.message
+                  : "Could not refresh messages. Please retry.",
+            });
+        }
+      } while (alive() && this.syncAgain);
+    };
+    this.syncing = run().finally(() => {
+      if (alive()) {
+        this.syncing = null;
+        this.update({ syncing: false });
+      }
+    });
+    return this.syncing;
+  };
+  older = async () => {
+    if (
+      !this.current() ||
+      !this.state.nextCursor ||
+      this.olderFlight ||
+      this.state.ended
+    )
+      return;
+    this.olderFlight = true;
+    const alive = this.capture(),
+      revision = this.historyRevision,
+      cursor = this.state.nextCursor;
+    this.update({ loadingOlder: true, historyError: null });
+    try {
+      const page = this.page(await this.deps.fetchPage({ cursor }));
+      if (!alive() || revision !== this.historyRevision) return;
+      if (page.nextCursor === cursor)
+        throw Error("History did not advance. Please retry later.");
+      this.update({
+        messages: mergeMessages(this.state.messages, page.messages),
+        nextCursor: page.nextCursor ?? null,
+      });
+    } catch (error) {
+      if (alive() && revision === this.historyRevision)
+        this.update({
+          historyError:
+            error instanceof Error
+              ? error.message
+              : "Could not load older messages.",
+        });
+    } finally {
+      if (alive()) {
+        this.olderFlight = false;
+        this.update({ loadingOlder: false });
+      }
+    }
+  };
+  private acknowledge(p: { clientMessageId: string; messageId: string }) {
+    if (
+      !p ||
+      typeof p.messageId !== "string" ||
+      !p.messageId ||
+      typeof p.clientMessageId !== "string"
+    )
+      return;
+    const local = this.state.messages.find(
+      (m) => m.clientMessageId === p.clientMessageId,
+    );
+    if (!local) return;
+    this.clearSend(p.clientMessageId);
+    const canonical = this.state.messages.find(
+      (m) => m.id === p.messageId && m.status === "sent",
+    );
+    const row = {
+      ...local,
+      ...canonical,
+      id: p.messageId,
+      status: "sent" as const,
+      clientMessageId: p.clientMessageId,
+      error: undefined,
+    };
+    this.liveRows.set(row.id, { serial: ++this.liveSerial, message: row });
+    this.update({
+      messages: [
+        ...this.state.messages.filter(
+          (m) => m !== local && m.id !== p.messageId,
+        ),
+        row,
+      ].sort(compareMessages),
+    });
+  }
+  private emit(row: ChatMessage) {
+    if (
+      !this.current() ||
+      !this.socket?.connected ||
+      !this.state.canSend ||
+      !row.clientMessageId
+    )
+      return false;
+    const id = row.clientMessageId,
+      alive = this.capture();
+    this.clearSend(id);
+    this.update({
+      messages: this.state.messages.map((m) =>
+        m === row ? { ...m, status: "sending", error: undefined } : m,
+      ),
+    });
+    this.sendTimers.set(
+      id,
+      this.schedule(() => {
+        if (alive()) {
+          this.sendTimers.delete(id);
+          this.update({
+            messages: this.state.messages.map((m) =>
+              m.clientMessageId === id && m.status === "sending"
+                ? { ...m, status: "unconfirmed" }
+                : m,
+            ),
+          });
+        }
+      }, 10000),
+    );
+    this.socket.emit("message", {
+      matchId: this.matchId,
+      clientMessageId: id,
+      content: row.content,
+    });
+    this.stopTyping();
+    return true;
+  }
+  send = (content: string) => {
+    if (
+      !content.trim() ||
+      content.length > 2000 ||
+      !this.current() ||
+      !this.socket?.connected ||
+      !this.state.canSend
+    )
+      return false;
+    const id = globalThis.crypto.randomUUID();
+    const row: ChatMessage = {
+      id,
+      clientMessageId: id,
+      matchId: this.matchId,
+      senderUserId: this.userId,
+      content,
+      createdAt: new Date().toISOString(),
+      status: "sending",
+    };
+    this.update({ messages: [...this.state.messages, row] });
+    return this.emit(row);
+  };
+  retry = (id: string) => {
+    const row = this.state.messages.find(
+      (m) => m.id === id && ["error", "unconfirmed"].includes(m.status),
+    );
+    return row ? this.emit(row) : false;
+  };
+  notifyTyping = () => {
+    if (!this.current() || !this.socket?.connected || !this.state.canSend)
+      return;
+    if (Date.now() - this.typingAt > 2000) {
+      this.socket.emit("typing:start", { matchId: this.matchId });
+      this.typingAt = Date.now();
+    }
+    if (this.outgoingTyping) this.cancel(this.outgoingTyping);
+    const alive = this.capture();
+    this.outgoingTyping = this.schedule(() => {
+      if (alive()) this.stopTyping();
+    }, 2500);
+  };
+  stopTyping = () => {
+    if (this.outgoingTyping) this.cancel(this.outgoingTyping);
+    this.outgoingTyping = undefined;
+    if (this.typingAt && this.current() && this.socket?.connected)
+      this.socket.emit("typing:stop", { matchId: this.matchId });
+    this.typingAt = 0;
+  };
+}

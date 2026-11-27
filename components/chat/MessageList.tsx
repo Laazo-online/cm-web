@@ -1,29 +1,11 @@
-"use client";
-
-import { useEffect, useRef } from "react";
+﻿"use client";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import type { PitchCardData } from "@/lib/chatApi";
-import { formatDateDivider, isSameCalendarDay } from "@/lib/chatTime";
+import { isSameCalendarDay } from "@/lib/chatTime";
 import { MessageBubble } from "./MessageBubble";
 import { PitchCard } from "./PitchCard";
-
-const BOUNCE_DELAYS_MS = [0, 150, 300];
-
-function TypingBubble() {
-  return (
-    <div className="mt-1 flex justify-start">
-      <div className="inline-flex items-center gap-1.25 rounded-[16px_16px_16px_5px] border border-(--border-subtle) bg-(--fern-700) px-4 py-3.5">
-        {BOUNCE_DELAYS_MS.map((delay) => (
-          <span
-            key={delay}
-            className="h-1.75 w-1.75 rounded-full bg-(--smoke)"
-            style={{ animation: "lz-bounce 1.2s infinite", animationDelay: `${delay}ms` }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
+import { LocalTime, useLocalCalendar } from "./LocalTime";
 
 export function MessageList({
   messages,
@@ -36,6 +18,8 @@ export function MessageList({
   onLoadOlder,
   onReply,
   onRetry,
+  historyError,
+  onSeen,
 }: {
   messages: ChatMessage[];
   pitchCard: PitchCardData | null;
@@ -47,102 +31,120 @@ export function MessageList({
   onLoadOlder: () => void;
   onReply: (message: ChatMessage) => void;
   onRetry: (id: string) => void;
+  historyError: string | null;
+  onSeen: (at: string) => void;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isFirstRenderRef = useRef(true);
-  // Kept in sync on every scroll event (not recomputed after a new message
-  // renders), so it always reflects "was the user near the bottom right
-  // before this update" — deliberately scrolled-up readers don't get
-  // yanked back down by an incoming message.
-  const isNearBottomRef = useRef(true);
-  const lastMessageIdRef = useRef<string | null>(
-    messages.length > 0 ? messages[messages.length - 1].id : null,
+  const local = useLocalCalendar(),
+    container = useRef<HTMLDivElement>(null),
+    nearBottom = useRef(true),
+    first = useRef(true);
+  const previous = useRef<{ oldest?: string; newest?: string; height: number }>(
+    { height: 0 },
   );
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    if (isFirstRenderRef.current) {
-      el.scrollTop = el.scrollHeight;
-      isFirstRenderRef.current = false;
-      lastMessageIdRef.current = messages[messages.length - 1]?.id ?? null;
+  const reportSeen = () => {
+    if (
+      !nearBottom.current ||
+      document.visibilityState !== "visible" ||
+      !document.hasFocus()
+    )
       return;
-    }
-
-    // A "load older" prepend changes messages.length but leaves the newest
-    // (last) message unchanged, so it never yanks the viewport to the
-    // bottom — only a genuine append (sent or received message) does.
-    const newestId = messages[messages.length - 1]?.id ?? null;
-    const appended = newestId !== lastMessageIdRef.current;
-    lastMessageIdRef.current = newestId;
-
-    if (appended && isNearBottomRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages]);
-
-  // Typing indicator appended at the bottom also warrants a scroll if the
-  // reader is already near the bottom, same rule as a real message.
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || isFirstRenderRef.current) return;
-    if (otherTyping && isNearBottomRef.current) el.scrollTop = el.scrollHeight;
-  }, [otherTyping]);
-
-  const handleScroll = () => {
-    const el = containerRef.current;
-    if (!el) return;
-    isNearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-    if (loadingOlder || !nextCursor) return;
-    if (el.scrollTop < 80) onLoadOlder();
+    const latest = messages.findLast(
+      (m) => m.status === "sent" && m.senderUserId !== currentUserId,
+    );
+    if (latest) onSeen(latest.createdAt);
   };
-
+  const reportRef = useRef(reportSeen);
+  useEffect(() => {
+    reportRef.current = reportSeen;
+  });
+  useLayoutEffect(() => {
+    const el = container.current;
+    if (!el) return;
+    const oldest = messages[0]?.id,
+      newest = messages.at(-1)?.id,
+      old = previous.current;
+    if (first.current) {
+      el.scrollTop = el.scrollHeight;
+      first.current = false;
+    } else if (old.oldest && oldest !== old.oldest && newest === old.newest)
+      el.scrollTop += el.scrollHeight - old.height;
+    else if (nearBottom.current) el.scrollTop = el.scrollHeight;
+    previous.current = { oldest, newest, height: el.scrollHeight };
+  }, [messages, otherTyping, local, loadingOlder, historyError]);
+  useEffect(() => {
+    reportRef.current();
+  }, [messages, local]);
+  useEffect(() => {
+    const report = () => reportRef.current();
+    window.addEventListener("focus", report);
+    document.addEventListener("visibilitychange", report);
+    return () => {
+      window.removeEventListener("focus", report);
+      document.removeEventListener("visibilitychange", report);
+    };
+  }, []);
   return (
     <div
-      ref={containerRef}
-      onScroll={handleScroll}
+      ref={container}
+      aria-label="Conversation messages"
+      onScroll={() => {
+        const el = container.current;
+        if (!el) return;
+        nearBottom.current =
+          el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+        reportRef.current();
+      }}
       className="lz-scrollbar h-full overflow-y-auto px-[clamp(22px,7vw,120px)] py-6.5"
     >
-      {loadingOlder && (
-        <p
-          className="py-2 text-center text-xs text-(--paper-dim)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
+      {nextCursor && (
+        <button
+          className="mb-4 w-full rounded-xl border border-(--border-subtle) p-3 text-sm text-(--paper-dim) disabled:opacity-50"
+          disabled={loadingOlder}
+          onClick={onLoadOlder}
         >
-          Loading…
+          {loadingOlder
+            ? "Loading older messages…"
+            : historyError
+              ? "Retry older messages"
+              : "Load older messages"}
+        </button>
+      )}
+      {historyError && (
+        <p role="alert" className="mb-4 text-sm text-(--paper-dim)">
+          {historyError}
         </p>
       )}
       {pitchCard && <PitchCard pitch={pitchCard} />}
       <div className="flex flex-col gap-2.5">
-        {messages.map((message, index) => {
-          const prev = messages[index - 1] ?? null;
-          const showDateDivider =
-            prev === null || !isSameCalendarDay(prev.createdAt, message.createdAt);
-
-          return (
-            <div key={message.id}>
-              {showDateDivider && (
-                <div className="mb-3 flex justify-center">
-                  <span
-                    className="whitespace-nowrap rounded-full border border-(--border-subtle) bg-(--fern-800) px-3.5 py-1.25 text-[11px] uppercase tracking-widest text-(--smoke-dim)"
-                    style={{ fontFamily: "var(--font-lz-mono)" }}
-                  >
-                    {formatDateDivider(message.createdAt)}
-                  </span>
-                </div>
-              )}
-              <MessageBubble
-                message={message}
-                isOwn={message.senderUserId === currentUserId}
-                currentUserId={currentUserId}
-                otherDisplayHandle={otherDisplayHandle}
-                onReply={() => onReply(message)}
-                onRetry={() => onRetry(message.id)}
-              />
-            </div>
-          );
-        })}
-        {otherTyping && <TypingBubble />}
+        {messages.map((message, index) => (
+          <div key={message.id}>
+            {(index === 0 ||
+              !isSameCalendarDay(
+                messages[index - 1].createdAt,
+                message.createdAt,
+                local,
+              )) && (
+              <div className="mb-3 flex justify-center">
+                <span className="rounded-full border border-(--border-subtle) px-3.5 py-1.25 text-[11px] uppercase tracking-widest text-(--smoke-dim)">
+                  <LocalTime value={message.createdAt} kind="divider" />
+                </span>
+              </div>
+            )}
+            <MessageBubble
+              message={message}
+              isOwn={message.senderUserId === currentUserId}
+              currentUserId={currentUserId}
+              otherDisplayHandle={otherDisplayHandle}
+              onReply={() => onReply(message)}
+              onRetry={() => onRetry(message.id)}
+            />
+          </div>
+        ))}
+        {otherTyping && (
+          <p role="status" className="text-sm text-(--smoke)">
+            Typing…
+          </p>
+        )}
       </div>
     </div>
   );

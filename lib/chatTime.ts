@@ -1,48 +1,47 @@
-export function formatMessageTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+﻿export function formatMessageTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
 }
-
-function isSameDay(a: Date, b: Date): boolean {
+export function isSameCalendarDay(a: string, b: string, local = true): boolean {
+  const x = new Date(a),
+    y = new Date(b);
+  if (!Number.isFinite(x.getTime()) || !Number.isFinite(y.getTime()))
+    return false;
+  return local
+    ? x.getFullYear() === y.getFullYear() &&
+        x.getMonth() === y.getMonth() &&
+        x.getDate() === y.getDate()
+    : x.toISOString().slice(0, 10) === y.toISOString().slice(0, 10);
+}
+function calendarDistance(a: Date, b: Date) {
   return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
+    (Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) -
+      Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) /
+    86400000
   );
 }
-
-export function isSameCalendarDay(isoA: string, isoB: string): boolean {
-  return isSameDay(new Date(isoA), new Date(isoB));
-}
-
-/** Compact form for a matches-list row: clock time today, "Yesterday",
- * short weekday within the last week, else a short date. */
-export function formatRowTime(iso: string): string {
+export function formatRowTime(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  const now = new Date();
-  if (isSameDay(date, now)) return formatMessageTime(iso);
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(date, yesterday)) return "Yesterday";
-
-  const daysAgo = Math.floor((now.getTime() - date.getTime()) / 86_400_000);
-  if (daysAgo < 7) return date.toLocaleDateString([], { weekday: "short" });
-
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  if (!Number.isFinite(date.getTime())) return "";
+  const days = calendarDistance(now, date);
+  if (days === 0) return formatMessageTime(iso);
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7)
+    return date.toLocaleDateString([], { weekday: "short" });
+  return date.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+  });
 }
-
-export function formatDateDivider(iso: string): string {
+export function formatDateDivider(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  const now = new Date();
-  if (isSameDay(date, now)) return "Today";
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(date, yesterday)) return "Yesterday";
-
+  if (!Number.isFinite(date.getTime())) return "";
+  const days = calendarDistance(now, date);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
   return date.toLocaleDateString([], {
     month: "long",
     day: "numeric",

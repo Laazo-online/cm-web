@@ -1,35 +1,20 @@
-"use client";
-
+﻿"use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getChatSocket } from "@/lib/socket";
-import { getMatches, getMe } from "@/lib/matchesApi";
-import { getMatchMessages } from "@/lib/chatApi";
-import { getReadState, markRead, clearMatchRead } from "@/lib/readState";
-import type {
-  AdmissionStatus,
-  MatchListItem,
-  MatchPreview,
-  Me,
+import { authGeneration } from "@/lib/authLifecycle";
+import {
+  getMatches,
+  getMe,
+  type AdmissionStatus,
+  type MatchListItem,
+  type MatchPreview,
+  type Me,
 } from "@/lib/matchesApi";
+import { getMatchMessages } from "@/lib/chatApi";
+import { validMessage } from "@/lib/chatRecovery";
+import { newerPreview } from "@/lib/matchRecovery";
+import { getReadState, clearMatchRead } from "@/lib/readState";
 
-const TYPING_OTHER_TIMEOUT_MS = 7000;
-
-interface MessageNewPayload {
-  id: string;
-  matchId: string;
-  senderUserId: string;
-  content: string;
-  createdAt: string;
-}
-
-interface MatchEndedPayload {
-  matchId: string;
-}
-
-// Web port of cm-app's hooks/useMatches.ts, trimmed of RN-only concerns
-// (AsyncStorage cold-start cache — SSR already solves that here; MMKV
-// reveal-status cache — not needed since this list doesn't show reveal
-// state). See the design doc's Matches list pane section.
 export function useMatches(
   currentUserId: string,
   initial: {
@@ -39,235 +24,281 @@ export function useMatches(
     me: Me;
   },
 ) {
-  const [account, setAccount] = useState(initial.me);
-  const [matches, setMatches] = useState<MatchListItem[]>(initial.matches);
-  const [waitlisted, setWaitlisted] = useState(initial.waitlisted);
-  const [admissionStatus, setAdmissionStatus] = useState<AdmissionStatus>(
-    initial.admissionStatus,
-  );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [previews, setPreviews] = useState<Record<string, MatchPreview>>({});
-  const [typing, setTyping] = useState<Record<string, boolean>>({});
-  const [lastReadAt, setLastReadAt] = useState<Record<string, string>>(() =>
-    getReadState(currentUserId),
-  );
-
-  const matchIdsRef = useRef<string[]>(initial.matches.map((m) => m.id));
-  const typingTimersRef = useRef(
-    new Map<string, ReturnType<typeof setTimeout>>(),
-  );
-  const missedLiveUpdatesRef = useRef(false);
-  const loadInFlightRef = useRef(false);
-  const accountReloadPendingRef = useRef(false);
-
+  const [account, setAccount] = useState(initial.me),
+    [matches, setMatches] = useState(initial.matches);
+  const [loading, setLoading] = useState(false),
+    [error, setError] = useState<string | null>(null),
+    [previewError, setPreviewError] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, MatchPreview>>({}),
+    [typing, setTyping] = useState<Record<string, boolean>>({}),
+    [lastReadAt, setLastReadAt] = useState<Record<string, string>>({});
+  const matchIds = useRef(initial.matches.map((m) => m.id)),
+    typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const lifetime = useRef<{
+    current: () => boolean;
+    flight: boolean;
+    again: boolean;
+    revision: number;
+  } | null>(null);
   const joinRooms = useCallback(() => {
     const socket = getChatSocket();
-    if (!socket.connected) return;
-    for (const id of matchIdsRef.current) {
-      socket.emit("room:join", { matchId: id });
-    }
+    if (!socket.connected || !lifetime.current?.current()) return;
+    for (const matchId of matchIds.current)
+      socket.emit("room:join", { matchId });
   }, []);
-
-  const load = useCallback(async (): Promise<void> => {
-    if (loadInFlightRef.current) return;
-    loadInFlightRef.current = true;
-    do {
-      accountReloadPendingRef.current = false;
-      setLoading(true);
-      setError(null);
-      try {
-        const [matchesPage, me] = await Promise.all([getMatches(), getMe()]);
-        setAccount(me);
-        setMatches(matchesPage.matches);
-        setWaitlisted(me.waitlisted);
-        setAdmissionStatus(me.admissionStatus);
-        matchIdsRef.current = matchesPage.matches.map((m) => m.id);
-        joinRooms();
-        setLastReadAt(getReadState(currentUserId));
-
-        const results = await Promise.all(
-          matchesPage.matches.map(async (m) => {
-            const page = await getMatchMessages(m.id, { limit: 1 }).catch(
-              () => null,
-            );
-            return { id: m.id, latest: page?.messages[0] ?? null };
-          }),
-        );
-        setPreviews((prev) => {
-          const next = { ...prev };
-          for (const r of results) {
-            if (!r.latest) continue;
-            next[r.id] = {
-              content: r.latest.content,
-              senderUserId: r.latest.senderUserId,
-              createdAt: r.latest.createdAt,
-            };
+  const load = useCallback(async () => {
+    const owner = lifetime.current;
+    if (!owner?.current()) return;
+    if (owner.flight) {
+      owner.again = true;
+      return;
+    }
+    owner.flight = true;
+    try {
+      do {
+        owner.again = false;
+        const revision = owner.revision;
+        setLoading(true);
+        setError(null);
+        setPreviewError(null);
+        try {
+          const [page, me] = await Promise.all([
+            getMatches(owner.current),
+            getMe(),
+          ]);
+          if (!owner.current()) return;
+          if (me.id !== currentUserId)
+            throw Error("Your session changed. Refresh your account.");
+          if (revision !== owner.revision) {
+            owner.again = true;
+            continue;
           }
-          return next;
-        });
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load matches.");
-      } finally {
-        setLoading(false);
-      }
-    } while (accountReloadPendingRef.current);
-    loadInFlightRef.current = false;
-  }, [joinRooms, currentUserId]);
-
+          setAccount(me);
+          setMatches(page.matches);
+          matchIds.current = page.matches.map((m) => m.id);
+          joinRooms();
+          setLastReadAt(getReadState(currentUserId));
+          const latest = await Promise.all(
+            page.matches.map(async (match) => {
+              try {
+                const history = await getMatchMessages(match.id, { limit: 1 });
+                if (
+                  !history ||
+                  !Array.isArray(history.messages) ||
+                  !history.messages.every((m) => validMessage(m, match.id))
+                )
+                  throw Error("Invalid preview");
+                return {
+                  id: match.id,
+                  message: history.messages[0],
+                  failed: false,
+                };
+              } catch {
+                return { id: match.id, message: null, failed: true };
+              }
+            }),
+          );
+          if (!owner.current() || revision !== owner.revision) continue;
+          if (latest.some((row) => row.failed))
+            setPreviewError(
+              "Some message previews could not be refreshed. Unread indicators may be out of date.",
+            );
+          setPreviews((previous) => {
+            const next = { ...previous };
+            for (const row of latest)
+              if (row.message && matchIds.current.includes(row.id))
+                next[row.id] = newerPreview(next[row.id], row.message);
+            for (const id of Object.keys(next))
+              if (!matchIds.current.includes(id)) delete next[id];
+            return next;
+          });
+        } catch (err) {
+          if (owner.current())
+            setError(
+              err instanceof Error ? err.message : "Could not load matches.",
+            );
+        }
+      } while (owner.current() && owner.again);
+    } finally {
+      owner.flight = false;
+      if (owner.current()) setLoading(false);
+    }
+  }, [currentUserId, joinRooms]);
   useEffect(() => {
-    const updated = () => {
-      if (loadInFlightRef.current) accountReloadPendingRef.current = true;
-      else void load();
+    const generation = authGeneration();
+    let active = true;
+    const owner = {
+      current: () => active && generation === authGeneration(),
+      flight: false,
+      again: false,
+      revision: 0,
     };
-    window.addEventListener("cm-account-updated", updated);
-    return () => {
-      accountReloadPendingRef.current = false;
-      window.removeEventListener("cm-account-updated", updated);
+    lifetime.current = owner;
+    const socket = getChatSocket(),
+      timers = typingTimers.current;
+    const clearTyping = () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+      setTyping({});
     };
-  }, [load]);
-
-  useEffect(() => {
-    const socket = getChatSocket();
-    const timers = typingTimersRef.current;
-
-    const handleConnect = () => {
-      joinRooms();
-      if (missedLiveUpdatesRef.current) {
-        missedLiveUpdatesRef.current = false;
-        load();
+    const connected = () => {
+      if (owner.current()) {
+        joinRooms();
+        void load();
       }
     };
-    const handleDisconnect = () => {
-      missedLiveUpdatesRef.current = true;
+    const disconnected = () => {
+      if (owner.current()) clearTyping();
     };
-    const handleMatchFound = () => load();
-    const handleMessageNew = (payload: MessageNewPayload) => {
-      if (!matchIdsRef.current.includes(payload.matchId)) return;
+    const found = () => {
+      if (owner.current()) {
+        owner.revision++;
+        void load();
+      }
+    };
+    const message = (payload: unknown) => {
+      if (!owner.current() || !payload || typeof payload !== "object") return;
+      const matchId = (payload as { matchId: string }).matchId;
+      if (
+        !matchIds.current.includes(matchId) ||
+        !validMessage(payload, matchId)
+      )
+        return;
       setPreviews((prev) => ({
         ...prev,
-        [payload.matchId]: {
-          content: payload.content,
-          senderUserId: payload.senderUserId,
-          createdAt: payload.createdAt,
-        },
+        [matchId]: newerPreview(prev[matchId], payload),
       }));
       if (payload.senderUserId !== currentUserId) {
-        const timer = typingTimersRef.current.get(payload.matchId);
-        if (timer) {
-          clearTimeout(timer);
-          typingTimersRef.current.delete(payload.matchId);
-        }
-        setTyping((prev) =>
-          prev[payload.matchId] ? { ...prev, [payload.matchId]: false } : prev,
-        );
+        const timer = timers.get(matchId);
+        if (timer) clearTimeout(timer);
+        timers.delete(matchId);
+        setTyping((prev) => ({ ...prev, [matchId]: false }));
       }
     };
-    const handleTypingStart = (payload: { matchId: string }) => {
-      setTyping((prev) => ({ ...prev, [payload.matchId]: true }));
-      const existing = typingTimersRef.current.get(payload.matchId);
-      if (existing) clearTimeout(existing);
-      typingTimersRef.current.set(
-        payload.matchId,
-        setTimeout(() => {
-          typingTimersRef.current.delete(payload.matchId);
-          setTyping((prev) => ({ ...prev, [payload.matchId]: false }));
-        }, TYPING_OTHER_TIMEOUT_MS),
-      );
-    };
-    const handleTypingStop = (payload: { matchId: string }) => {
-      const existing = typingTimersRef.current.get(payload.matchId);
-      if (existing) {
-        clearTimeout(existing);
-        typingTimersRef.current.delete(payload.matchId);
-      }
+    const stopTyping = (payload: { matchId: string; userId: string }) => {
+      if (
+        !owner.current() ||
+        !payload ||
+        !payload.userId ||
+        payload.userId === currentUserId ||
+        !matchIds.current.includes(payload.matchId)
+      )
+        return;
+      const timer = timers.get(payload.matchId);
+      if (timer) clearTimeout(timer);
+      timers.delete(payload.matchId);
       setTyping((prev) => ({ ...prev, [payload.matchId]: false }));
     };
-    const handleMatchEnded = (payload: MatchEndedPayload) => {
-      setMatches((prev) => prev.filter((m) => m.id !== payload.matchId));
-      matchIdsRef.current = matchIdsRef.current.filter(
+    const startTyping = (payload: { matchId: string; userId: string }) => {
+      if (
+        !owner.current() ||
+        !socket.connected ||
+        !payload ||
+        !payload.userId ||
+        payload.userId === currentUserId ||
+        !matchIds.current.includes(payload.matchId)
+      )
+        return;
+      stopTyping(payload);
+      setTyping((prev) => ({ ...prev, [payload.matchId]: true }));
+      timers.set(
+        payload.matchId,
+        setTimeout(() => {
+          if (owner.current()) stopTyping(payload);
+        }, 7000),
+      );
+    };
+    const ended = (payload: { matchId: string }) => {
+      if (
+        !owner.current() ||
+        !payload ||
+        !matchIds.current.includes(payload.matchId)
+      )
+        return;
+      owner.revision++;
+      matchIds.current = matchIds.current.filter(
         (id) => id !== payload.matchId,
       );
+      setMatches((prev) => prev.filter((m) => m.id !== payload.matchId));
       setPreviews((prev) => {
-        if (!(payload.matchId in prev)) return prev;
+        const next = { ...prev };
+        delete next[payload.matchId];
+        return next;
+      });
+      const timer = timers.get(payload.matchId);
+      if (timer) clearTimeout(timer);
+      timers.delete(payload.matchId);
+      setTyping((prev) => {
         const next = { ...prev };
         delete next[payload.matchId];
         return next;
       });
       clearMatchRead(currentUserId, payload.matchId);
-      setLastReadAt((prev) => {
-        if (!(payload.matchId in prev)) return prev;
-        const next = { ...prev };
-        delete next[payload.matchId];
-        return next;
-      });
+      void load();
     };
-
-    socket.on("connect", handleConnect);
-    socket.on("disconnect", handleDisconnect);
-    socket.on("match:found", handleMatchFound);
-    socket.on("message:new", handleMessageNew);
-    socket.on("typing:start", handleTypingStart);
-    socket.on("typing:stop", handleTypingStop);
-    socket.on("match:ended", handleMatchEnded);
-
-    if (socket.connected) joinRooms();
-
+    const refresh = () => {
+      if (owner.current() && document.visibilityState === "visible")
+        void load();
+    };
+    const read = () => {
+      if (owner.current()) setLastReadAt(getReadState(currentUserId));
+    };
+    socket.on("connect", connected);
+    socket.on("disconnect", disconnected);
+    socket.on("match:found", found);
+    socket.on("message:new", message);
+    socket.on("typing:start", startTyping);
+    socket.on("typing:stop", stopTyping);
+    socket.on("match:ended", ended);
+    window.addEventListener("cm-account-updated", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("cm-chat-seen", read);
+    window.addEventListener("storage", read);
+    read();
+    void load();
     return () => {
-      socket.off("connect", handleConnect);
-      socket.off("disconnect", handleDisconnect);
-      socket.off("match:found", handleMatchFound);
-      socket.off("message:new", handleMessageNew);
-      socket.off("typing:start", handleTypingStart);
-      socket.off("typing:stop", handleTypingStop);
-      socket.off("match:ended", handleMatchEnded);
+      active = false;
+      owner.again = false;
+      socket.off("connect", connected);
+      socket.off("disconnect", disconnected);
+      socket.off("match:found", found);
+      socket.off("message:new", message);
+      socket.off("typing:start", startTyping);
+      socket.off("typing:stop", stopTyping);
+      socket.off("match:ended", ended);
+      window.removeEventListener("cm-account-updated", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("cm-chat-seen", read);
+      window.removeEventListener("storage", read);
       for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
     };
-  }, [joinRooms, load, currentUserId]);
-
-  const refresh = useCallback(() => {
-    const socket = getChatSocket();
-    const needsReload = !socket.connected || missedLiveUpdatesRef.current;
-    if (!needsReload) return;
-    missedLiveUpdatesRef.current = false;
-    load();
-  }, [load]);
-
-  const markSeen = useCallback(
-    (matchId: string) => {
-      const at = previews[matchId]?.createdAt ?? new Date().toISOString();
-      markRead(currentUserId, matchId, at);
-      setLastReadAt((prev) => ({ ...prev, [matchId]: at }));
-    },
-    [currentUserId, previews],
-  );
-
+  }, [currentUserId, joinRooms, load]);
   const unread = useMemo(() => {
     const result: Record<string, boolean> = {};
     for (const match of matches) {
       const preview = previews[match.id];
       if (!preview || preview.senderUserId === currentUserId) continue;
-      const readAt = lastReadAt[match.id];
       result[match.id] =
-        !readAt ||
-        new Date(preview.createdAt).getTime() > new Date(readAt).getTime();
+        !lastReadAt[match.id] ||
+        Date.parse(preview.createdAt) > Date.parse(lastReadAt[match.id]);
     }
     return result;
   }, [matches, previews, lastReadAt, currentUserId]);
-
   return {
     account,
     matches,
     loading,
     error,
-    waitlisted,
-    admissionStatus,
+    previewError,
+    waitlisted: account.waitlisted,
+    admissionStatus: account.admissionStatus,
     previews,
     typing,
     unread,
-    markSeen,
     reload: load,
-    refresh,
+    refresh: load,
   };
 }
