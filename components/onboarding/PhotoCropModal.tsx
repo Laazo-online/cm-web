@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 const FRAME_W = 280;
 const FRAME_H = 373; // 3:4, matching cm-app's crop aspect
@@ -31,7 +31,15 @@ export function PhotoCropModal({
   onReplace,
   onConfirm,
 }: PhotoCropModalProps) {
-  const [imageUrl] = useState(() => (file ? URL.createObjectURL(file) : null));
+  const [imageUrl,setImageUrl] = useState<string|null>(null);
+  const [error,setError] = useState<string|null>(null);
+  const closeRef=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    let active=true,url:string|null=null;
+    void Promise.resolve().then(()=>{if(active&&file){url=URL.createObjectURL(file);setImageUrl(url);}});
+    return()=>{active=false;if(url)URL.revokeObjectURL(url);};
+  },[file]);
+  useEffect(()=>{if(imageUrl)closeRef.current?.focus();},[imageUrl]);
   const [naturalSize, setNaturalSize] = useState<{
     w: number;
     h: number;
@@ -47,14 +55,8 @@ export function PhotoCropModal({
 
   if (!file || !imageUrl) return null;
 
-  // Revoked explicitly at each exit path below, rather than via a
-  // useEffect cleanup — React Strict Mode (on by default for the App
-  // Router since Next 13.5) deliberately double-invokes effects in dev
-  // (mount → cleanup → mount again) to catch exactly this class of bug: a
-  // cleanup-effect revoke fired on that first simulated unmount killed the
-  // blob URL the still-mounted <img> was actively loading, before the real
-  // unmount ever happened. Revoking on explicit user action instead has no
-  // dependency on effect timing, so it can't race the image load.
+  // Creation is deferred past Strict Mode's first effect cleanup. Real
+  // disposal and every explicit exit release the resulting object URL.
   const release = () => {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
   };
@@ -66,9 +68,9 @@ export function PhotoCropModal({
   const displayW = naturalSize ? naturalSize.w * scale : FRAME_W;
   const displayH = naturalSize ? naturalSize.h * scale : FRAME_H;
 
-  const clamp = (value: { x: number; y: number }) => ({
-    x: Math.min(0, Math.max(FRAME_W - displayW, value.x)),
-    y: Math.min(0, Math.max(FRAME_H - displayH, value.y)),
+  const clamp = (value: { x: number; y: number },nextZoom=zoom) => ({
+    x: Math.min(0, Math.max(FRAME_W - (naturalSize?.w??FRAME_W)*baseScale*nextZoom, value.x)),
+    y: Math.min(0, Math.max(FRAME_H - (naturalSize?.h??FRAME_H)*baseScale*nextZoom, value.y)),
   });
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -97,11 +99,11 @@ export function PhotoCropModal({
 
   const handleZoomChange = (nextZoom: number) => {
     setZoom(nextZoom);
-    setOffset((prev) => clamp(prev));
+    setOffset((prev) => clamp(prev,nextZoom));
   };
 
   const handleChoose = () => {
-    if (!naturalSize || !imgRef.current) return;
+    if (!naturalSize || !imgRef.current || error) return;
     const cropX = -offset.x / scale;
     const cropY = -offset.y / scale;
     const cropW = FRAME_W / scale;
@@ -111,7 +113,7 @@ export function PhotoCropModal({
     canvas.width = OUTPUT_W;
     canvas.height = OUTPUT_H;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {setError("Could not crop this photo. Replace the image and try again.");return;}
     ctx.drawImage(
       imgRef.current,
       cropX,
@@ -130,6 +132,7 @@ export function PhotoCropModal({
         // the source blob URL's validity from this point on doesn't matter.
         release();
         if (blob) onConfirm(blob, canvas.toDataURL("image/jpeg", 0.85));
+        else setError("Could not crop this photo. Replace the image and try again.");
       },
       "image/jpeg",
       0.85,
@@ -147,8 +150,16 @@ export function PhotoCropModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-      <div className="flex w-full max-w-100 flex-col items-center gap-5 rounded-[20px] border border-(--border-subtle) bg-(--fern-700) p-6">
+    <div role="dialog" aria-modal="true" aria-label="Crop photo" className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 px-6 py-6" onKeyDown={event=>{
+      if(event.key==="Escape"){event.preventDefault();handleClose();}
+      if(event.key==="Tab"){
+        const items=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),[tabindex="0"]'));
+        const first=items[0],last=items.at(-1);
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+      }
+    }}>
+      <div className="flex max-h-[calc(100dvh-48px)] w-full max-w-100 flex-col items-center gap-5 overflow-y-auto rounded-[20px] border border-(--border-subtle) bg-(--fern-700) p-6">
         <div className="flex w-full items-center justify-between">
           <button
             type="button"
@@ -162,6 +173,7 @@ export function PhotoCropModal({
             type="button"
             onClick={handleClose}
             aria-label="Close"
+            ref={closeRef}
             className="text-2xl leading-none text-(--paper-dim) hover:text-(--sand-300)"
           >
             &#215;
@@ -169,7 +181,9 @@ export function PhotoCropModal({
         </div>
 
         <div
-          className="relative touch-none overflow-hidden rounded-2xl bg-(--fern-800)"
+          role="group" tabIndex={0} aria-label="Photo position. Use arrow keys to move the image."
+          onKeyDown={event=>{const moves:Record<string,{x:number;y:number}>={ArrowLeft:{x:10,y:0},ArrowRight:{x:-10,y:0},ArrowUp:{x:0,y:10},ArrowDown:{x:0,y:-10}};const move=moves[event.key];if(move){event.preventDefault();setOffset(old=>clamp({x:old.x+move.x,y:old.y+move.y}));}}}
+          className="relative shrink-0 touch-none overflow-hidden rounded-2xl bg-(--fern-800) focus-visible:outline-2 focus-visible:outline-(--sand-300)"
           style={{ width: FRAME_W, height: FRAME_H, cursor: "grab" }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -182,6 +196,7 @@ export function PhotoCropModal({
             src={imageUrl}
             alt=""
             draggable={false}
+            onError={()=>setError("Could not read this image. Replace it with a JPEG, PNG or WebP photo.")}
             onLoad={(event) => {
               const el = event.currentTarget;
               setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
@@ -197,6 +212,8 @@ export function PhotoCropModal({
             }}
           />
         </div>
+        {error&&<p role="alert">{error}</p>}
+        <p className="text-sm">Drag the photo or use arrow keys to position it.</p>
 
         <input
           type="range"
@@ -212,6 +229,7 @@ export function PhotoCropModal({
         <button
           type="button"
           onClick={handleChoose}
+          disabled={!naturalSize || !!error}
           className="h-12 w-full rounded-full bg-(--sand-500) text-[15px] font-semibold text-(--accent-text) transition-colors hover:bg-(--sand-400)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >

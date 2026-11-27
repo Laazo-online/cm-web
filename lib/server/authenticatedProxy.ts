@@ -19,8 +19,13 @@ export async function sessionEndpoint(request: NextRequest, socket = false) {
   } finally { tracking.release(); }
 }
 export async function authenticatedProxy(request: NextRequest, path: string, method: "GET" | "POST" | "PATCH" | "DELETE", onboarding = false) {
-  const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)));
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, accountMutation ? 90000 : onboarding && path === "friends/answers" ? 145000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
+  const retake = onboarding && method === "POST" && /^retake\/(dating|friends)$/.test(path) ? path.split("/")[1] : null;
+  const initialFriends = onboarding && method === "POST" && path === "friends/answers";
+  const photo = !onboarding && /^users\/me\/photos(?:\/[123](?:\/upload-url)?)?$/.test(path);
+  const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)) || (photo && method !== "GET"));
+  const accountScope = accountMutation || photo;
+  const upstreamPath = retake === "dating" ? "answers/open" : retake === "friends" ? "friends/answers" : path;
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, retake || initialFriends ? 185000 : accountScope ? 90000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
   const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => ({})) : undefined;
@@ -28,18 +33,21 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
     const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
-    if (scoped && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
-    if (accountMutation && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
+    if ((scoped || retake) && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
+    if (accountScope && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
     let operationStarted = false;
     try {
-      if (accountMutation) {
+      if (accountScope || retake || initialFriends) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
-        if (method === "PATCH") {
+        if (method === "PATCH" || photo || retake || initialFriends) {
           const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
           if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
-          if (status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing matching preferences.", 409);
+          if ((photo || (method === "PATCH" && !onboarding) || retake === "dating") && status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing this profile.", 409);
+          if (retake === "friends" && !status.friends.completed) throw new CmServerError("Complete Friends setup before retaking questions.", 409);
+          if (initialFriends && status.friends.completed) throw new CmServerError("Your Friends profile is complete. Use Retake questions to update it.", 409);
         }
+        if (photo && method === "PATCH" && (!body || typeof body.s3Key !== "string" || !body.s3Key.startsWith(`users/${subject(token)}/`))) throw new CmServerError("Photo key does not belong to this account.", 400);
         if (path === "users/me/unpause" && me.status === "active") {data = me; err = undefined; break;}
       }
       if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {
@@ -59,7 +67,7 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
       }
       if (!current()) throw new CmServerError("Session temporarily unavailable.", 503);
       operationStarted = true;
-      data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${path}${request.nextUrl.search}`, { method, accessToken: token, body }); err = undefined; break; }
+      data = await cmServerAuthedRequest(`${onboarding ? "/onboarding/" : "/"}${upstreamPath}${request.nextUrl.search}`, { method, accessToken: token, body, ...(retake ? {timeoutMs:60000} : {}) }); err = undefined; break; }
     catch (e) {
       err = e;
       if (!(e instanceof CmServerError && e.status === 401) || attempt || !current() || (path === "auth/change-password" && operationStarted)) break;

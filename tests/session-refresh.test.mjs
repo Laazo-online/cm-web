@@ -107,7 +107,7 @@ test("long Friends proxy response survives thirty seconds and logout invalidates
  try {
   for (const shouldInvalidate of [false,true]) {
    let release, entered; const gate=new Promise(r=>release=r), started=new Promise(r=>entered=r); const rt=`rt-friends-${shouldInvalidate}`;
-   globalThis.fetch=async () => {entered(); await gate; return Response.json({success:true,data:{status:"completed"}});};
+   globalThis.fetch=async url => {if(String(url).endsWith("/users/me")) return Response.json({success:true,data:{id:"first",status:"active"}}); if(String(url).endsWith("/onboarding/status")) return Response.json({success:true,data:{onboardingStatus:"not_started",onboardingStep:"not_started",profileStatus:"pending",dating:{started:false},friends:{started:true,completed:false}}}); entered(); await gate; return Response.json({success:true,data:{status:"completed"}});};
    const pending=authenticatedProxy(request(jwt("first"),rt,"POST"),"friends/answers","POST",true); await started; clock+=31000; if (shouldInvalidate) invalidate(rt); release();
    const response=await pending; expect(response.status).toBe(shouldInvalidate ? 503 : 200); if (shouldInvalidate) expect(response.headers.get("set-cookie")).toBeNull();
   }
