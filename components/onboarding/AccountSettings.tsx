@@ -54,7 +54,7 @@ export function AccountSettings({account, datingComplete, busy, onBusyChange, on
     if(result.error){setError(result.error);running.current=false;onBusyChange(false);return;}
     clearSecrets();
     await logout();
-    if(mounted.current && authGeneration()===result.generation!+1)router.replace("/login");
+    if(mounted.current && result.generation!==null && authGeneration()===result.generation+1)router.replace("/login");
   }
   const draft={lookingFor,agePreferenceMin:minimum.trim()?Number(minimum):NaN,agePreferenceMax:maximum.trim()?Number(maximum):NaN};
   const invalidPreferences=preferencesError(draft);

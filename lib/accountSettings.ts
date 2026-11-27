@@ -26,7 +26,8 @@ export function validAccountProfile(value: unknown): value is AccountProfile {
     ["active","paused","suspended","deleted"].includes(a.status) && ["pending","ready","failed"].includes(a.profileStatus) &&
     ["admitted","pending_clearance","on_pause"].includes(a.admissionStatus) && [null,"inactivity_flags","absence"].includes(a.pausedReason) &&
     (a.gender === null || genders.includes(a.gender)) && (a.lookingFor === null || (Array.isArray(a.lookingFor) && a.lookingFor.every(g => genders.includes(g)))) &&
-    [a.age, a.agePreferenceMin, a.agePreferenceMax].every(n => n === null || (Number.isInteger(n) && n >= 0 && n <= 120)) && typeof a.waitlisted === "boolean";
+    (a.age === null || (Number.isInteger(a.age) && a.age >= 0)) &&
+    [a.agePreferenceMin, a.agePreferenceMax].every(n => n === null || (Number.isInteger(n) && n >= 16 && n <= 120)) && typeof a.waitlisted === "boolean";
 }
 export function preferencesError(draft: Preferences): string | null {
   if (!draft.lookingFor.length || new Set(draft.lookingFor).size !== draft.lookingFor.length || draft.lookingFor.some(g => !genders.includes(g))) return "Choose at least one gender preference.";
