@@ -6,8 +6,9 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 - **Current delivery:** WEB-004 — **merged**, provider-confirmed [PR #13](https://github.com/Laazo-online/cm-web/pull/13) into `dev` on 2026-11-27 at `3d5650da7c1960789458731f2b43caa78202830c`.
 - **Current delivery:** WEB-005 — **merged**, provider-confirmed [PR #14](https://github.com/Laazo-online/cm-web/pull/14) into `dev` at `3217237e0cf9dc07680d054f21490f8758ef6f54`, 2026-11-27T11:12:52Z.
-- **Current task:** WEB-006 own photos, retakes and pitch state — `pr_open`, [PR #15](https://github.com/Laazo-online/cm-web/pull/15) against `dev`, on `feat/web-006-profile-retakes`. No agent merge or deployment is authorized.
-- **Next action:** user review/merge of PR #15, then reconcile provider state before selecting WEB-007.
+- **Current delivery:** WEB-006 — **merged**, provider-confirmed [PR #15](https://github.com/Laazo-online/cm-web/pull/15) into `dev` at `5032f574d1d5e66dcad67e4654b8f121a9a0644b`, 2026-11-27T11:56:20Z.
+- **Current task:** WEB-007 Dating chat recovery — `implementing`, branch `feat/web-007-chat-recovery` from that merged `dev`. No open task PR exists. No agent merge or deployment.
+- **Next action:** implement/verify WEB-007, then open its PR against `dev`.
 - **2026-11-25 execution authorization:** the user requested direct completion without subagent development, then explicitly permitted pairing further WEB tasks in the same PR or stacking PRs/commits while away. Continue in backlog order with stacked task PRs; record their actual base/dependency and keep this ledger authoritative. This overrides the sequential pre-merge stop and further subagent implementation/review routing for this run; no fresh independent review is claimed.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
 - **Reference revisions:** cm-app `fix/friends-unmatch` at `6e85f06` (one commit ahead of local dev), cm-server `dev` at `9686480`. Verify future tasks against updated references.
@@ -51,7 +52,7 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ### WEB-006 evidence
 
-- Status: `pr_open`, [PR #15](https://github.com/Laazo-online/cm-web/pull/15) against `dev`. Design: [WEB-006 design](superpowers/specs/2026-11-27-web-006-photos-retakes-design.md). Plan: [WEB-006 plan](superpowers/plans/2026-11-27-web-006-photos-retakes.md).
+- Status: `merged`, provider-confirmed [PR #15](https://github.com/Laazo-online/cm-web/pull/15) into `dev` at `5032f574d1d5e66dcad67e4654b8f121a9a0644b`, 2026-11-27T11:56:20Z. Verification below predates merge. Design: [WEB-006 design](superpowers/specs/2026-11-27-web-006-photos-retakes-design.md). Plan: [WEB-006 plan](superpowers/plans/2026-11-27-web-006-photos-retakes.md).
 - Base / branch: `dev` at `3217237e0cf9dc07680d054f21490f8758ef6f54` / `feat/web-006-profile-retakes`. PR #14 is confirmed merged; reviewed implementation `77ae36dfe03afd1053503c6963afd5956458136e`. Use PR metadata for the bookkeeping head. Server/app contract references remain `9686480` / `6e85f06`.
 - Scope: own-photo read/replacement with crop/upload recovery, explicit Dating/Friends retakes, mode-specific acknowledgment/pitch state and protection for new paths. No general own-pitch/version endpoint exists, so existing completion cannot confirm a retake revision. Direct implementation/review follows the user's continuing no-subagent authorization.
 - Inherited baseline: 79 tests / 1,430 assertions, typegen/typecheck/lint/build/diff checks pass; one existing font warning.
@@ -61,6 +62,13 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 - Repairs and review: focused behavioral tests failed before implementation and passed afterward. Browser QA exposed duplicate initial photo reads in Strict Mode, repaired with deferred loading. Crop object-URL cleanup, focus containment, Escape/arrow controls, zoom clamping and invalid decode/canvas recovery were verified. Repeated unconfirmed submissions reset their retry timer; refresh replay rechecks ownership. The coordinator reviewed the final implementation against the design and unchanged server/app contracts, directly under the user's no-subagent authorization; no fresh independent-agent clearance is claimed.
 - Limits and next action: fixtures are not live accounts or real generation/storage. In-app browser bootstrap failed with missing `sandboxPolicy` metadata, so local Chromium was used. Browser QA used the permitted webpack development server; production compilation passed, but prior automatic execution review rejected production-server startup. Runtime/tab ownership does not provide distributed idempotency across reloads, independent tabs or runtimes; interrupted uploads can leave unconfirmed storage objects. No server/app changes, deployment or merge. Next: user review/merge of PR #15 and provider reconciliation before WEB-007.
 - Remote check at reviewed head `77ae36d`: Vercel failed with provider description "Cannot deploy from a private GitHub organization repository on the Hobby plan". This is the existing hosting account restriction; local production compilation passed. Deployment remains unverified; use provider metadata for the current PR head/check state.
+
+### WEB-007 work in progress
+
+- Status: `implementing`. Design: [WEB-007 design](superpowers/specs/2026-11-27-web-007-chat-recovery-design.md). Plan: [WEB-007 plan](superpowers/plans/2026-11-27-web-007-chat-recovery.md).
+- Base / branch: `dev` at `5032f574d1d5e66dcad67e4654b8f121a9a0644b` / `feat/web-007-chat-recovery`. PR #15 confirmed merged; provider reports no open PRs. Server/app references remain `9686480` / `6e85f06`.
+- Scope: Dating chat join/reconnect/history/send/typing/unread recovery and locale-sensitive hydration. Reveal/moderation details remain WEB-008. Direct implementation/review follows the user's no-subagent instruction.
+- Baseline: randomized suite passes 91 tests / 1,500 assertions across 20 files on merged WEB-006. Current task implementation and browser/build checks remain pending.
 
 ## Workflow
 
