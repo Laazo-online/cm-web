@@ -70,6 +70,7 @@ export function AccountModes({
         setSubject(s.subject);
         setAccount(me);
         setError(null);
+        if(["active","paused"].includes(me.status))window.dispatchEvent(new CustomEvent("cm-account-session-restored",{detail:{subject:s.subject,generation:authGeneration()}}));
       } catch (e) {
         if (current()) {
           setAccount(null);

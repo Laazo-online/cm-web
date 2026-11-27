@@ -1,32 +1,54 @@
-// Per-user, per-match "last seen" timestamps, used only to derive the
-// matches list's unread dot. Namespaced by userId so two accounts signing
-// in on the same browser don't bleed unread state into each other.
-function storageKey(userId: string): string {
+﻿// Browser-local, per-user/match unread timestamps. No read-receipt events.
+const memory = new Map<string, Record<string, string>>();
+function storageKey(userId: string) {
   return `cm:lastRead:${userId}`;
 }
-
+function valid(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
 export function getReadState(userId: string): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const raw = window.localStorage.getItem(storageKey(userId));
-  if (!raw) return {};
+  const state = { ...memory.get(userId) };
   try {
-    return JSON.parse(raw) as Record<string, string>;
+    const parsed: unknown = JSON.parse(
+      window.localStorage.getItem(storageKey(userId)) ?? "{}",
+    );
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      for (const [key, value] of Object.entries(parsed)) {
+        if (
+          valid(value) &&
+          (!state[key] || Date.parse(value) > Date.parse(state[key]))
+        )
+          Object.defineProperty(state, key, {
+            value,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+          });
+      }
   } catch {
-    return {};
+    /* Storage can be disabled; this tab retains its observed timestamps. */
   }
+  memory.set(userId, state);
+  return { ...state };
 }
-
-export function markRead(userId: string, matchId: string, at: string): void {
-  if (typeof window === "undefined") return;
+function write(userId: string, state: Record<string, string>) {
+  memory.set(userId, state);
+  try {
+    window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
+  } catch {}
+  window.dispatchEvent(new CustomEvent("cm-chat-seen", { detail: { userId } }));
+}
+export function markRead(userId: string, matchId: string, at: string) {
+  if (typeof window === "undefined" || !valid(at)) return;
   const state = getReadState(userId);
-  state[matchId] = at;
-  window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
+  if (state[matchId] && Date.parse(state[matchId]) >= Date.parse(at)) return;
+  write(userId, { ...state, [matchId]: at });
 }
-
-export function clearMatchRead(userId: string, matchId: string): void {
+export function clearMatchRead(userId: string, matchId: string) {
   if (typeof window === "undefined") return;
   const state = getReadState(userId);
   if (!(matchId in state)) return;
   delete state[matchId];
-  window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
+  write(userId, state);
 }

@@ -12,25 +12,33 @@ export function Composer({
   onCancelReply,
   onSend,
   onTyping,
+  onStopTyping,
+  disabled = false,
 }: {
   replyTo: ChatMessage | null;
   currentUserId: string;
   otherDisplayHandle: string;
   onCancelReply: () => void;
-  onSend: (text: string) => void;
+  onSend: (text: string) => boolean;
   onTyping: () => void;
+  onStopTyping: () => void;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState("");
-  const canSend = text.trim().length > 0;
+  const canSend = !disabled && text.trim().length > 0 && text.length <= 2000;
 
   const submit = () => {
     if (!canSend) return;
-    onSend(text);
-    setText("");
+    if (onSend(text)) setText("");
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229
+    ) {
       event.preventDefault();
       submit();
     }
@@ -41,7 +49,9 @@ export function Composer({
       {replyTo && (
         <ReplyPreviewBar
           senderLabel={
-            replyTo.senderUserId === currentUserId ? "yourself" : otherDisplayHandle
+            replyTo.senderUserId === currentUserId
+              ? "yourself"
+              : otherDisplayHandle
           }
           content={replyTo.content}
           onDismiss={onCancelReply}
@@ -50,10 +60,14 @@ export function Composer({
       <div className="flex items-end gap-3">
         <div className="flex min-w-0 flex-1 items-end gap-2.5 rounded-3xl border border-(--border-subtle) bg-(--fern-700) py-1 pl-4.5 pr-1.5">
           <textarea
+            aria-label="Message"
+            maxLength={2000}
+            onBlur={onStopTyping}
             value={text}
             onChange={(event) => {
               setText(event.target.value);
-              onTyping();
+              if (event.target.value.trim()) onTyping();
+              else onStopTyping();
             }}
             onKeyDown={handleKeyDown}
             rows={1}

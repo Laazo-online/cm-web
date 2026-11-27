@@ -76,6 +76,14 @@ export async function deleteOwnAccount(subject: string): Promise<{generation: nu
   finally {
     endAuthTransition(ticket);
     if (invalid && typeof window !== "undefined") window.dispatchEvent(new Event("cm-session-invalid"));
-    else if (!deleted && authGeneration() === ticket) reconnectChatSocket();
+    else if (!deleted && authGeneration() === ticket) {
+      try {
+        const {response,json}=await sessionJson("/api/cm/users/me");
+        if(authGeneration()===ticket && response.ok && json?.success===true && json.data?.id===subject && ["active","paused"].includes(json.data?.status)) {
+          if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("cm-account-session-restored",{detail:{subject,generation:ticket}}));
+          reconnectChatSocket();
+        }
+      } catch {/* Retain the original failure; an unverified session stays paused. */}
+    }
   }
 }

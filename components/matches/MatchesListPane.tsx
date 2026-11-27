@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMatches } from "@/hooks/useMatches";
 import { parseMessageContent } from "@/lib/chatReply";
 import { IconSearch } from "@/components/icons";
@@ -29,7 +29,7 @@ export function MatchesListPane({
     previews,
     typing,
     unread,
-    markSeen,
+    previewError,
     reload,
     admissionStatus,
     waitlisted,
@@ -40,10 +40,6 @@ export function MatchesListPane({
     admissionStatus: initialAdmissionStatus,
   });
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const visibleMatches = q
@@ -53,7 +49,8 @@ export function MatchesListPane({
           ? parseMessageContent(previews[match.id].content).text
           : (match.otherParticipant?.pitch ?? "");
         return (
-          handle.toLowerCase().includes(q) || previewText.toLowerCase().includes(q)
+          handle.toLowerCase().includes(q) ||
+          previewText.toLowerCase().includes(q)
         );
       })
     : matches;
@@ -69,6 +66,30 @@ export function MatchesListPane({
         </span>
       </div>
       {admissionStatus === "on_pause" && <PausedBanner />}
+      {error && matches.length > 0 && (
+        <p role="alert" className="px-5 py-3 text-sm text-(--paper-dim)">
+          {error}{" "}
+          <button
+            className="underline"
+            disabled={loading}
+            onClick={() => void reload()}
+          >
+            Retry matches
+          </button>
+        </p>
+      )}
+      {previewError && (
+        <p role="alert" className="px-5 py-3 text-sm text-(--paper-dim)">
+          {previewError}{" "}
+          <button
+            className="underline"
+            disabled={loading}
+            onClick={() => void reload()}
+          >
+            Retry previews
+          </button>
+        </p>
+      )}
       {matches.length > 0 && (
         <div className="px-4 pt-3 pb-2">
           <div className="flex h-10.5 items-center gap-2.5 rounded-xl border border-(--border-subtle) bg-(--fern-900) px-3.5">
@@ -93,7 +114,7 @@ export function MatchesListPane({
               Loading…
             </p>
           </div>
-        ) : error ? (
+        ) : error && matches.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             <p
               className="text-sm text-(--paper-dim)"
@@ -111,7 +132,10 @@ export function MatchesListPane({
             </button>
           </div>
         ) : matches.length === 0 && accountMessage(account, true) ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><p>{accountMessage(account, true)}</p><button onClick={reload}>Refresh status</button></div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+            <p>{accountMessage(account, true)}</p>
+            <button onClick={reload}>Refresh status</button>
+          </div>
         ) : matches.length === 0 ? (
           <EmptyState
             paused={admissionStatus === "on_pause"}
@@ -136,7 +160,7 @@ export function MatchesListPane({
                 preview={previews[match.id]}
                 isTyping={Boolean(typing[match.id])}
                 isUnread={Boolean(unread[match.id])}
-                onOpen={() => markSeen(match.id)}
+                onOpen={() => {}}
               />
             ))}
           </div>

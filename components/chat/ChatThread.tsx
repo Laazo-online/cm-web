@@ -36,6 +36,17 @@ export function ChatThread({
     replyTo,
     setReplyTo,
     notifyTyping,
+    stopTyping,
+    canSend,
+    connectionError,
+    syncError,
+    syncing,
+    historyError,
+    sendError,
+    reconnect,
+    resync,
+    markSeen,
+    ended,
   } = useChat(matchId, me.id, {
     messages: initialMessages,
     nextCursor: initialNextCursor,
@@ -58,6 +69,30 @@ export function ChatThread({
         revealed={reveal.status.revealed}
         onOpenReveal={() => setRevealOpen(true)}
       />
+      {(connectionError || syncError || sendError || syncing) && (
+        <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
+          {connectionError && (
+            <p role="status">
+              {connectionError}{" "}
+              {!ended && (
+                <button className="underline" onClick={reconnect}>
+                  Reconnect chat
+                </button>
+              )}
+            </p>
+          )}
+          {syncError && (
+            <p role="alert">
+              Messages may be out of date: {syncError}{" "}
+              <button className="underline" onClick={() => void resync()}>
+                Retry message refresh
+              </button>
+            </p>
+          )}
+          {sendError && <p role="alert">{sendError}</p>}
+          {syncing && <p role="status">Refreshing messages…</p>}
+        </div>
+      )}
       <div className="flex-1 overflow-hidden">
         <MessageList
           messages={messages}
@@ -70,6 +105,8 @@ export function ChatThread({
           onLoadOlder={loadOlder}
           onReply={setReplyTo}
           onRetry={retryMessage}
+          historyError={historyError}
+          onSeen={markSeen}
         />
       </div>
       <Composer
@@ -79,6 +116,8 @@ export function ChatThread({
         onCancelReply={() => setReplyTo(null)}
         onSend={sendMessage}
         onTyping={notifyTyping}
+        onStopTyping={stopTyping}
+        disabled={!canSend}
       />
       {revealOpen && (
         <RevealModal

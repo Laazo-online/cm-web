@@ -52,6 +52,7 @@ export default async function ChatThreadPage({
 
   return (
     <ChatThread
+      key={matchId}
       matchId={matchId}
       initialMessages={messagePage.messages}
       initialNextCursor={messagePage.nextCursor ?? null}

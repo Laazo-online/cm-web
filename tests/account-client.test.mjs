@@ -32,3 +32,10 @@ test("failed deletion releases transition without claiming success",async()=>{
  const {deleteOwnAccount}=await import("../lib/accountSettings");globalThis.fetch=async()=>{throw new Error("lost response");};const result=await deleteOwnAccount("a");expect(result.error).toContain("confirm");
  const next=await beginAuthTransition();expect(next).not.toBeNull();endAuthTransition(next);
 });
+test("failed deletion restores guarded clients only after revalidating the same available account",async()=>{
+ const {deleteOwnAccount}=await import("../lib/accountSettings");const previous=globalThis.window;const events=[];globalThis.window={dispatchEvent:event=>events.push(event)};
+ try{for(const verified of [{id:"a",status:"active"},{id:"b",status:"active"},{id:"a",status:"suspended"}]){
+   events.length=0;globalThis.fetch=async(url,init)=>init?.method==="DELETE"?Response.json({success:false,error:"Unavailable"},{status:503}):Response.json({success:true,data:verified});
+   const result=await deleteOwnAccount("a");expect(result.error).toBe("Unavailable");const restored=events.filter(e=>e.type==="cm-account-session-restored");expect(restored.length).toBe(verified.id==="a"&&verified.status==="active"?1:0);if(restored.length)expect(restored[0].detail).toEqual({subject:"a",generation:result.generation});
+ }}finally{globalThis.window=previous;}
+});

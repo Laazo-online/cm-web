@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MatchListItem, MatchPreview } from "@/lib/matchesApi";
 import { parseMessageContent } from "@/lib/chatReply";
-import { formatRowTime } from "@/lib/chatTime";
+import { LocalTime } from "@/components/chat/LocalTime";
 import { avatarForHandle } from "@/lib/avatars";
 
 export function MatchRow({
@@ -28,9 +28,7 @@ export function MatchRow({
     : preview
       ? parseMessageContent(preview.content).text
       : (match.otherParticipant?.pitch ?? "");
-  const time = preview
-    ? formatRowTime(preview.createdAt)
-    : formatRowTime(match.createdAt);
+  const time = preview?.createdAt ?? match.createdAt;
 
   return (
     <Link
@@ -58,7 +56,7 @@ export function MatchRow({
             className="flex-none text-[11px] text-(--smoke-dim)"
             style={{ fontFamily: "var(--font-lz-mono)" }}
           >
-            {time}
+            <LocalTime value={time} kind="row" />
           </span>
         </div>
         <div className="mt-[3px] flex items-center justify-between gap-2">
@@ -71,7 +69,10 @@ export function MatchRow({
             {snippet}
           </span>
           {isUnread && (
-            <span className="h-[9px] w-[9px] flex-none rounded-full bg-(--sand-500)" />
+            <span
+              aria-label="Unread messages"
+              className="h-[9px] w-[9px] flex-none rounded-full bg-(--sand-500)"
+            />
           )}
         </div>
       </div>

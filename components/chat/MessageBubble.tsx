@@ -2,7 +2,7 @@
 
 import type { ChatMessage } from "@/hooks/useChat";
 import { parseMessageContent, truncateForQuote } from "@/lib/chatReply";
-import { formatMessageTime } from "@/lib/chatTime";
+import { LocalTime } from "./LocalTime";
 import { IconReply } from "@/components/icons";
 
 export function MessageBubble({
@@ -60,7 +60,9 @@ export function MessageBubble({
                   color: isOwn ? "rgba(44,51,45,.85)" : "var(--period)",
                 }}
               >
-                {quote.senderUserId === currentUserId ? "you" : otherDisplayHandle}
+                {quote.senderUserId === currentUserId
+                  ? "you"
+                  : otherDisplayHandle}
               </span>
               <span className="mt-0.5 block truncate text-[13px] opacity-80">
                 {truncateForQuote(quote.text)}
@@ -75,17 +77,24 @@ export function MessageBubble({
               color: isOwn ? "rgba(44,51,45,.6)" : "var(--smoke-dim)",
             }}
           >
-            {formatMessageTime(message.createdAt)}
+            <LocalTime value={message.createdAt} />
           </p>
         </div>
       </div>
-      {message.status === "error" && (
+      {message.status === "sending" && (
+        <p role="status" className="mt-1 text-xs text-(--smoke-dim)">
+          Sending…
+        </p>
+      )}
+      {(message.status === "error" || message.status === "unconfirmed") && (
         <button
           type="button"
           onClick={onRetry}
           className="mt-1 text-xs text-(--danger)"
         >
-          Didn’t send · Tap to retry
+          {message.status === "unconfirmed"
+            ? "Delivery unconfirmed · Retry same message"
+            : `${message.error || "Message rejected"} · Retry`}
         </button>
       )}
     </div>
