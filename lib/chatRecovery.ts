@@ -168,13 +168,15 @@ export class ChatController {
         void this.sync();
       }),
       on("room:error", (p: { matchId?: string; message?: string }) => {
-        if (p?.matchId !== this.matchId) return;
+        if (p?.matchId !== this.matchId || this.joinTimer === undefined) return;
         if (this.joinTimer) this.cancel(this.joinTimer);
         this.joinTimer = undefined;
         this.update({
           canSend: false,
           connectionError:
-            p.message || "Could not join this chat. Please reconnect.",
+            typeof p.message === "string"
+              ? p.message
+              : "Could not join this chat. Please reconnect.",
         });
       }),
       on("message:new", (p: Message) => {
@@ -283,6 +285,7 @@ export class ChatController {
       connectionError: "This match is no longer active.",
     });
   }
+  markEnded = () => this.end();
   private clearOtherTyping() {
     if (this.incomingTyping) this.cancel(this.incomingTyping);
     this.incomingTyping = undefined;

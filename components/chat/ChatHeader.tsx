@@ -3,19 +3,26 @@
 import { useState } from "react";
 import { BackToMatchesLink } from "@/components/matches/BackToMatchesLink";
 import { avatarForHandle } from "@/lib/avatars";
-import { IconDotsVertical, IconEyeClosed, IconSparkle } from "@/components/icons";
+import {
+  IconDotsVertical,
+  IconEyeClosed,
+  IconSparkle,
+} from "@/components/icons";
 import { OverflowMenu } from "./OverflowMenu";
+import type { ModerationAction } from "@/lib/threadActions";
 
 export function ChatHeader({
-  matchId,
   displayHandle,
   revealed,
   onOpenReveal,
+  onChooseAction,
+  actionBusy,
 }: {
-  matchId: string;
   displayHandle: string;
   revealed: boolean;
   onOpenReveal: () => void;
+  onChooseAction: (kind: ModerationAction) => void;
+  actionBusy: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -66,7 +73,14 @@ export function ChatHeader({
           <IconDotsVertical size={18} />
         </button>
         {menuOpen && (
-          <OverflowMenu matchId={matchId} onClose={() => setMenuOpen(false)} />
+          <OverflowMenu
+            disabled={actionBusy}
+            onChoose={(kind) => {
+              onChooseAction(kind);
+              setMenuOpen(false);
+            }}
+            onClose={() => setMenuOpen(false)}
+          />
         )}
       </div>
     </div>

@@ -9,6 +9,8 @@ import {
 } from "@/lib/onboarding";
 import { getDatingGateStatus } from "@/lib/server/datingGate";
 import type { MessagePage, PitchCardData, RevealStatus } from "@/lib/chatApi";
+import { CmServerError } from "@/lib/server/cmServer";
+import { validRevealStatus } from "@/lib/threadActionContracts";
 
 export default async function ChatThreadPage({
   params,
@@ -30,7 +32,7 @@ export default async function ChatThreadPage({
 
   let messagePage: MessagePage;
   let pitchCard: PitchCardData | null;
-  let revealStatus: RevealStatus;
+  let revealStatus: RevealStatus | null;
   try {
     [messagePage, pitchCard, revealStatus] = await Promise.all([
       cmServerAuthedRequest<MessagePage>(`/matches/${matchId}/messages`, {
@@ -44,7 +46,13 @@ export default async function ChatThreadPage({
       cmServerAuthedRequest<RevealStatus>(`/matches/${matchId}/reveal-status`, {
         method: "GET",
         accessToken,
-      }),
+      })
+        .then((value) => (validRevealStatus(value) ? value : null))
+        .catch((error) => {
+          if (error instanceof CmServerError && error.status === 401)
+            throw error;
+          return null;
+        }),
     ]);
   } catch (err) {
     return await handleSsrFailure(err);

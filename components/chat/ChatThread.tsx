@@ -1,14 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@/hooks/useChat";
-import { useReveal } from "@/hooks/useReveal";
+import { useThreadActions } from "@/hooks/useThreadActions";
+import type { ModerationAction } from "@/lib/threadActions";
+import { ThreadActionDialog } from "./ThreadActionDialog";
+import Link from "next/link";
 import { useCurrentUser } from "@/components/matches/CurrentUserContext";
 import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
+
+function EndedThread() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <main className="flex h-full w-full flex-col items-center justify-center gap-5 p-6 text-center text-(--paper-dim)">
+      <h1 ref={heading} tabIndex={-1} className="text-2xl text-(--sand-300)">
+        This match has ended
+      </h1>
+      <p>This conversation is no longer available.</p>
+      <Link
+        className="rounded-full border border-(--border-subtle) px-5 py-3"
+        href="/matches"
+      >
+        Return to matches
+      </Link>
+    </main>
+  );
+}
 
 export function ChatThread({
   matchId,
@@ -21,7 +45,7 @@ export function ChatThread({
   initialMessages: Message[];
   initialNextCursor: string | null;
   initialPitchCard: PitchCardData | null;
-  initialRevealStatus: RevealStatus;
+  initialRevealStatus: RevealStatus | null;
 }) {
   const me = useCurrentUser();
   const {
@@ -47,6 +71,7 @@ export function ChatThread({
     resync,
     markSeen,
     ended,
+    markEnded,
   } = useChat(matchId, me.id, {
     messages: initialMessages,
     nextCursor: initialNextCursor,
@@ -56,19 +81,53 @@ export function ChatThread({
   // photo:revealed) run for the whole lifetime of the open thread, not just
   // while the modal happens to be open — otherwise an event that arrives
   // while it's closed is silently missed.
-  const reveal = useReveal(matchId, initialRevealStatus);
-  const [revealOpen, setRevealOpen] = useState(false);
+  const reveal = useThreadActions(
+    matchId,
+    me.id,
+    initialRevealStatus,
+    canSend,
+    ended,
+    markEnded,
+  );
+  const [dialog, setDialog] = useState<ModerationAction | null>(null);
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
+
+  if (ended || reveal.ended) return <EndedThread />;
 
   return (
     <div className="flex h-full w-full flex-col">
       <ChatHeader
-        matchId={matchId}
         displayHandle={displayHandle}
-        revealed={reveal.status.revealed}
-        onOpenReveal={() => setRevealOpen(true)}
+        revealed={!!reveal.status?.revealed}
+        onOpenReveal={reveal.owner.open}
+        actionBusy={!!reveal.busy || !!reveal.uncertain}
+        onChooseAction={setDialog}
       />
+      {(reveal.busy || reveal.uncertain) && (
+        <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
+          {reveal.busy ? (
+            <p role="status">
+              Waiting for {reveal.busy === "consent" ? "consent" : reveal.busy}{" "}
+              confirmation…
+            </p>
+          ) : (
+            <p role="alert">{reveal.actionError}</p>
+          )}
+          <button
+            className="mt-2 underline"
+            onClick={() =>
+              reveal.busy === "consent" || reveal.uncertain === "consent"
+                ? reveal.owner.open()
+                : setDialog(
+                    (reveal.busy || reveal.uncertain) as ModerationAction,
+                  )
+            }
+          >
+            View action
+          </button>
+        </div>
+      )}
       {(connectionError || syncError || sendError || syncing) && (
         <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
           {connectionError && (
@@ -119,16 +178,25 @@ export function ChatThread({
         onStopTyping={stopTyping}
         disabled={!canSend}
       />
-      {revealOpen && (
+      {reveal.open && (
         <RevealModal
-          status={reveal.status}
-          photos={reveal.photos}
-          loadingPhotos={reveal.loadingPhotos}
-          error={reveal.error}
-          requestReveal={reveal.requestReveal}
-          onClose={() => setRevealOpen(false)}
+          state={reveal}
+          canSend={canSend}
+          onConsent={() => reveal.owner.submit("consent")}
+          onRefresh={() => void reveal.owner.refreshStatus()}
+          onRefreshPhotos={() => void reveal.owner.refreshPhotos(true)}
+          onImageError={reveal.owner.imageFailed}
+          onClose={reveal.owner.close}
         />
       )}
+      <ThreadActionDialog
+        kind={dialog}
+        state={reveal}
+        canSend={canSend}
+        onClose={() => setDialog(null)}
+        onCheck={() => void reveal.owner.checkMatch()}
+        onSubmit={reveal.owner.submit}
+      />
     </div>
   );
 }

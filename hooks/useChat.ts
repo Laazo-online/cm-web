@@ -105,6 +105,7 @@ export function useChat(
     sendMessage,
     markSeen,
     reconnect,
+    markEnded: owner.markEnded,
     loadOlder: owner.older,
     retryMessage: owner.retry,
     notifyTyping: owner.notifyTyping,
