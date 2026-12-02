@@ -60,6 +60,8 @@ export function actionPayload(
       },
     };
   }
+  if (kind !== "consent" && kind !== "block")
+    throw Error("Unsupported chat action.");
   return {
     event: kind === "consent" ? "photo:request" : "block:user",
     body: { matchId },

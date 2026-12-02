@@ -76,6 +76,7 @@ function fixture(deps = {}, initial = empty) {
   return { owner, socket, timers, advance, dispose, ended: () => ended };
 }
 test("report/unmatch wire bodies match current reason contracts and trim only other details", () => {
+  expect(() => actionPayload("match", "invalid")).toThrow();
   expect(actionPayload("match", "report", "other", "  evidence  ")).toEqual({
     event: "report:user",
     body: { matchId: "match", reason: "other", details: "evidence" },

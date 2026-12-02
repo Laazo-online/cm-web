@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@/hooks/useChat";
 import { useThreadActions } from "@/hooks/useThreadActions";
 import type { ModerationAction } from "@/lib/threadActions";
@@ -12,6 +12,27 @@ import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
+
+function EndedThread() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <main className="flex h-full w-full flex-col items-center justify-center gap-5 p-6 text-center text-(--paper-dim)">
+      <h1 ref={heading} tabIndex={-1} className="text-2xl text-(--sand-300)">
+        This match has ended
+      </h1>
+      <p>This conversation is no longer available.</p>
+      <Link
+        className="rounded-full border border-(--border-subtle) px-5 py-3"
+        href="/matches"
+      >
+        Return to matches
+      </Link>
+    </main>
+  );
+}
 
 export function ChatThread({
   matchId,
@@ -72,19 +93,7 @@ export function ChatThread({
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
 
-  if (ended || reveal.ended)
-    return (
-      <main className="flex h-full w-full flex-col items-center justify-center gap-5 p-6 text-center text-(--paper-dim)">
-        <h1 className="text-2xl text-(--sand-300)">This match has ended</h1>
-        <p>This conversation is no longer available.</p>
-        <Link
-          className="rounded-full border border-(--border-subtle) px-5 py-3"
-          href="/matches"
-        >
-          Return to matches
-        </Link>
-      </main>
-    );
+  if (ended || reveal.ended) return <EndedThread />;
 
   return (
     <div className="flex h-full w-full flex-col">
