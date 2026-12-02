@@ -1,6 +1,6 @@
 # WEB-008 reveal recovery and moderation
 
-Base: merged WEB-007 `dev` at `5bd868b3e958b36c60c944ed6a5e747753a54b3e`. Server `9686480`, native app `6e85f06`. [Ledger](../../WEB_PARITY.md). Direct execution under existing authorization; no subagents or additional approval gate.
+Base: merged WEB-007 `dev` at `5bd868b3e958b36c60c944ed6a5e747753a54b3e`. Inspected local server `9686480`, native app `6e85f06`; fetched server `origin/dev` `58d4f29f4d71c0fd30a237476d5cda98831d2352` and native `origin/dev` `1741b3a899bb9bd816ff047c4833c83621d4f639` on 2026-12-02. Relevant Dating reveal/moderation/status/history protocol files are unchanged in the newer server; the native tree is identical. No server/native worktree files were changed. [Ledger](../../WEB_PARITY.md). Direct execution under existing authorization; no subagents or additional approval gate.
 
 ## Contracts
 
@@ -28,4 +28,4 @@ Reveal status loading is independent of SSR chat/history/pitch loading: a reveal
 
 Demonstrate red/green behavioral tests for exact payloads, all reason mappings, no optimistic consent, no offline/duplicate emit, bounded missing acknowledgments, monotonic status races, unscoped errors, stable action ownership, explicit status-only retry gating, ended-view cleanup and stale lifecycle/photo outcomes. Verify desktop/mobile client/BFF with isolated HTTP/socket/image fixtures: missed events, first/second consent, outages/expiry, all action types, report draft retention, timeouts, disconnect/reconnect, stale navigation/account generations, keyboard/focus/scroll and generic end handling. Run full randomized tests, typegen/typecheck/lint/build/diff/document links, then directly review final source. Record exact evidence and gaps in the ledger; open a PR against `dev`, only the user merges/deploys.
 
-No backend/native changes, new moderation endpoint, protobuf requirement, presence/read receipts, persistent private data or distributed idempotency. Runtime ownership cannot coordinate independent tabs/runtimes; outcome correlation is limited by the current protocol. Fixtures do not prove live moderation/report delivery, real storage expiry or production account behavior. Revert this task as a unit; no migrations or destructive rollback.
+No backend/native changes, new moderation endpoint, protobuf requirement, presence/read receipts, persistent private data or distributed idempotency. Ownership is per mounted thread and cannot coordinate route remounts, full reloads or independent tabs/runtimes; outcome correlation is limited by the current protocol. Fixtures do not prove live moderation/report delivery, real storage expiry or production account behavior. Revert this task as a unit; no migrations or destructive rollback.
