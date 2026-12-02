@@ -349,6 +349,19 @@ test("default browser timers are invoked without rebinding their native receiver
     globalThis.clearTimeout = clear;
   }
 });
+test("a scoped shared error cannot disable an already joined chat", async () => {
+  const f = fixture();
+  f.join();
+  await f.owner.sync();
+  f.socket.receive("room:error", {
+    matchId: "match",
+    code: "INVALID_REASON",
+    message: "An action failed",
+  });
+  expect(f.owner.snapshot().canSend).toBe(true);
+  expect(f.owner.snapshot().ended).toBe(false);
+  f.dispose();
+});
 test("a scoped inactive-match send rejection prevents further sends", async () => {
   const f = fixture();
   f.join();
