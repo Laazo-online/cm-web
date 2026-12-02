@@ -5,7 +5,7 @@ const CM_SERVER_URL = process.env.CM_SERVER_URL;
 export class CmServerError extends Error {
   status: number;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number,public code?: unknown,public details?: unknown) {
     super(message);
     this.status = status;
   }
@@ -19,6 +19,8 @@ interface CmServerEnvelope<T> {
   success: boolean;
   data?: T;
   error?: unknown;
+  code?: unknown;
+  details?: unknown;
 }
 
 async function parseCmServerResponse<T>(response: Response, requireData = false): Promise<T> {
@@ -28,7 +30,7 @@ async function parseCmServerResponse<T>(response: Response, requireData = false)
   if (!response.ok || json?.success !== true || (requireData && !("data" in json))) {
     const message =
       typeof json?.error === "string" ? json.error : "Request failed";
-    throw new CmServerError(message, response.ok ? 502 : response.status || 500);
+    throw new CmServerError(message, response.ok ? 502 : response.status || 500,json?.code,json?.details);
   }
   return json.data as T;
 }

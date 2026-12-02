@@ -14,6 +14,6 @@ export default async function RetakePage({params,searchParams}:{params:Promise<{
   if(!["active","paused"].includes(me.status))return <AccountError message="Your account is unavailable."/>;
   if(mode==="dating"?status.onboardingStatus!=="completed":!status.friends.completed)redirect(resolveOnboardingRoute(status));
   const origin=(await searchParams).from??mode;
-  const returnPath=origin==="friends"&&status.friends.completed?"/friends":status.onboardingStatus==="completed"?"/matches/profile":"/friends";
+  const returnPath=origin==="friends"&&status.friends.completed?"/friends/account":status.onboardingStatus==="completed"?"/matches/profile":"/friends/account";
   return <RetakeQuestions key={`${me.id}:${mode}`} subject={me.id} mode={mode} returnPath={returnPath}/>;
 }
