@@ -1,14 +1,16 @@
 "use client";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
 export function DialogFrame({
   title,
   children,
   onClose,
+  fallbackFocus,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  fallbackFocus?: RefObject<HTMLElement | null>;
 }) {
   const id = useId(),
     panel = useRef<HTMLDivElement>(null),
@@ -18,6 +20,7 @@ export function DialogFrame({
   }, [onClose]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    const fallback = fallbackFocus?.current;
     const frame = requestAnimationFrame(() =>
       panel.current
         ?.querySelector<HTMLElement>('button,input,textarea,[tabindex="0"]')
@@ -63,8 +66,9 @@ export function DialogFrame({
       cancelAnimationFrame(frame);
       document.removeEventListener("keydown", key, true);
       if (previous?.isConnected) previous.focus();
+      else if (fallback?.isConnected) fallback.focus();
     };
-  }, [title]);
+  }, [title, fallbackFocus]);
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"

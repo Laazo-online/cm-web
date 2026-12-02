@@ -187,8 +187,7 @@ export function AccountModes({
                 )}
                 {mode === "friends" && (
                   <p>
-                    Your Friends profile is complete. Friends conversations and
-                    discovery are not yet available on web.
+                    Manage incoming requests and friendships from Friends.
                   </p>
                 )}
                 <button

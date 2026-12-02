@@ -3,6 +3,7 @@ import { AT, RT, age, cookieOptions, invalidate, resolve, track, type Result } f
 import { datingWriteAllowed } from "../datingEligibility";
 import { validOnboardingStatus, validTraitCatalog, type TraitQuestion } from "../onboarding";
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
+import {friendErrorFields,validFriendBody} from '../friendsContracts';
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
 function subject(token: string): string | null { try { const x = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()); return typeof x.sub === "string" && x.sub ? x.sub : null; } catch { return null; } }
 function write(response: NextResponse, result: Result, current: () => boolean) {
@@ -22,33 +23,37 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   const retake = onboarding && method === "POST" && /^retake\/(dating|friends)$/.test(path) ? path.split("/")[1] : null;
   const initialFriends = onboarding && method === "POST" && path === "friends/answers";
   const photo = !onboarding && /^users\/me\/photos(?:\/[123](?:\/upload-url)?)?$/.test(path);
+  const friendScope=!onboarding && (path==='friend-matches'||path.startsWith('friend-matches/'));
   const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)) || (photo && method !== "GET"));
   const accountScope = accountMutation || photo;
   const upstreamPath = retake === "dating" ? "answers/open" : retake === "friends" ? "friends/answers" : path;
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, retake || initialFriends ? 185000 : accountScope ? 90000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, retake || initialFriends ? 185000 : accountScope||friendScope ? 90000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
-  const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => ({})) : undefined;
+  const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => friendScope ? null : ({})) : undefined;
   let data: unknown, token = "", err: unknown;
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
     const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
     if ((scoped || retake) && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
     if (accountScope && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
+    if(friendScope&&(!subject(token)||request.headers.get('x-friends-subject')!==subject(token))){err=new CmServerError('Your session changed. Refresh Friends before continuing.',409);break;}
     let operationStarted = false;
     try {
-      if (accountScope || retake || initialFriends) {
+      if (accountScope || retake || initialFriends || friendScope) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
-        if (method === "PATCH" || photo || retake || initialFriends) {
+        if (method === "PATCH" || photo || retake || initialFriends || friendScope) {
           const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
           if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
           if ((photo || (method === "PATCH" && !onboarding) || retake === "dating") && status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing this profile.", 409);
           if (retake === "friends" && !status.friends.completed) throw new CmServerError("Complete Friends setup before retaking questions.", 409);
           if (initialFriends && status.friends.completed) throw new CmServerError("Your Friends profile is complete. Use Retake questions to update it.", 409);
+          if(friendScope&&!status.friends.completed)throw new CmServerError('Complete Friends setup before continuing.',403);
         }
         if (photo && method === "PATCH" && (!body || typeof body.s3Key !== "string" || !body.s3Key.startsWith(`users/${subject(token)}/`))) throw new CmServerError("Photo key does not belong to this account.", 400);
         if (path === "users/me/unpause" && me.status === "active") {data = me; err = undefined; break;}
+        if(friendScope&&method==='POST'&&!validFriendBody(path==='friend-matches'?'send':path.split('/').at(-1)!,body,subject(token)!))throw new CmServerError('Check the friendship action details.',400);
       }
       if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
@@ -77,7 +82,7 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   let response: NextResponse;
   if (!current() || result.kind === "stale" || result.kind === "unavailable") response = reply({ success: false, error: "Session temporarily unavailable.", code: "SESSION_UNAVAILABLE" }, 503);
   else if (result.kind === "invalid") response = reply({ success: false, error: "Not authenticated.", code: "SESSION_INVALID" }, 401);
-  else if (err) response = reply({ success: false, error: err instanceof Error ? err.message : "Request failed.", ...(err instanceof CmServerError && err.status === 401 ? { code: "OPERATION_REJECTED" } : {}) }, err instanceof CmServerError ? err.status : 500);
+  else if (err) response = reply({ success: false, error: err instanceof Error ? err.message : "Request failed.", ...(friendScope&&err instanceof CmServerError?friendErrorFields(err.code,err.details):{}), ...(err instanceof CmServerError && err.status === 401 ? { code: "OPERATION_REJECTED" } : {}) }, err instanceof CmServerError ? err.status : 500);
   else { response = reply({ success: true, data }); if (onboarding && path === "status" && subject(token)) response.headers.set("x-onboarding-subject", subject(token)!); }
   if (accountMutation && method === "DELETE" && result.kind === "ok" && !err && current()) {
     invalidate(refresh); response.cookies.delete(AT); response.cookies.delete(RT);

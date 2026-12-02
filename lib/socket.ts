@@ -4,7 +4,9 @@ import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
 const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 const eligibility = new SocketEligibility();
-export function enterDatingSocket() { const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
+function enterSocket() { const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
+export function enterDatingSocket() { return enterSocket(); }
+export function enterFriendsSocket() { return enterSocket(); }
 let socket: Socket | null = null, epoch = 0, retryUsed = false, forceNext = false, tokenFailed = false;
 function unavailable() { window.dispatchEvent(new Event("cm-socket-unavailable")); }
 export function reconnectChatSocket() { if (!eligibility.allowed()) return; retryUsed = false; forceNext = false; tokenFailed = false; getChatSocket().connect(); }
