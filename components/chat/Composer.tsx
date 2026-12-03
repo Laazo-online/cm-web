@@ -14,6 +14,7 @@ export function Composer({
   onTyping,
   onStopTyping,
   disabled = false,
+  footer = "messages are encrypted · still anonymous, reveal when you both want to",
 }: {
   replyTo: ChatMessage | null;
   currentUserId: string;
@@ -23,6 +24,7 @@ export function Composer({
   onTyping: () => void;
   onStopTyping: () => void;
   disabled?: boolean;
+  footer?: string;
 }) {
   const [text, setText] = useState("");
   const canSend = !disabled && text.trim().length > 0 && text.length <= 2000;
@@ -96,7 +98,7 @@ export function Composer({
           className="text-[11px] tracking-wide text-(--smoke-dim)"
           style={{ fontFamily: "var(--font-lz-mono)" }}
         >
-          messages are encrypted · still anonymous, reveal when you both want to
+          {footer}
         </span>
       </div>
     </div>

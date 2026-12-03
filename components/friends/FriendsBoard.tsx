@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useFriendsBoard } from "@/hooks/useFriendsBoard";
+import { useFriendsReadState } from "@/hooks/useFriendsReadState";
+import { parseMessageContent } from "@/lib/chatReply";
 import { useFriendsViewer } from "./FriendsShell";
 import { DialogFrame } from "@/components/chat/DialogFrame";
 import { LocalTime } from "@/components/chat/LocalTime";
@@ -40,7 +42,13 @@ function Card({
     </section>
   );
 }
-export function FriendsBoard({ requestId }: { requestId?: string }) {
+export function FriendsBoard({
+  requestId,
+  friendshipId,
+}: {
+  requestId?: string;
+  friendshipId?: string;
+}) {
   const viewer = useFriendsViewer();
   if (!["active", "paused"].includes(viewer.status))
     return (
@@ -52,24 +60,37 @@ export function FriendsBoard({ requestId }: { requestId?: string }) {
       </main>
     );
   return (
-    <AvailableBoard key={viewer.id} subject={viewer.id} requestId={requestId} />
+    <AvailableBoard
+      key={viewer.id}
+      subject={viewer.id}
+      requestId={requestId}
+      friendshipId={friendshipId}
+    />
   );
 }
 function AvailableBoard({
   subject,
   requestId,
+  friendshipId,
 }: {
   subject: string;
   requestId?: string;
+  friendshipId?: string;
 }) {
   const state = useFriendsBoard(subject),
     [selected, setSelected] = useState<{ id: string; request: boolean } | null>(
-      () => (requestId ? { id: requestId, request: true } : null),
+      () =>
+        requestId
+          ? { id: requestId, request: true }
+          : friendshipId
+            ? { id: friendshipId, request: false }
+            : null,
     ),
     [confirm, setConfirm] = useState<FriendAction | null>(null),
     [drafts, setDrafts] = useState<
       Record<string, { reason: string; details: string }>
     >({});
+  const read = useFriendsReadState(subject);
   const reason = selected ? (drafts[selected.id]?.reason ?? "") : "";
   const details = selected ? (drafts[selected.id]?.details ?? "") : "";
   const setReason = (value: string) => {
@@ -231,30 +252,61 @@ function AvailableBoard({
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {state.data.matches.map((m) => (
-                  <button
+                  <article
                     key={m.id}
                     className="min-w-0 rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-5 text-left"
-                    onClick={() => choose(m.id, false)}
-                    aria-label={
-                      "View friendship with " +
-                      (m.otherParticipant?.displayHandle ?? "Anonymous friend")
-                    }
                   >
-                    <span className="block font-semibold text-(--sand-300)">
-                      {m.otherParticipant?.displayHandle ?? "Anonymous friend"}
-                    </span>
-                    <span className="mt-2 block truncate text-sm">
-                      {m.latestMessage?.content ??
-                        m.otherParticipant?.card.pitch ??
-                        "View friendship"}
-                    </span>
-                    <span className="mt-2 block text-xs">
-                      <LocalTime
-                        value={m.lastMessageAt ?? m.createdAt}
-                        kind="row"
-                      />
-                    </span>
-                  </button>
+                    <Link
+                      href={`/friends/${m.id}`}
+                      className="block"
+                      aria-label={
+                        "Chat with " +
+                        (m.otherParticipant?.displayHandle ??
+                          "Anonymous friend")
+                      }
+                    >
+                      <span className="block font-semibold text-(--sand-300)">
+                        {m.otherParticipant?.displayHandle ??
+                          "Anonymous friend"}
+                      </span>
+                      <span className="mt-2 block truncate text-sm">
+                        {(m.latestMessage
+                          ? parseMessageContent(m.latestMessage.content).text
+                          : undefined) ??
+                          m.otherParticipant?.card.pitch ??
+                          "View friendship"}
+                      </span>
+                      <span className="mt-2 block text-xs">
+                        <LocalTime
+                          value={m.lastMessageAt ?? m.createdAt}
+                          kind="row"
+                        />
+                      </span>
+                      {m.latestMessage &&
+                        m.latestMessage.senderUserId !== subject &&
+                        (!read[m.id] ||
+                          Date.parse(m.latestMessage.createdAt) >
+                            Date.parse(read[m.id])) && (
+                          <span
+                            aria-label="Unread messages"
+                            className="mt-2 inline-block rounded-full bg-(--sand-300) px-2 py-1 text-xs text-(--fern-900)"
+                          >
+                            New message
+                          </span>
+                        )}
+                    </Link>
+                    <button
+                      className="mt-3 underline"
+                      onClick={() => choose(m.id, false)}
+                      aria-label={
+                        "View friendship with " +
+                        (m.otherParticipant?.displayHandle ??
+                          "Anonymous friend")
+                      }
+                    >
+                      View friendship
+                    </button>
+                  </article>
                 ))}
               </div>
             )}
@@ -265,6 +317,11 @@ function AvailableBoard({
         state.verified &&
         !state.data?.pendingRequests.some((r) => r.id === requestId) && (
           <p role="status">That request is no longer pending.</p>
+        )}
+      {friendshipId &&
+        state.verified &&
+        !state.data?.matches.some((m) => m.id === friendshipId) && (
+          <p role="status">That friendship is no longer available.</p>
         )}
       {item && selected && (
         <DialogFrame
@@ -403,6 +460,14 @@ function AvailableBoard({
                   <p className="whitespace-pre-wrap break-words">
                     {friendship.latestMessage.content}
                   </p>
+                )}
+                {friendship && (
+                  <Link
+                    href={`/friends/${friendship.id}`}
+                    className="inline-block underline"
+                  >
+                    Open chat
+                  </Link>
                 )}
                 <div className="flex flex-wrap gap-3">
                   {request ? (

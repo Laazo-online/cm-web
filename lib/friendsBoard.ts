@@ -243,6 +243,11 @@ export class FriendsBoardOwner {
     ++this.revision;
     void this.refresh(false);
   };
+  revoke = () => {
+    if (!this.current()) return;
+    ++this.revision;
+    this.update({data:null,verified:false,restricted:true,error:'Your Friends data is unavailable. Refresh to verify your account.',retryAllowed:false});
+  };
   act = async (
     id: string,
     operation: FriendAction,

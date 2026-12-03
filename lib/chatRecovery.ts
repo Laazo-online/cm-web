@@ -36,8 +36,18 @@ export function mergeMessages(
   incoming: Message[],
 ): ChatMessage[] {
   const rows = new Map(previous.map((m) => [m.id, m]));
-  for (const m of incoming)
+  for (const m of incoming) {
+    if (typeof m.clientMessageId === "string" && m.clientMessageId)
+      for (const [id, local] of rows)
+        if (
+          id !== m.id &&
+          local.clientMessageId === m.clientMessageId &&
+          local.senderUserId === m.senderUserId &&
+          local.matchId === m.matchId
+        )
+          rows.delete(id);
     rows.set(m.id, { ...rows.get(m.id), ...m, status: "sent" });
+  }
   return [...rows.values()].sort(compareMessages);
 }
 export interface ChatSnapshot {
@@ -52,7 +62,7 @@ export interface ChatSnapshot {
   otherTyping: boolean;
   ended: boolean;
 }
-interface ChatSocket {
+export interface ChatSocket {
   connected: boolean;
   // Socket.IO has event-specific overloads; this port deliberately accepts JSON.
   on(event: string, listener: (...args: unknown[]) => void): unknown;
@@ -61,6 +71,7 @@ interface ChatSocket {
 }
 type Timer = ReturnType<typeof setTimeout>;
 interface Dependencies {
+  onReadError?: (error: unknown) => void;
   fetchPage: (options: {
     since?: string;
     cursor?: string;
@@ -375,13 +386,15 @@ export class ChatController {
             )
               this.liveRows.delete(id);
         } catch (error) {
-          if (alive() && !this.state.ended)
+          if (alive() && !this.state.ended) {
+            this.deps.onReadError?.(error);
             this.update({
               syncError:
                 error instanceof Error
                   ? error.message
                   : "Could not refresh messages. Please retry.",
             });
+          }
         }
       } while (alive() && !this.state.ended && this.syncAgain);
     };
@@ -417,13 +430,15 @@ export class ChatController {
         nextCursor: page.nextCursor ?? null,
       });
     } catch (error) {
-      if (alive() && !this.state.ended && revision === this.historyRevision)
+      if (alive() && !this.state.ended && revision === this.historyRevision) {
+        this.deps.onReadError?.(error);
         this.update({
           historyError:
             error instanceof Error
               ? error.message
               : "Could not load older messages.",
         });
+      }
     } finally {
       if (alive()) {
         this.olderFlight = false;
@@ -431,7 +446,11 @@ export class ChatController {
       }
     }
   };
-  private acknowledge(p: { clientMessageId: string; messageId: string }) {
+  private acknowledge(p: {
+    clientMessageId: string;
+    messageId: string;
+    createdAt?: string;
+  }) {
     if (
       !p ||
       typeof p.messageId !== "string" ||
@@ -450,6 +469,11 @@ export class ChatController {
     const row = {
       ...local,
       ...canonical,
+      ...(!canonical &&
+      typeof p.createdAt === "string" &&
+      Number.isFinite(Date.parse(p.createdAt))
+        ? { createdAt: p.createdAt }
+        : {}),
       id: p.messageId,
       status: "sent" as const,
       clientMessageId: p.clientMessageId,

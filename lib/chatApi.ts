@@ -6,6 +6,7 @@ export interface Message {
   senderUserId: string;
   content: string;
   createdAt: string;
+  clientMessageId?: string;
 }
 
 export interface MessagePage {
