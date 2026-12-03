@@ -57,6 +57,7 @@ export function NavRail({ friendsCompleted }: { friendsCompleted: boolean }) {
           <IconChat size={22} />
         </Link>
         {friendsCompleted && <Link href="/friends" aria-label="Friends" className={itemClass(false)}>F</Link>}
+        <Link href="/explore" aria-label="Explore" className={itemClass(false)}>E</Link>
         <Link
           href="/matches/profile"
           aria-label="Profile"

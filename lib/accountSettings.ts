@@ -1,4 +1,5 @@
 import {authGeneration, beginAuthTransition, endAuthTransition, sessionJson} from "./authLifecycle";
+import {clearExploreData} from './exploreStore';
 import {stopChatSocket, reconnectChatSocket} from "./socket";
 import {validatePassword} from "./passwordValidation";
 import type {Gender} from "./onboarding";
@@ -70,7 +71,7 @@ export async function deleteOwnAccount(subject: string): Promise<{generation: nu
     if (authGeneration() !== ticket) return {generation:ticket,error:"Your session changed."};
     invalid=response.status === 401 && json?.code === "SESSION_INVALID";
     if (!response.ok || json?.success !== true) return {generation:ticket,error:typeof json?.error === "string" ? json.error : "Could not confirm deletion. Refresh status before retrying."};
-    deleted=true;
+    deleted=true;clearExploreData();
     return {generation:ticket,error:null};
   } catch {return {generation:ticket,error:"Could not confirm deletion. Refresh status before retrying."};}
   finally {

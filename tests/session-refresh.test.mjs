@@ -162,3 +162,9 @@ test("legacy trait recovery rejects retakes and unavailable or malformed catalog
   expect(response.status).toBe(code); expect(writes).toBe(0); expect(catalogs).toBe(label==="completed"?0:1);
  }
 });
+
+test('Explore is protected and SSR session recovery accepts its local return path',async()=>{
+ const {isProtectedPath}=await import('../lib/authLifecycle');expect(isProtectedPath('/explore')).toBe(true);expect(isProtectedPath('/explore/anything')).toBe(true);
+ const {GET}=await import('../app/api/auth/recover/route');globalThis.fetch=async(_url,init)=>Response.json({success:true,data:{accessToken:jwt('explore-owner'),refreshToken:JSON.parse(init.body).refreshToken}});
+ const response=await GET(new NextRequest('http://localhost/api/auth/recover?return=%2Fexplore',{headers:{cookie:'cm_rt=explore-recovery-unique'}}));expect(response.status).toBe(307);expect(response.headers.get('location')).toBe('http://localhost/explore?__cm_retry=1');
+});

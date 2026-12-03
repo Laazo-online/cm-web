@@ -4,6 +4,7 @@ import { datingWriteAllowed } from "../datingEligibility";
 import { validOnboardingStatus, validTraitCatalog, type TraitQuestion } from "../onboarding";
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
 import {friendErrorFields,validFriendBody} from '../friendsContracts';
+import {validExploreBody} from '../exploreContracts';
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
 function subject(token: string): string | null { try { const x = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()); return typeof x.sub === "string" && x.sub ? x.sub : null; } catch { return null; } }
 function write(response: NextResponse, result: Result, current: () => boolean) {
@@ -23,7 +24,8 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   const retake = onboarding && method === "POST" && /^retake\/(dating|friends)$/.test(path) ? path.split("/")[1] : null;
   const initialFriends = onboarding && method === "POST" && path === "friends/answers";
   const photo = !onboarding && /^users\/me\/photos(?:\/[123](?:\/upload-url)?)?$/.test(path);
-  const friendScope=!onboarding && (path==='friend-matches'||path.startsWith('friend-matches/'));
+  const exploreScope=!onboarding && path.startsWith('explore/');
+  const friendScope=!onboarding && (path==='friend-matches'||path.startsWith('friend-matches/')||exploreScope);
   const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)) || (photo && method !== "GET"));
   const accountScope = accountMutation || photo;
   const upstreamPath = retake === "dating" ? "answers/open" : retake === "friends" ? "friends/answers" : path;
@@ -53,7 +55,10 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
         }
         if (photo && method === "PATCH" && (!body || typeof body.s3Key !== "string" || !body.s3Key.startsWith(`users/${subject(token)}/`))) throw new CmServerError("Photo key does not belong to this account.", 400);
         if (path === "users/me/unpause" && me.status === "active") {data = me; err = undefined; break;}
-        if(friendScope&&method==='POST'&&!validFriendBody(path==='friend-matches'?'send':path.split('/').at(-1)!,body,subject(token)!))throw new CmServerError('Check the friendship action details.',400);
+        if(friendScope&&method==='POST') {
+          const valid=exploreScope ? validExploreBody(path,body,subject(token)!) : validFriendBody(path==='friend-matches'?'send':path.split('/').at(-1)!,body,subject(token)!);
+          if(!valid)throw new CmServerError('Check the friendship action details.',400);
+        }
       }
       if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});

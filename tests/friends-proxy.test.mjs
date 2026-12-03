@@ -290,3 +290,92 @@ test("Friends history/pitch BFF paths keep subject and opaque cursors scoped", a
   );
   expect(forbidden.status).toBe(409);
 });
+
+test("Explore reads/opened/report require the initiating Friends account and forward exact supported bodies", async () => {
+  let calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({
+      url: String(url),
+      method: init.method,
+      body: init.body ? JSON.parse(init.body) : undefined,
+    });
+    return ok(
+      String(url).endsWith("/users/me")
+        ? { id: A, status: "active" }
+        : String(url).endsWith("/onboarding/status")
+          ? status
+          : { reportId: R },
+    );
+  };
+  for (const action of ["opened", "report"]) {
+    const path = `explore/candidates/${B}/${action}`,
+      body =
+        action === "report" ? { reason: "other", details: "a report" } : {};
+    const r = await routes.POST(req(path, "POST", body), {
+      params: Promise.resolve({ path: path.split("/") }),
+    });
+    expect(r.status).toBe(200);
+    expect(calls.at(-1).body).toEqual(body);
+  }
+  const missing = await authenticatedProxy(
+    req("explore/status", "GET", undefined, null),
+    "explore/status",
+    "GET",
+  );
+  expect(missing.status).toBe(409);
+});
+test("Explore unsupported mutations and invalid GET queries never reach the upstream card-serving endpoint", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return ok({});
+  };
+  for (const path of [
+    "explore/cards",
+    "explore/candidates/" + B + "/block",
+    "explore/candidates/not-id/opened",
+  ]) {
+    const r = await routes.POST(req(path, "POST", {}), {
+      params: Promise.resolve({ path: path.split("/") }),
+    });
+    expect(r.status).toBe(405);
+  }
+  for (const path of [
+    "explore/cards?cursor=-1",
+    "explore/cards?cursor=1.2",
+    "explore/cards?cursor=0&cursor=4",
+    "explore/status?cursor=0",
+    "explore/secret",
+  ]) {
+    const r = await routes.GET(req(path), {
+      params: Promise.resolve({ path: path.split("?")[0].split("/") }),
+    });
+    expect(r.status).toBeGreaterThanOrEqual(400);
+  }
+  expect(calls).toBe(0);
+});
+
+test("Explore body validation rejects self reports/open events including case-variant UUIDs and malformed reports", async () => {
+  let writes = 0;
+  globalThis.fetch = async (url) =>
+    String(url).endsWith("/users/me")
+      ? ok({ id: A, status: "active" })
+      : String(url).endsWith("/onboarding/status")
+        ? ok(status)
+        : (writes++, ok({}));
+  for (const [id, kind, body] of [
+    [A, "report", { reason: "spam" }],
+    [A.toUpperCase(), "report", { reason: "spam" }],
+    [A.toUpperCase(), "opened", {}],
+    [B, "report", { reason: "unknown" }],
+    [B, "report", { reason: "spam", extra: "no" }],
+    [B, "opened", { reason: "spam" }],
+  ]) {
+    const path = `explore/candidates/${id}/${kind}`;
+    const r = await routes.POST(req(path, "POST", body), {
+      params: Promise.resolve({ path: path.split("/") }),
+    });
+    expect(r.status).toBe(400);
+  }
+  expect(writes).toBe(0);
+});
