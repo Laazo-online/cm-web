@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import type { PitchCardData } from "@/lib/chatApi";
 import { isSameCalendarDay } from "@/lib/chatTime";
@@ -20,6 +20,8 @@ export function MessageList({
   onRetry,
   historyError,
   onSeen,
+  intro,
+  hiddenMessageId,
 }: {
   messages: ChatMessage[];
   pitchCard: PitchCardData | null;
@@ -33,6 +35,8 @@ export function MessageList({
   onRetry: (id: string) => void;
   historyError: string | null;
   onSeen: (at: string) => void;
+  intro?: ReactNode;
+  hiddenMessageId?: string;
 }) {
   const local = useLocalCalendar(),
     container = useRef<HTMLDivElement>(null),
@@ -70,7 +74,15 @@ export function MessageList({
       el.scrollTop += el.scrollHeight - old.height;
     else if (nearBottom.current) el.scrollTop = el.scrollHeight;
     previous.current = { oldest, newest, height: el.scrollHeight };
-  }, [messages, otherTyping, local, loadingOlder, historyError]);
+  }, [
+    messages,
+    otherTyping,
+    local,
+    loadingOlder,
+    historyError,
+    intro,
+    hiddenMessageId,
+  ]);
   useEffect(() => {
     reportRef.current();
   }, [messages, local]);
@@ -115,31 +127,34 @@ export function MessageList({
         </p>
       )}
       {pitchCard && <PitchCard pitch={pitchCard} />}
+      {intro}
       <div className="flex flex-col gap-2.5">
-        {messages.map((message, index) => (
-          <div key={message.id}>
-            {(index === 0 ||
-              !isSameCalendarDay(
-                messages[index - 1].createdAt,
-                message.createdAt,
-                local,
-              )) && (
-              <div className="mb-3 flex justify-center">
-                <span className="rounded-full border border-(--border-subtle) px-3.5 py-1.25 text-[11px] uppercase tracking-widest text-(--smoke-dim)">
-                  <LocalTime value={message.createdAt} kind="divider" />
-                </span>
-              </div>
-            )}
-            <MessageBubble
-              message={message}
-              isOwn={message.senderUserId === currentUserId}
-              currentUserId={currentUserId}
-              otherDisplayHandle={otherDisplayHandle}
-              onReply={() => onReply(message)}
-              onRetry={() => onRetry(message.id)}
-            />
-          </div>
-        ))}
+        {messages
+          .filter((m) => m.id !== hiddenMessageId)
+          .map((message, index, visible) => (
+            <div key={message.id}>
+              {(index === 0 ||
+                !isSameCalendarDay(
+                  visible[index - 1].createdAt,
+                  message.createdAt,
+                  local,
+                )) && (
+                <div className="mb-3 flex justify-center">
+                  <span className="rounded-full border border-(--border-subtle) px-3.5 py-1.25 text-[11px] uppercase tracking-widest text-(--smoke-dim)">
+                    <LocalTime value={message.createdAt} kind="divider" />
+                  </span>
+                </div>
+              )}
+              <MessageBubble
+                message={message}
+                isOwn={message.senderUserId === currentUserId}
+                currentUserId={currentUserId}
+                otherDisplayHandle={otherDisplayHandle}
+                onReply={() => onReply(message)}
+                onRetry={() => onRetry(message.id)}
+              />
+            </div>
+          ))}
         {otherTyping && (
           <p role="status" className="text-sm text-(--smoke)">
             Typing…

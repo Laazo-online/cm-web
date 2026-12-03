@@ -5,8 +5,10 @@ import { enterFriendsSocket, getChatSocket } from "@/lib/socket";
 import { getFriends, changeFriendship } from "@/lib/friendsApi";
 import { FriendsBoardOwner } from "@/lib/friendsBoard";
 import { isFriendId } from "@/lib/friendsContracts";
+import { validFriendMessage } from "@/lib/friendChatApi";
+import { retainFriendRoom } from "@/lib/friendSocket";
 import { useAccountGeneration } from "./useAccountGeneration";
-export function useFriendsBoard(subject: string) {
+export function useFriendsBoard(subject: string, joinRooms = true) {
   const generation = useAccountGeneration(subject),
     [owner] = useState(
       () =>
@@ -39,12 +41,23 @@ export function useFriendsBoard(subject: string) {
     const reload = () => {
       if (current()) owner.invalidate();
     };
+    const message = (value: unknown) => {
+      if (!current()) return;
+      const id = (value as { friendMatchId?: unknown } | null)?.friendMatchId;
+      if (
+        typeof id === "string" &&
+        owner.snapshot().data?.matches.some((m) => m.id === id) &&
+        validFriendMessage(value, id)
+      )
+        owner.invalidate();
+    };
     const visible = () => {
       if (document.visibilityState === "visible") reload();
     };
     socket.on("friend_request:received", update);
     socket.on("friend_match:updated", update);
     socket.on("connect", reload);
+    socket.on("friend_message:new", message);
     window.addEventListener("focus", visible);
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("cm-account-updated", reload);
@@ -57,6 +70,7 @@ export function useFriendsBoard(subject: string) {
       socket.off("friend_request:received", update);
       socket.off("friend_match:updated", update);
       socket.off("connect", reload);
+      socket.off("friend_message:new", message);
       window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("cm-account-updated", reload);
@@ -65,5 +79,27 @@ export function useFriendsBoard(subject: string) {
   useEffect(() => {
     if (!state.restricted) return enterFriendsSocket();
   }, [state.restricted]);
+  const roomIds =
+    joinRooms && state.verified
+      ? (state.data?.matches
+          .map((m) => m.id)
+          .sort()
+          .join("|") ?? "")
+      : "";
+  useEffect(() => {
+    if (!roomIds || generation !== authGeneration()) return;
+    const socket = getChatSocket(),
+      leases = roomIds.split("|").map((id) => retainFriendRoom(socket, id));
+    const join = () => {
+      if (generation === authGeneration())
+        for (const lease of leases) lease.join();
+    };
+    socket.on("connect", join);
+    join();
+    return () => {
+      socket.off("connect", join);
+      for (const lease of leases) lease.release();
+    };
+  }, [roomIds, generation]);
   return { ...state, owner };
 }

@@ -3,10 +3,13 @@ import { isFriendId } from "@/lib/friendsContracts";
 export default async function FriendsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requestId?: string }>;
+  searchParams: Promise<{ requestId?: string; friendshipId?: string }>;
 }) {
-  const { requestId } = await searchParams;
+  const { requestId, friendshipId } = await searchParams;
   return (
-    <FriendsBoard requestId={isFriendId(requestId) ? requestId : undefined} />
+    <FriendsBoard
+      requestId={isFriendId(requestId) ? requestId : undefined}
+      friendshipId={isFriendId(friendshipId) ? friendshipId : undefined}
+    />
   );
 }

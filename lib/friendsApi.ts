@@ -57,6 +57,7 @@ async function request(
 }
 export const getFriends = (subject: string) =>
   request(subject, "friend-matches");
+export { request as friendsRequest };
 export function changeFriendship(
   subject: string,
   id: string,

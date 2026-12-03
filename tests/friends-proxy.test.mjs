@@ -258,3 +258,35 @@ test("same-subject auth refresh preserves the exact lifecycle body and query", a
   expect(forwarded[0].body).toEqual(payload);
   expect(forwarded[0].url).toContain("?qa=preserved");
 });
+
+test("Friends history/pitch BFF paths keep subject and opaque cursors scoped", async () => {
+  let calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    return ok(
+      String(url).endsWith("/users/me")
+        ? { id: A, status: "active" }
+        : String(url).endsWith("/onboarding/status")
+          ? status
+          : String(url).includes("/messages")
+            ? { messages: [], nextCursor: null }
+            : null,
+    );
+  };
+  for (const suffix of ["messages?cursor=opaque%2B%2F%3D", "pitch"]) {
+    const path = `friend-matches/${R}/${suffix}`;
+    const r = await authenticatedProxy(
+      req(path),
+      "friend-matches/" + R + "/" + suffix.split("?")[0],
+      "GET",
+    );
+    expect(r.status).toBe(200);
+    expect(calls.at(-1).url).toContain(suffix);
+  }
+  const forbidden = await authenticatedProxy(
+    req(`friend-matches/${R}/messages`, "GET", undefined, B),
+    `friend-matches/${R}/messages`,
+    "GET",
+  );
+  expect(forbidden.status).toBe(409);
+});
