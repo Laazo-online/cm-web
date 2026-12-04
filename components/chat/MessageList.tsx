@@ -98,6 +98,7 @@ export function MessageList({
   return (
     <div
       ref={container}
+      role="region"
       aria-label="Conversation messages"
       onScroll={() => {
         const el = container.current;
