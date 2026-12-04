@@ -5,6 +5,8 @@ import { validOnboardingStatus, validTraitCatalog, type TraitQuestion } from "..
 import { CmServerError, cmServerAuthedRequest } from "./cmServer";
 import {friendErrorFields,validFriendBody} from '../friendsContracts';
 import {validExploreBody} from '../exploreContracts';
+import {canAnswerWeek,validWeeklyAnswer,validWeeklyStatus} from '../weeklyEventContracts';
+import {isFriendId} from '../friendsContracts';
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
 function subject(token: string): string | null { try { const x = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()); return typeof x.sub === "string" && x.sub ? x.sub : null; } catch { return null; } }
 function write(response: NextResponse, result: Result, current: () => boolean) {
@@ -25,14 +27,15 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   const initialFriends = onboarding && method === "POST" && path === "friends/answers";
   const photo = !onboarding && /^users\/me\/photos(?:\/[123](?:\/upload-url)?)?$/.test(path);
   const exploreScope=!onboarding && path.startsWith('explore/');
+  const eventScope=!onboarding && (path.startsWith('event-week/')||(path==='matches'&&request.headers.has('x-event-subject')));
   const friendScope=!onboarding && (path==='friend-matches'||path.startsWith('friend-matches/')||exploreScope);
   const accountMutation = !onboarding && ((path === "users/me" && ["PATCH", "DELETE"].includes(method)) || (method === "POST" && ["users/me/unpause", "auth/change-password"].includes(path)) || (photo && method !== "GET"));
   const accountScope = accountMutation || photo;
   const upstreamPath = retake === "dating" ? "answers/open" : retake === "friends" ? "friends/answers" : path;
-  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, retake || initialFriends ? 185000 : accountScope||friendScope ? 90000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
+  const refresh = request.cookies.get(RT)?.value, tracking = track(refresh, retake || initialFriends ? 185000 : accountScope||friendScope||eventScope ? 90000 : onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path) ? 90000 : undefined), current = tracking.current;
   try {
   let result = await resolve(request.cookies.get(AT)?.value, refresh, current);
-  const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => friendScope ? null : ({})) : undefined;
+  const body = ["POST", "PATCH"].includes(method) ? await request.json().catch(() => friendScope||eventScope ? null : ({})) : undefined;
   let data: unknown, token = "", err: unknown;
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
@@ -40,24 +43,34 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
     if ((scoped || retake) && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
     if (accountScope && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
     if(friendScope&&(!subject(token)||request.headers.get('x-friends-subject')!==subject(token))){err=new CmServerError('Your session changed. Refresh Friends before continuing.',409);break;}
+    if(eventScope&&(!subject(token)||request.headers.get('x-event-subject')!==subject(token))){err=new CmServerError('Your session changed. Refresh the weekly event before continuing.',409);break;}
     let operationStarted = false;
     try {
-      if (accountScope || retake || initialFriends || friendScope) {
+      if (accountScope || retake || initialFriends || friendScope || eventScope) {
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
-        if (method === "PATCH" || photo || retake || initialFriends || friendScope) {
+        if (method === "PATCH" || photo || retake || initialFriends || friendScope || eventScope) {
           const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
           if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
           if ((photo || (method === "PATCH" && !onboarding) || retake === "dating") && status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing this profile.", 409);
           if (retake === "friends" && !status.friends.completed) throw new CmServerError("Complete Friends setup before retaking questions.", 409);
           if (initialFriends && status.friends.completed) throw new CmServerError("Your Friends profile is complete. Use Retake questions to update it.", 409);
           if(friendScope&&!status.friends.completed)throw new CmServerError('Complete Friends setup before continuing.',403);
+          if(eventScope&&status.onboardingStatus!=='completed')throw new CmServerError('Complete Dating setup before using weekly events.',403);
         }
         if (photo && method === "PATCH" && (!body || typeof body.s3Key !== "string" || !body.s3Key.startsWith(`users/${subject(token)}/`))) throw new CmServerError("Photo key does not belong to this account.", 400);
         if (path === "users/me/unpause" && me.status === "active") {data = me; err = undefined; break;}
         if(friendScope&&method==='POST') {
           const valid=exploreScope ? validExploreBody(path,body,subject(token)!) : validFriendBody(path==='friend-matches'?'send':path.split('/').at(-1)!,body,subject(token)!);
           if(!valid)throw new CmServerError('Check the friendship action details.',400);
+        }
+        if(eventScope&&method==='POST'){
+          if(path!=='event-week/answers'||!validWeeklyAnswer(body)||!isFriendId(request.headers.get('x-event-week')))throw new CmServerError('Choose a valid answer from the current weekly event.',400);
+          const event=await cmServerAuthedRequest<unknown>('/event-week/current',{method:'GET',accessToken:token});
+          if(!validWeeklyStatus(event))throw new CmServerError('Could not verify weekly event status.',502);
+          if(event.week?.id!==request.headers.get('x-event-week'))throw new CmServerError('The weekly event changed. Refresh before answering.',409);
+          const question=event.questions.find(q=>q.id===body.questionId);
+          if(!canAnswerWeek(event)||!question||question.userChoice!==null)throw new CmServerError('This question or event has changed. Refresh current status before continuing.',409);
         }
       }
       if (onboarding && method === "POST" && ["profile-basics", "answers/open", "answers/trait", "photos/upload-urls", "photos/complete"].includes(path)) {

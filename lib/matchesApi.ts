@@ -10,6 +10,7 @@ export interface OtherParticipant {
 
 export interface MatchListItem {
   id: string;
+  source?: "standard" | "event";
   status: "active" | "ended" | "blocked" | "expired";
   createdAt: string;
   otherParticipant: OtherParticipant | null;

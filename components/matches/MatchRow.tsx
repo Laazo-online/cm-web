@@ -45,6 +45,9 @@ export function MatchRow({
         className="h-[50px] w-[50px] flex-none rounded-full object-cover"
       />
       <div className="min-w-0 flex-1">
+        {match.source === "event" && (
+          <span className="text-xs text-(--sand-400)">Weekly event</span>
+        )}
         <div className="flex items-baseline justify-between gap-2">
           <span
             className="truncate text-[15px] font-bold text-(--sand-300)"

@@ -9,6 +9,7 @@ import { useCurrentUser } from "./CurrentUserContext";
 import { MatchRow } from "./MatchRow";
 import { PausedBanner } from "./PausedBanner";
 import { EmptyState } from "./EmptyState";
+import { WeeklyEventCard } from "@/components/weekly/WeeklyViews";
 import type { AdmissionStatus, MatchListItem } from "@/lib/matchesApi";
 
 export function MatchesListPane({
@@ -105,6 +106,7 @@ export function MatchesListPane({
         </div>
       )}
       <div className="lz-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <WeeklyEventCard subject={me.id} />
         {loading && matches.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
             <p
@@ -153,16 +155,39 @@ export function MatchesListPane({
           </div>
         ) : (
           <div className="flex flex-col pt-1">
-            {visibleMatches.map((match) => (
-              <MatchRow
-                key={match.id}
-                match={match}
-                preview={previews[match.id]}
-                isTyping={Boolean(typing[match.id])}
-                isUnread={Boolean(unread[match.id])}
-                onOpen={() => {}}
-              />
-            ))}
+            {(["event", "standard"] as const).map((source) => {
+              const rows = visibleMatches.filter(
+                (match) => (match.source ?? "standard") === source,
+              );
+              return (
+                rows.length > 0 && (
+                  <section
+                    key={source}
+                    aria-label={
+                      source === "event"
+                        ? "Weekly event matches"
+                        : "Regular matches"
+                    }
+                  >
+                    {source === "event" && (
+                      <h2 className="px-5 py-2 text-sm text-(--sand-300)">
+                        Weekly event matches
+                      </h2>
+                    )}
+                    {rows.map((match) => (
+                      <MatchRow
+                        key={match.id}
+                        match={match}
+                        preview={previews[match.id]}
+                        isTyping={Boolean(typing[match.id])}
+                        isUnread={Boolean(unread[match.id])}
+                        onOpen={() => {}}
+                      />
+                    ))}
+                  </section>
+                )
+              );
+            })}
           </div>
         )}
       </div>
