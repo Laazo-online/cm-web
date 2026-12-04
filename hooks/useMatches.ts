@@ -247,6 +247,7 @@ export function useMatches(
     socket.on("connect", connected);
     socket.on("disconnect", disconnected);
     socket.on("match:found", found);
+    socket.on("event:match_found", found);
     socket.on("message:new", message);
     socket.on("typing:start", startTyping);
     socket.on("typing:stop", stopTyping);
@@ -264,6 +265,7 @@ export function useMatches(
       socket.off("connect", connected);
       socket.off("disconnect", disconnected);
       socket.off("match:found", found);
+      socket.off("event:match_found", found);
       socket.off("message:new", message);
       socket.off("typing:start", startTyping);
       socket.off("typing:stop", stopTyping);
