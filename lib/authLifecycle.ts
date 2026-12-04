@@ -1,11 +1,12 @@
+import { clearActivityData } from "./activity";
 let generation = 0;
 let owner: number | null = null;
 const active = new Map<AbortController, Promise<void>>();
-export function isProtectedPath(pathname: string) { return pathname === "/welcome" || /^\/(matches|onboarding|friends|explore|weekly-event)(?:\/|$)/.test(pathname); }
+export function isProtectedPath(pathname: string) { return pathname === "/welcome" || /^\/(matches|onboarding|friends|explore|weekly-event|activity|notifications)(?:\/|$)/.test(pathname); }
 export function authGeneration() { return generation; }
 export async function beginAuthTransition(): Promise<number | null> {
   if (owner !== null) return null;
-  const ticket = ++generation; owner = ticket;
+  const ticket = ++generation; owner = ticket; clearActivityData();
   const pending = [...active.values()]; for (const controller of active.keys()) controller.abort();
   await Promise.allSettled(pending); return owner === ticket ? ticket : null;
 }

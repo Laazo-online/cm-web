@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   if (/[\\\x00-\x1f\x7f]/.test(raw) || /%(?:2f|5c|0[0-9a-f]|1[0-9a-f]|7f)/i.test(path)) return new NextResponse("Invalid return path", { status: 400, headers: { "Cache-Control": "no-store" } });
   let target: URL;
   try { target = new URL(raw, request.url); } catch { return new NextResponse("Invalid return path", { status: 400, headers: { "Cache-Control": "no-store" } }); }
-  if (!raw.startsWith("/") || raw.startsWith("//") || target.origin !== request.nextUrl.origin || !(/^\/(matches|onboarding|friends|explore|weekly-event)(\/|$)/.test(target.pathname) || target.pathname === "/welcome") || target.searchParams.has("__cm_retry")) return new NextResponse("Invalid return path", { status: 400, headers: { "Cache-Control": "no-store" } });
+  if (!raw.startsWith("/") || raw.startsWith("//") || target.origin !== request.nextUrl.origin || !(/^\/(matches|onboarding|friends|explore|weekly-event|activity|notifications)(\/|$)/.test(target.pathname) || target.pathname === "/welcome") || target.searchParams.has("__cm_retry")) return new NextResponse("Invalid return path", { status: 400, headers: { "Cache-Control": "no-store" } });
   const rt = request.cookies.get(RT)?.value, tracking = track(rt), current = tracking.current;
   try {
   const result = await resolve(request.cookies.get(AT)?.value, rt, current, true);

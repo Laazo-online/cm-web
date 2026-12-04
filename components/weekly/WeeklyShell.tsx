@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
+import { ActivityHints } from "@/components/ActivityHints";
 import { useWeeklyEvent } from "@/hooks/useWeeklyEvent";
 export interface WeeklyViewer {
   id: string;
@@ -44,15 +45,18 @@ export function WeeklyShell({
           <Link href="/weekly-event" className="text-xl text-(--sand-300)">
             Weekly event
           </Link>
+          <Link href="/activity" className="underline">Updates</Link>
           <Link href="/contact" className="underline">Feedback &amp; support</Link>
           <Link href={viewer.accountHref} className="ml-auto underline">
             Your account
           </Link>
         </nav>
       </header>
+      <ActivityHints subject={viewer.id} available={["active", "paused"].includes(viewer.status) && viewer.datingCompleted} />
       {!["active", "paused"].includes(viewer.status) ? (
         <main className="mx-auto max-w-3xl space-y-4 p-6">
           <p role="alert">Your account is unavailable.</p>
+          <Link href="/activity" className="underline">Updates</Link>
           <Link href="/contact" className="underline">Feedback &amp; support</Link>
           <Link href={viewer.accountHref} className="underline">
             Review your account or sign out

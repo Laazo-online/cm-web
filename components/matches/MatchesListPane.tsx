@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityHints } from "@/components/ActivityHints";
 import { useState } from "react";
 import { useMatches } from "@/hooks/useMatches";
 import { parseMessageContent } from "@/lib/chatReply";
@@ -106,6 +107,7 @@ export function MatchesListPane({
         </div>
       )}
       <div className="lz-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <ActivityHints subject={me.id} available={["active", "paused"].includes(account.status)} />
         <WeeklyEventCard subject={me.id} />
         {loading && matches.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AuthCard } from "./AuthCard";
 import { ErrorBanner } from "./ErrorBanner";
 import { EntryStep } from "./steps/EntryStep";
@@ -78,8 +77,11 @@ function stepTitle(state: WizardState): string {
   return "You must be 18 to use Laazo.";
 }
 
-export function AuthFlow() {
-  const router = useRouter();
+export function AuthFlow({
+  notificationTarget = null,
+}: {
+  notificationTarget?: string | null;
+}) {
   const [state, setState] = useState<WizardState>(INITIAL_STATE);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,13 +90,12 @@ export function AuthFlow() {
     setState((prev) => ({ ...prev, ...patch }));
   };
 
-  // /onboarding is a server-rendered dispatcher (app/onboarding/page.tsx) —
-  // it fetches onboarding status and redirects to the right step (or
-  // /welcome if already complete) before anything paints. Every path that
-  // reaches "finish" (signup complete, login, password reset complete)
-  // wants that same resolution, so they all land here rather than each
-  // guessing a destination client-side.
-  const finish = () => router.push("/onboarding");
+  // The login page validates notification callbacks. Other completed auth
+  // flows use the existing server onboarding dispatcher. A document navigation
+  // resolves either destination against the newly written session.
+  const finish = () => {
+    window.location.assign(notificationTarget ?? "/onboarding");
+  };
 
   const back = previousStep(state);
   const stepProps: StepProps = { state, update, error, setError, finish };
