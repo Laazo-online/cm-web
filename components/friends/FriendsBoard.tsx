@@ -259,11 +259,6 @@ function AvailableBoard({
                     <Link
                       href={`/friends/${m.id}`}
                       className="block"
-                      aria-label={
-                        "Chat with " +
-                        (m.otherParticipant?.displayHandle ??
-                          "Anonymous friend")
-                      }
                     >
                       <span className="block font-semibold text-(--sand-300)">
                         {m.otherParticipant?.displayHandle ??
@@ -288,7 +283,6 @@ function AvailableBoard({
                           Date.parse(m.latestMessage.createdAt) >
                             Date.parse(read[m.id])) && (
                           <span
-                            aria-label="Unread messages"
                             className="mt-2 inline-block rounded-full bg-(--sand-300) px-2 py-1 text-xs text-(--fern-900)"
                           >
                             New message
