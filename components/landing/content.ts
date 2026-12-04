@@ -7,5 +7,7 @@ export const FOOTER_LINKS: FooterLink[] = [
   { label: "Anonymous", href: "#anonymity" },
   { label: "Verified", href: "#verified" },
   { label: "Privacy", href: "#privacy" },
-  { label: "Contact", href: "#" },
+  { label: "Contact", href: "/contact" },
+  { label: "Privacy policy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
 ];

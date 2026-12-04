@@ -66,8 +66,8 @@ export function NavRail({ friendsCompleted }: { friendsCompleted: boolean }) {
           <IconUser size={22} />
         </Link>
         <Link
-          href="/matches/review"
-          aria-label="Review"
+          href="/contact"
+          aria-label="Feedback & support"
           className={itemClass(isReview)}
         >
           <IconStar size={22} />

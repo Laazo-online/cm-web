@@ -34,6 +34,7 @@ export function FriendsShell({
               Your account
             </Link>
             <Link href="/explore" className="underline">Explore</Link>
+            <Link href="/contact" className="underline">Feedback &amp; support</Link>
             <span className="ml-auto text-sm">
               {viewer.displayHandle ?? "Your Friends profile"}
             </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {useEffect, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {useAuth} from "@/hooks/useAuth";
@@ -107,6 +108,7 @@ export function AccountSettings({account, datingComplete, busy, onBusyChange, on
         <div className="flex flex-wrap gap-3"><button className={button} disabled={busy || !understood} onClick={()=>void remove()}>Delete permanently</button><button className={button} disabled={busy} onClick={()=>{setDeleteOpen(false);setError(null);}}>Cancel deletion</button></div>
       </section>}
     </section>
+    <p><Link href="/contact" className="underline">Feedback &amp; support</Link></p>
     {busy && <p role="status">Account action in progress...</p>}
   </div>;
 }

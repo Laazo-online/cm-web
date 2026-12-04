@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChatFlyoutButton } from "./ChatFlyoutButton";
 import { Eyebrow } from "./Eyebrow";
 import { PeriodDot } from "./PeriodDot";
@@ -8,6 +9,17 @@ import { Wordmark } from "./Wordmark";
 export function Hero() {
   return (
     <header className="relative mx-auto max-w-7xl px-6 pt-[clamp(32px,6vh,80px)] pb-[clamp(48px,8vh,96px)] sm:px-[clamp(24px,5vw,72px)]">
+      <nav
+        aria-label="Main navigation"
+        className="mb-10 flex flex-wrap justify-end gap-6 text-(--sand-300)"
+      >
+        <Link href="/welcome" prefetch={false} className="underline">
+          Open web app
+        </Link>
+        <Link href="/contact" className="underline">
+          Feedback &amp; support
+        </Link>
+      </nav>
       <div className="grid items-center gap-[clamp(48px,6vw,88px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)]">
         <div className="min-w-0">
           <Wordmark
@@ -53,7 +65,6 @@ export function Hero() {
           >
             no swiping. ever.
           </Eyebrow>
-
         </div>
 
         <div
@@ -64,9 +75,6 @@ export function Hero() {
           <PhonePreview />
           <div className="flex flex-col items-center gap-3">
             <ChatFlyoutButton variant="sand" size="md" />
-            <Eyebrow className="block text-[12px] tracking-[0.16em] text-(--smoke)">
-              on iOS &amp; Android
-            </Eyebrow>
           </div>
         </div>
       </div>
