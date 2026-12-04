@@ -1,3 +1,4 @@
+import { notificationTarget } from "@/lib/activity";
 import { NextRequest, NextResponse } from "next/server";
 import { AT, RT, age, cookieOptions, resolve, track } from "@/lib/server/sessionCoordinator";
 export async function proxy(request: NextRequest) {
@@ -10,7 +11,7 @@ export async function proxy(request: NextRequest) {
   const result = await resolve(request.cookies.get(AT)?.value, refresh, current);
   if (result.kind !== "ok") {
     if (result.kind === "invalid") {
-      const response = request.method === "GET" || request.method === "HEAD" ? NextResponse.redirect(new URL("/login", request.url)) : new NextResponse("Not authenticated.", { status: 401 });
+      const response = request.method === "GET" || request.method === "HEAD" ? NextResponse.redirect(new URL(request.nextUrl.pathname === "/notifications/open" && notificationTarget(request.nextUrl.searchParams, true) ? `/login?notification=${encodeURIComponent(notificationTarget(request.nextUrl.searchParams, true)!.entry)}` : "/login", request.url)) : new NextResponse("Not authenticated.", { status: 401 });
       if (current()) { response.cookies.delete(AT); response.cookies.delete(RT); }
       response.headers.set("Cache-Control", "no-store"); return response;
     }
@@ -25,4 +26,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store"); return response;
   } finally { tracking.release(); }
 }
-export const config = { matcher: ["/matches/:path*", "/friends/:path*", "/explore/:path*", "/weekly-event/:path*", "/welcome", "/onboarding/:path*"] };
+export const config = { matcher: ["/matches/:path*", "/friends/:path*", "/explore/:path*", "/weekly-event/:path*", "/activity/:path*", "/notifications/:path*", "/welcome", "/onboarding/:path*"] };

@@ -55,6 +55,7 @@ export function LeftRail({
         >
           Profile
         </Link>
+        <Link href="/activity" onClick={onClose} className="rounded-md px-3 py-2">Updates</Link>
         <Link
           href="/contact"
           onClick={onClose}

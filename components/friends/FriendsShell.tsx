@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
+import { ActivityHints } from "@/components/ActivityHints";
 export interface FriendsViewer {
   id: string;
   displayHandle: string | null;
@@ -34,12 +35,14 @@ export function FriendsShell({
               Your account
             </Link>
             <Link href="/explore" className="underline">Explore</Link>
+            <Link href="/activity" className="underline">Updates</Link>
             <Link href="/contact" className="underline">Feedback &amp; support</Link>
             <span className="ml-auto text-sm">
               {viewer.displayHandle ?? "Your Friends profile"}
             </span>
           </nav>
         </header>
+        <ActivityHints subject={viewer.id} available={["active", "paused"].includes(viewer.status)} />
         {children}
       </div>
     </Context.Provider>

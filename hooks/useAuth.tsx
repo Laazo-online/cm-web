@@ -11,7 +11,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
-import { reconnectChatSocket, stopChatSocket } from "@/lib/socket";
+import { reconnectChatSocket, stopChatSocket, syncChatVisibility, suspendChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 import {clearExploreData} from '@/lib/exploreStore';
 import Link from "next/link";
@@ -100,6 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [sessionError, setSessionError] = useState(false);
   const [socketError, setSocketError] = useState(false);
+  useEffect(() => {
+    syncChatVisibility();
+    document.addEventListener("visibilitychange", syncChatVisibility);
+    window.addEventListener("online", syncChatVisibility);
+    window.addEventListener("pageshow", syncChatVisibility);
+    window.addEventListener("pagehide", suspendChatSocket);
+    return () => { document.removeEventListener("visibilitychange", syncChatVisibility); window.removeEventListener("online", syncChatVisibility); window.removeEventListener("pageshow", syncChatVisibility); window.removeEventListener("pagehide", suspendChatSocket); };
+  }, []);
   useEffect(() => {
     const unavailable = () => setSocketError(true);
     const connected = () => setSocketError(false);

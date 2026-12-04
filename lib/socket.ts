@@ -1,10 +1,15 @@
-﻿"use client";
+"use client";
 import { io, type Socket } from "socket.io-client";
 import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
 const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 const eligibility = new SocketEligibility();
-function enterSocket() { const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
+function enterSocket() { if (typeof document !== "undefined") eligibility.setVisible(document.visibilityState !== "hidden"); const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
+export function syncChatVisibility() {
+  eligibility.setVisible(document.visibilityState !== "hidden");
+  if (!eligibility.allowed()) stopChatSocket(); else reconnectChatSocket();
+}
+export function suspendChatSocket() { eligibility.setVisible(false); stopChatSocket(); }
 export function enterDatingSocket() { return enterSocket(); }
 export function enterFriendsSocket() { return enterSocket(); }
 let socket: Socket | null = null, epoch = 0, retryUsed = false, forceNext = false, tokenFailed = false;
@@ -14,6 +19,7 @@ export function stopChatSocket() { epoch++; retryUsed = false; forceNext = false
 export function getChatSocket(): Socket {
   if (!socket) {
     socket = io(REALTIME_URL, { autoConnect: false, auth: async cb => {
+      if (!eligibility.allowed()) { socket?.disconnect(); return; }
       const captured = epoch, generation = authGeneration(), force = forceNext; forceNext = false;
       try {
         const { response, json } = await sessionJson(`/api/auth/socket-token${force ? "?force=1" : ""}`);
@@ -24,6 +30,7 @@ export function getChatSocket(): Socket {
     } });
     socket.on("connect", () => { retryUsed = false; window.dispatchEvent(new Event("cm-socket-connected")); });
     socket.on("connect_error", (err: Error & { data?: { code?: string } }) => {
+      if (!eligibility.allowed()) { socket?.disconnect(); return; }
       if (err.data?.code === "AUTH_ERROR" && !tokenFailed && !retryUsed) { retryUsed = true; forceNext = true; socket?.connect(); }
       else if (err.data?.code === "AUTH_ERROR") unavailable();
     });
