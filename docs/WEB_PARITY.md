@@ -13,7 +13,7 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 - **Current delivery:** WEB-010 — **merged**, provider-confirmed [PR #19](https://github.com/Laazo-online/cm-web/pull/19) into `dev` at `391a96a69ecdb46b59869bdc100c943d1f45e110`, 2026-12-03T05:56:06Z.
 - **Current delivery:** WEB-011 — **merged**, provider-confirmed [PR #20](https://github.com/Laazo-online/cm-web/pull/20) into `dev` at `34447b65806ed306da757062531541e145f9782a`, 2026-12-04T13:34:29Z.
 - **Current task:** WEB-012 weekly events — `implementing`, branch `feat/web-012-weekly-events`. No open task PR.
-- **Next action:** user review/merge of PR #21; then confirm provider merge and inspect WEB-013 feedback/contact and web entry contracts.
+- **Next action:** implement and verify WEB-013, then open its PR against `dev`.
 - **2026-11-25 execution authorization:** the user requested direct completion without subagent development, then explicitly permitted pairing further WEB tasks in the same PR or stacking PRs/commits while away. Continue in backlog order with stacked task PRs; record their actual base/dependency and keep this ledger authoritative. This overrides the sequential pre-merge stop and further subagent implementation/review routing for this run; no fresh independent review is claimed.
 - **Baseline:** inspected `dev` at `7843d3b` (October 4); remote heads were `dev` and `feat/policy-changes`. The latest known functional milestone was the August 20 matches/chat merge, PR #8. Auth, login, reset, logout, older dating onboarding, matches, chat, replies, typing, reveal and moderation exist; profile and review are literal stubs. Friends, Explore, events and modes are missing. The landing web entry was removed and download links are `#` placeholders. These are starting observations, not a completion percentage.
 - **Reference revisions:** cm-app `fix/friends-unmatch` at `6e85f06` (one commit ahead of local dev), cm-server `dev` at `9686480`. Verify future tasks against updated references.
@@ -135,7 +135,7 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ### WEB-012 evidence
 
-- Status: `pr_open`, [PR #21](https://github.com/Laazo-online/cm-web/pull/21) against `dev`. [Design](superpowers/specs/2026-12-04-web-012-weekly-events-design.md), [plan](superpowers/plans/2026-12-04-web-012-weekly-events.md).
+- Status: `merged`, provider-confirmed [PR #21](https://github.com/Laazo-online/cm-web/pull/21) into `dev` at `609341ffdf232c752159fb8b442d750c86e19607`, 2026-12-04T14:42:18Z. Verification below predates merge. [Design](superpowers/specs/2026-12-04-web-012-weekly-events-design.md), [plan](superpowers/plans/2026-12-04-web-012-weekly-events.md).
 - Base / branch: `dev` `34447b65806ed306da757062531541e145f9782a` / `feat/web-012-weekly-events`; reviewed implementation `07bbbdfe8d5437daabb62cd9660dcca66302c198`. Consult PR metadata for the final bookkeeping head. PR #20 provider-confirmed merged. Current server/native refs remain `fb2e261` / `b13c020`; reference worktrees unchanged. Direct development/review under the user's no-subagent authorization.
 - Verified scope: current-state read and answer POST only; participation derives from saved answers. No join/cancel API. Active event match status has priority over matched results, so result links must use real active event match rows. Dating entry is independent of standard match capacity; eligibility/deadlines remain server-authoritative. Protected overview/questions, resume/recovery, Matches card/event grouping and actual outcome links; no server/native edits or persistent answers.
 - Delivered: protected `/weekly-event` overview and `/weekly-event/questions`, actual server dates/counts, first-unanswered resume and read-only saved choices, all nine lifecycle states, account/Dating recovery and paused-pairing explanation. The Dating Matches card hides for pending clearance; active `source:event` matches are separately grouped and labeled. Results link only to verified current active event rows, never merely a historical `matchId`. Event match announcements refresh both the weekly snapshot and Dating list.
@@ -146,6 +146,13 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 - Limits/next action: fixtures do not verify live event pairing/cron delivery, accounts or production browser runtime. In-app browser bootstrap failed with missing `sandboxPolicy` metadata, so local Chromium used the webpack development server; production compilation passed separately. Server GET/preflight/upsert remains authoritative across independent tabs/runtimes and concurrent devices; there is no distributed compare-and-swap. No unsupported join/cancel, notifications implementation, merge or deployment. User reviews/merges PR #21; then confirm provider merge before WEB-013.
 
 - Remote check at reviewed implementation `07bbbdf`: Vercel failed with provider description "Cannot deploy from a private GitHub organization repository on the Hobby plan". Local production compilation passed. Deployment remains unverified due to the existing hosting account restriction; consult provider metadata for the current bookkeeping head.
+
+### WEB-013 work in progress
+
+- Status: `implementing`. [Design](superpowers/specs/2026-12-04-web-013-feedback-entry-design.md), [plan](superpowers/plans/2026-12-04-web-013-feedback-entry.md).
+- Base / branch: `dev` `609341ffdf232c752159fb8b442d750c86e19607` / `feat/web-013-feedback-entry`; PR #21 provider-confirmed merged. Server/native `origin/dev` remain `fb2e261` / `b13c020`; reference worktrees unchanged. Direct development/review under the user's no-subagent authorization.
+- Contract: current native You screen uses `review@laazo.online` and `support@laazo.online` email composers, including Dating profile help and issue/complaint subjects. No server feedback endpoint or verified store listing URL found. Public contact composer, support navigation from both modes, functional legacy Review route, direct web entry and honest unavailable mobile download copy. No automatic email send, private account insertion or delivery confirmation.
+- Baseline: randomized seed 3 passed 210 tests / 2,019 assertions across 34 files. Implementation and verification pending.
 
 ## Workflow
 
