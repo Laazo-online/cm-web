@@ -14,6 +14,8 @@ import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
 import { reconnectChatSocket, stopChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 import {clearExploreData} from '@/lib/exploreStore';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 interface CheckEmailOutcome {
   exists: boolean;
@@ -92,6 +94,7 @@ async function callAuthApi<T>(
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -283,7 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
       }}
     >
-      {sessionError ? <div role="alert">Session temporarily unavailable. <button onClick={() => void checkSession()}>Retry</button></div> : <>{isAuthenticated && socketError && <div role="alert">Realtime connection unavailable. <button onClick={reconnectChatSocket}>Reconnect</button></div>}{children}</>}
+      {sessionError && pathname !== "/contact" ? <div role="alert">Session temporarily unavailable. <button onClick={() => void checkSession()}>Retry</button> <Link href="/contact">Feedback &amp; support</Link></div> : <>{isAuthenticated && socketError && <div role="alert">Realtime connection unavailable. <button onClick={reconnectChatSocket}>Reconnect</button></div>}{children}</>}
     </AuthContext.Provider>
   );
 }

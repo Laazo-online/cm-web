@@ -44,6 +44,7 @@ export function WeeklyShell({
           <Link href="/weekly-event" className="text-xl text-(--sand-300)">
             Weekly event
           </Link>
+          <Link href="/contact" className="underline">Feedback &amp; support</Link>
           <Link href={viewer.accountHref} className="ml-auto underline">
             Your account
           </Link>
@@ -52,6 +53,7 @@ export function WeeklyShell({
       {!["active", "paused"].includes(viewer.status) ? (
         <main className="mx-auto max-w-3xl space-y-4 p-6">
           <p role="alert">Your account is unavailable.</p>
+          <Link href="/contact" className="underline">Feedback &amp; support</Link>
           <Link href={viewer.accountHref} className="underline">
             Review your account or sign out
           </Link>

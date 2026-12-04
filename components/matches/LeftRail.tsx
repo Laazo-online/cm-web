@@ -56,12 +56,12 @@ export function LeftRail({
           Profile
         </Link>
         <Link
-          href="/matches/review"
+          href="/contact"
           onClick={onClose}
           className="rounded-md px-3 py-2 text-left text-(--paper-dim) hover:bg-(--fern-600)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
-          Review
+          Feedback &amp; support
         </Link>
         <button
           type="button"
