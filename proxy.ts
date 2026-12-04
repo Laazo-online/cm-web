@@ -25,4 +25,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store"); return response;
   } finally { tracking.release(); }
 }
-export const config = { matcher: ["/matches/:path*", "/friends/:path*", "/welcome", "/onboarding/:path*"] };
+export const config = { matcher: ["/matches/:path*", "/friends/:path*", "/explore/:path*", "/welcome", "/onboarding/:path*"] };

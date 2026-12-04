@@ -13,6 +13,7 @@ import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
 import { reconnectChatSocket, stopChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
+import {clearExploreData} from '@/lib/exploreStore';
 
 interface CheckEmailOutcome {
   exists: boolean;
@@ -109,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { response, json } = await sessionJson("/api/auth/session");
       if (generation !== authGeneration()) return;
-      if (response.status === 401 && json?.code === "SESSION_INVALID") { setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
+      if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
       else if (response.ok && typeof json?.authenticated === "boolean") setIsAuthenticated(json.authenticated);
       else setSessionError(true);
     } catch { if (generation === authGeneration()) setSessionError(true); }
@@ -117,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { void Promise.resolve().then(checkSession); }, [checkSession]);
   useEffect(() => {
-    const invalid = () => { void (async () => { const ticket = await beginAuthTransition(); if (ticket === null) return; stopChatSocket(); setIsAuthenticated(false); setLoading(false); endAuthTransition(ticket); window.location.assign("/login"); })(); };
+    const invalid = () => { void (async () => { const ticket = await beginAuthTransition(); if (ticket === null) return; stopChatSocket(); clearExploreData(); setIsAuthenticated(false); setLoading(false); endAuthTransition(ticket); window.location.assign("/login"); })(); };
     window.addEventListener("cm-session-invalid", invalid);
     return () => window.removeEventListener("cm-session-invalid", invalid);
   }, []);
@@ -205,6 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endAuthTransition(ticket); setLoading(false);
     if (error && isAuthenticated) reconnectChatSocket();
     if (!error) {
+      clearExploreData();
       setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
     }
@@ -224,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     endAuthTransition(ticket); setLoading(false);
     if (error && isAuthenticated) reconnectChatSocket();
-    if (!error) setIsAuthenticated(true);
+    if (!error) {clearExploreData();setIsAuthenticated(true);}
     return error;
   };
 
@@ -247,6 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endAuthTransition(ticket); setLoading(false);
     if (error && isAuthenticated) reconnectChatSocket();
     if (!error) {
+      clearExploreData();
       setIsAuthenticated(true);
       await supabase.auth.signOut();
     }
@@ -257,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const ticket = await beginAuthTransition();
     if (ticket === null) return;
     stopChatSocket();
+    clearExploreData();
     await callAuthApi("logout", {});
     endAuthTransition(ticket); setLoading(false);
     setIsAuthenticated(false);

@@ -33,6 +33,7 @@ export function FriendsShell({
             <Link href="/friends/account" className="underline">
               Your account
             </Link>
+            <Link href="/explore" className="underline">Explore</Link>
             <span className="ml-auto text-sm">
               {viewer.displayHandle ?? "Your Friends profile"}
             </span>
