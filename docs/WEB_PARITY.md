@@ -4,6 +4,10 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
+- **Browser navigation (local, 2026-12-08)**. Auth and onboarding replace consumed checkpoints. Question history tracks indices while drafts stay in memory. Secondary setup retains its You origin, ordinary tab switches replace the current tab, and Reveal opens above its chat. Chromium fixture checks covered signed-in and signed-out direct links, onboarding resume, question Back/Forward with a draft, secondary setup, tab history, Reveal and unavailable event questions. At a root, browser Back can leave the site.
+
+- **You tab (local, 2026-12-08)**. Both account routes use the native confirmation order for deletion, sign-out and question retakes. Sheets float above the bottom on phones and open centrally on desktop. Chromium fixture checks covered preferences, photo editing entry, password visibility, feedback, support, cancellation and deletion success and failure on both routes. Deletion stays mounted across account-cache invalidation. Native OS notification settings remain specific to the mobile app; web notification delivery is described under WEB-014.
+
 - **Local socket parity (2026-12-08)** on `feature/web-explore-follow-up`. The visible signed-in session owns the socket across routes. Dating refreshes active matches before rejoining rooms. Restart notices trigger a jittered reconnect, and moderation commands cannot remain queued for replay. A headless Chromium run against a loopback Socket.IO server with fixture HTTP responses verified route continuity, transport loss, token renewal, active-room joins, duplicate restart notices, heartbeat expiry during a block, page hide/show, and logout during a pending restart.
 
 - **Local chat presentation follow-up (2026-12-08)** on `feature/web-match-pitch` from `feature/web-explore-follow-up`. Dating shows the saved shared answer with the pitch. Friends pairs the original pitch with the opening reply and keeps questionnaire answers in expandable profile details.
