@@ -1,4 +1,4 @@
-import { notificationTarget } from "@/lib/activity";
+import { notificationEntry, notificationTarget } from "@/lib/activity";
 import { NextRequest, NextResponse } from "next/server";
 import { AT, RT, age, cookieOptions, resolve, track } from "@/lib/server/sessionCoordinator";
 export async function proxy(request: NextRequest) {
@@ -9,6 +9,17 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get(RT)?.value, tracking = track(refresh), current = tracking.current;
   try {
   const result = await resolve(request.cookies.get(AT)?.value, refresh, current);
+  if (request.nextUrl.pathname === "/login") {
+    if (result.kind !== "ok") return NextResponse.next();
+    const destination = notificationEntry(request.nextUrl.searchParams.get("notification")) ?? "/onboarding";
+    const response = NextResponse.redirect(new URL(destination, request.url));
+    if (result.update && current()) {
+      response.cookies.set(AT, result.update.accessToken, cookieOptions(age(result.update.accessToken)));
+      response.cookies.set(RT, result.update.refreshToken, cookieOptions(30 * 86400));
+    }
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
   if (result.kind !== "ok") {
     if (result.kind === "invalid") {
       const response = request.method === "GET" || request.method === "HEAD" ? NextResponse.redirect(new URL(request.nextUrl.pathname === "/notifications/open" && notificationTarget(request.nextUrl.searchParams, true) ? `/login?notification=${encodeURIComponent(notificationTarget(request.nextUrl.searchParams, true)!.entry)}` : "/login", request.url)) : new NextResponse("Not authenticated.", { status: 401 });
@@ -26,4 +37,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store"); return response;
   } finally { tracking.release(); }
 }
-export const config = { matcher: ["/matches/:path*", "/friends/:path*", "/explore/:path*", "/weekly-event/:path*", "/activity/:path*", "/notifications/:path*", "/welcome", "/onboarding/:path*"] };
+export const config = { matcher: ["/login", "/matches/:path*", "/friends/:path*", "/explore/:path*", "/weekly-event/:path*", "/activity/:path*", "/notifications/:path*", "/welcome", "/onboarding/:path*"] };

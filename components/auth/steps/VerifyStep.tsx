@@ -17,6 +17,11 @@ export function VerifyStep({ state, update, setError }: StepProps) {
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
   const [sendingInitial, setSendingInitial] = useState(!state.resetMode);
   const [resent, setResent] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const initialSendFired = useRef(false);
 
   // Fires once, right when this step is first reached for a fresh signup —
@@ -46,6 +51,7 @@ export function VerifyStep({ state, update, setError }: StepProps) {
     setError(null);
     setSubmitting(true);
     const error = await verifyOtp(state.email, token);
+    if (!mounted.current) return;
     setSubmitting(false);
     if (error) {
       setError(error);

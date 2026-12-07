@@ -15,6 +15,10 @@ function write(response: NextResponse, result: Result, current: () => boolean) {
   if (result.kind === "invalid") { response.cookies.delete(AT); response.cookies.delete(RT); }
 }
 export async function sessionEndpoint(request: NextRequest, socket = false) {
+  if (!socket && request.nextUrl.searchParams.get("optional") === "1" &&
+      !request.cookies.has(AT) && !request.cookies.has(RT)) {
+    return reply({ authenticated: false });
+  }
   const refresh = request.cookies.get(RT)?.value, tracking = track(refresh), current = tracking.current;
   try {
   const result = await resolve(request.cookies.get(AT)?.value, refresh, current, socket && request.nextUrl.searchParams.get("force") === "1");

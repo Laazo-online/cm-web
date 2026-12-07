@@ -125,7 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const generation = authGeneration();
     setLoading(true); setSessionError(false);
     try {
-      const { response, json } = await sessionJson("/api/auth/session");
+      const probe = window.location.pathname === "/login" ? "/api/auth/session?optional=1" : "/api/auth/session";
+      const { response, json } = await sessionJson(probe);
       if (generation !== authGeneration()) return;
       if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); clearYouCache(); clearPageCaches(); stopChatSocket(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
       else if (response.ok && typeof json?.authenticated === "boolean") {

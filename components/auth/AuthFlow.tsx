@@ -1,5 +1,6 @@
 "use client";
 
+import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { useState } from "react";
 import { AuthCard } from "./AuthCard";
 import { ErrorBanner } from "./ErrorBanner";
@@ -47,12 +48,8 @@ function previousStep(state: WizardState): AuthStepName | null {
   switch (state.step) {
     case "verify":
       return "entry";
-    case "verify-age":
-      return "verify";
-    case "create-password":
-      return "verify-age";
     case "reset-password":
-      return "verify";
+      return "entry";
     default:
       return null;
   }
@@ -71,19 +68,28 @@ export function AuthFlow({
 }: {
   notificationTarget?: string | null;
 }) {
-  const [state, setState] = useState<WizardState>(INITIAL_STATE);
+  const steps = useWizardSteps();
+  const [draft, setState] = useState<WizardState>(INITIAL_STATE);
   const [error, setError] = useState<string | null>(null);
+
+  const canReturnToEntry = draft.step === "verify" || draft.step === "reset-password";
+  const state: WizardState = canReturnToEntry && steps.step < 0
+    ? { ...draft, step: "entry", resetMode: false }
+    : draft;
 
   const update = (patch: Partial<WizardState>) => {
     setError(null);
-    setState((prev) => ({ ...prev, ...patch }));
+    const apply = () => setState({ ...state, ...patch });
+    if (patch.step === "verify" && state.step === "entry") steps.advance();
+    if (state.step === "verify" && patch.step === "verify-age") steps.leave(apply);
+    else apply();
   };
 
   // The login page validates notification callbacks. Other completed auth
   // flows use the existing server onboarding dispatcher. A document navigation
   // resolves either destination against the newly written session.
   const finish = () => {
-    window.location.assign(notificationTarget ?? "/onboarding");
+    steps.leave(() => window.location.replace(notificationTarget ?? "/onboarding"));
   };
 
   const back = previousStep(state);
@@ -98,15 +104,7 @@ export function AuthFlow({
         : state.step === "reset-password" ? "This replaces your old password everywhere you're logged in."
         : undefined}
       title={stepTitle(state)}
-      onBack={
-        back
-          ? () =>
-              update({
-                step: back,
-                resetMode: back === "entry" ? false : state.resetMode,
-              })
-          : undefined
-      }
+      onBack={back ? steps.back : undefined}
     >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {state.step === "verify" && <VerifyStep {...stepProps} />}
