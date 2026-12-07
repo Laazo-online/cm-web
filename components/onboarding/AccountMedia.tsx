@@ -17,7 +17,7 @@ import {
   type RetakeSnapshot,
 } from "@/lib/retakeState";
 import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
-import { DialogFrame } from "../chat/DialogFrame";
+import { YouConfirmSheet } from "./YouSheet";
 import { PhotoCropModal } from "./PhotoCropModal";
 const button =
   "rounded-full border border-(--border-subtle) px-4 py-2 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -80,18 +80,16 @@ export function RetakeTile({
         </button>
       </div>
       {confirm && (
-        <DialogFrame
+        <YouConfirmSheet
           title="Retake your questions?"
+          body="Fresh answers change who you're matched with from here on. Your current matches stay exactly where they are."
+          confirmLabel="Retake questions"
           onClose={() => setConfirm(false)}
-        >
-          <p>
-            Fresh answers change who you&apos;re matched with from here on. Your
-            current matches stay exactly where they are.
-          </p>
-          <button className="you-pill mt-5" onClick={open}>
-            Retake questions
-          </button>
-        </DialogFrame>
+          onConfirm={() => {
+            setConfirm(false);
+            open();
+          }}
+        />
       )}
     </section>
   );
@@ -206,7 +204,7 @@ export function OwnPhotos({
     }
     if (result.acknowledged) {
       setDraft(null);
-      setMessage("Photo updated. Only you can see it until a mutual reveal.");
+      setMessage("Updated - only you can see these until a mutual reveal.");
     }
     setError(result.error);
     running.current = false;
@@ -217,18 +215,21 @@ export function OwnPhotos({
     <section aria-labelledby="own-photos-heading" className="you-section">
       <h2 id="own-photos-heading">Photos</h2>
       <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h3>Your three photos</h3>
-          <p className="mt-1">
-            Only you can see these. Sealed from matches until mutual reveal.
+          <p className="mt-1" aria-live="polite">
+            {message ?? "Only you can see these. Sealed from matches until mutual reveal."}
           </p>
         </div>
         <button
-          className={button + " text-xs"}
+          className={button + " shrink-0"}
           disabled={busy}
           aria-pressed={editing}
           aria-label={editing ? "Done changing photos" : "Change photos"}
-          onClick={() => setEditing((v) => !v)}
+          onClick={() => {
+            setEditing((v) => !v);
+            setMessage(null);
+          }}
         >
           {editing ? "Done" : "Change"}
         </button>
@@ -245,7 +246,7 @@ export function OwnPhotos({
                 type="button"
                 aria-label={`Photo ${position}`}
                 disabled={!editing || busy}
-                className={`flex aspect-3/4 items-center justify-center overflow-hidden rounded-2xl border bg-(--surface-muted) disabled:opacity-100! ${photo ? "border-(--accent)" : "border-(--border-strong)"}`}
+                className={`flex aspect-3/4 items-center justify-center overflow-hidden rounded-2xl border bg-(--surface-muted) disabled:opacity-100! ${photo ? "border-(--focus)" : editing ? "border-dashed border-(--border-strong)" : "border-(--border-subtle)"}`}
                 onClick={() => {
                   picked.current = position;
                   picker.current?.click();
@@ -326,7 +327,6 @@ export function OwnPhotos({
           }}
         />
       )}
-      {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {error && (
         <div className="flex flex-wrap gap-3">

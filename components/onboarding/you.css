@@ -1,7 +1,7 @@
 .you-page {
   background: var(--fern-800);
   color: var(--text);
-  font: 15px/1.5 var(--font-lz-sans);
+  font: 0.9375rem/1.5 var(--font-lz-sans);
 }
 .you-section {
   margin-top: 36px;
@@ -10,18 +10,18 @@
 }
 .you-section > h2 {
   margin: 0 0 20px 6px;
-  font: 10px/1.5 var(--font-lz-mono);
-  letter-spacing: 1.8px;
+  font: 0.625rem/1.5 var(--font-lz-mono);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 .you-page h3 {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 .you-section p {
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 .you-pill {
@@ -31,7 +31,7 @@
   list-style: none;
   text-align: center;
   border: 1px solid var(--border-strong);
-  background: var(--surface);
+  background: var(--surface-inset);
   color: var(--text);
   border-radius: 999px;
   padding: 15px;
@@ -56,3 +56,88 @@
 .you-page :is(button:disabled, [aria-disabled="true"]) {
   opacity: 0.5;
 }
+
+.you-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(32rem, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--text) 4%, var(--bg));
+}
+.you-sheet::backdrop { background: rgb(0 0 0 / 60%); }
+.you-sheet-core {
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.you-sheet-core > h2 {
+  font: 24px/30px var(--font-lz-heading);
+  letter-spacing: -0.4px;
+  margin-bottom: 10px;
+}
+.you-sheet-core p { font-size: 14px; line-height: 21px; }
+.you-sheet-core .you-delete-description { font-size: 1.125rem; line-height: 1.5; }
+.you-sheet-core [role="alert"] { color: var(--danger); }
+.you-confirm-actions { display: grid; gap: 10px; margin-top: 22px; }
+.you-confirm-actions > button { font-weight: 600; }
+.you-confirm-actions > button:last-child:not(.you-danger) { background: transparent; }
+.you-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.you-option:has(:checked) {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-color: var(--focus);
+}
+.you-option span { color: var(--focus); }
+.you-option:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.you-page .you-primary,
+.you-page .you-primary:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.you-page summary.you-pill { position: relative; }
+.you-page summary.you-pill::after {
+  content: "";
+  position: absolute;
+  right: 1.25rem;
+  top: 42%;
+  width: 8px;
+  height: 8px;
+  border: solid var(--text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.you-page details[open] > summary::after { transform: rotate(225deg); top: 48%; }
+@media (max-width: 639px) {
+  .you-sheet { margin-bottom: max(32px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .you-sheet[open] { animation: you-sheet-rise 260ms ease-out; }
+  @keyframes you-sheet-rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+.you-pause {
+  margin: 8px 0;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: var(--danger-bg);
+}
+.you-pause p { font-weight: 600; color: var(--danger); }
+.you-pause button { margin-top: 18px; background: var(--accent); color: var(--accent-text); }

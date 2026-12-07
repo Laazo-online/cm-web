@@ -8,6 +8,7 @@ import { useAccountGeneration } from "@/hooks/useAccountGeneration";
 import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
 import {
+  deleteOwnAccount,
   validAccountProfile,
   type AccountProfile,
 } from "@/lib/accountSettings";
@@ -22,7 +23,7 @@ import {
 import { AccountSettings } from "./AccountSettings";
 import Image from "next/image";
 import { avatarForHandle } from "@/lib/avatars";
-import { DialogFrame } from "../chat/DialogFrame";
+import { YouConfirmSheet } from "./YouSheet";
 import "./you.css";
 import {
   getOnboardingStatus,
@@ -77,6 +78,30 @@ export function AccountModes({
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
   const [settingsBusy, setSettingsBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteRunning = useRef(false);
+  async function removeProfile() {
+    if (deleteRunning.current) return;
+    deleteRunning.current = true;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteOwnAccount(initialSubject);
+      if (!mounted.current || (result.generation !== null && result.generation !== authGeneration())) return;
+      if (result.error) {
+        setDeleteError(result.error);
+        return;
+      }
+      await logout();
+      if (mounted.current && result.generation !== null && authGeneration() === result.generation + 1)
+        router.replace("/login");
+    } finally {
+      deleteRunning.current = false;
+      if (mounted.current) setDeleting(false);
+    }
+  }
   const [action] = useState(() => new ActivationGuard(setBusy));
   useEffect(() => {
     mounted.current = true;
@@ -193,9 +218,7 @@ export function AccountModes({
       return;
     }
     router.push(
-      target === "dating"
-        ? resolveDatingStepRoute(s.data)
-        : "/onboarding/friends/questions",
+      (target === "dating" ? resolveDatingStepRoute(s.data) : "/onboarding/friends/questions") + "?fromYou=1",
     );
   }
   const name =
@@ -267,6 +290,10 @@ export function AccountModes({
               origin={mode}
               activation={activation}
               signOut={signOut}
+              onDelete={() => {
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
               busy={busy || settingsBusy}
               onBusyChange={setSettingsBusy}
               onSaved={(next) => {
@@ -292,20 +319,32 @@ export function AccountModes({
             {signOut}
           </div>
         )}
+        {deleteOpen && (
+          <YouConfirmSheet
+            title="Delete your profile?"
+            body="This is the real thing - your account, matches, conversations and photos are permanently erased. Nobody gets notified, and nothing can be recovered."
+            confirmLabel="Delete everything"
+            destructive
+            busy={deleting}
+            onClose={() => setDeleteOpen(false)}
+            onConfirm={removeProfile}
+          >
+            {deleteError && <p role="alert">{deleteError}</p>}
+          </YouConfirmSheet>
+        )}
         {signOutOpen && (
-          <DialogFrame title="Sign out?" onClose={() => setSignOutOpen(false)}>
-            <p>Your matches and chats will be right here when you come back.</p>
-            <button
-              className="you-pill mt-5"
-              onClick={async () => {
-                action.invalidate();
-                await logout();
-                if (mounted.current) router.replace("/login");
-              }}
-            >
-              Sign out
-            </button>
-          </DialogFrame>
+          <YouConfirmSheet
+            title="Sign out?"
+            body="Your matches and chats will be right here when you come back."
+            confirmLabel="Sign out"
+            onClose={() => setSignOutOpen(false)}
+            onConfirm={async () => {
+              setSignOutOpen(false);
+              action.invalidate();
+              await logout();
+              if (mounted.current) router.replace("/login");
+            }}
+          />
         )}
       </div>
     </main>

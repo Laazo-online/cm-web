@@ -1,17 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { FormInput } from "../auth/FormInput";
 import { AgeRangeSlider } from "./AgeRangeSlider";
 import { OwnPhotos, RetakeTile } from "./AccountMedia";
 import { ProfileContact } from "./ProfileContact";
-import { DialogFrame } from "../chat/DialogFrame";
+import { YouSheet } from "./YouSheet";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
 import { authGeneration } from "@/lib/authLifecycle";
 import {
   changeAccountPassword,
-  deleteOwnAccount,
   preferencesError,
   savePreferences,
   unpauseAccount,
@@ -26,9 +24,6 @@ const labels: Record<Gender, string> = {
 };
 const button =
   "rounded-full border border-(--border-subtle) px-5 py-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2";
-const input =
-  "w-full min-w-0 rounded-xl border border-(--border-subtle) bg-(--fern-900) p-3 text-(--paper-dim) focus-visible:outline-2 focus-visible:outline-(--sand-300)";
-
 export function AccountSettings({
   account,
   datingComplete,
@@ -36,6 +31,7 @@ export function AccountSettings({
   origin,
   activation,
   signOut,
+  onDelete,
   busy,
   onBusyChange,
   onSaved,
@@ -44,14 +40,13 @@ export function AccountSettings({
   origin: "friends" | "dating";
   activation: ReactNode;
   signOut: ReactNode;
+  onDelete: () => void;
   account: AccountProfile;
   datingComplete: boolean;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onSaved: (account: AccountProfile) => void;
 }) {
-  const router = useRouter(),
-    { logout } = useAuth();
   const mounted = useRef(false),
     running = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -64,8 +59,6 @@ export function AccountSettings({
     [currentPassword, setCurrentPassword] = useState(""),
     [newPassword, setNewPassword] = useState(""),
     [confirm, setConfirm] = useState("");
-  const [deleteOpen, setDeleteOpen] = useState(false),
-    [understood, setUnderstood] = useState(false);
   const [error, setError] = useState<string | null>(null),
     [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -102,7 +95,7 @@ export function AccountSettings({
       if (result) {
         onSaved(result);
         setLookingFor(result.lookingFor ?? []);
-        setAgeDraft(null);
+        if (!lookingOpen) setAgeDraft(null);
       }
       if (password) {
         clearSecrets();
@@ -122,40 +115,13 @@ export function AccountSettings({
       }
     }
   }
-  async function remove() {
-    if (running.current || busy || !understood) return;
-    running.current = true;
-    onBusyChange(true);
-    setError(null);
-    setMessage(null);
-    const result = await deleteOwnAccount(account.id);
-    if (
-      !mounted.current ||
-      (result.generation !== null && !current(result.generation))
-    )
-      return;
-    if (result.error) {
-      setError(result.error);
-      running.current = false;
-      onBusyChange(false);
-      return;
-    }
-    clearSecrets();
-    await logout();
-    if (
-      mounted.current &&
-      result.generation !== null &&
-      authGeneration() === result.generation + 1
-    )
-      router.replace("/login");
-  }
   const savedLooking = account.lookingFor ?? [];
   const minimum = ageDraft?.min ?? account.agePreferenceMin ?? 18;
   const maximum = ageDraft?.max ?? account.agePreferenceMax ?? 30;
   const draft = {
     lookingFor: lookingOpen ? lookingFor : savedLooking,
-    agePreferenceMin: minimum,
-    agePreferenceMax: maximum,
+    agePreferenceMin: lookingOpen ? account.agePreferenceMin ?? 18 : minimum,
+    agePreferenceMax: lookingOpen ? account.agePreferenceMax ?? 30 : maximum,
   };
   const invalidPreferences = preferencesError(draft);
   const dirty =
@@ -182,16 +148,12 @@ export function AccountSettings({
   );
   return (
     <>
-      {!passwordOpen && !deleteOpen && !lookingOpen && notices}
+      {!passwordOpen && !lookingOpen && notices}
       {account.status === "paused" &&
         account.pausedReason === "inactivity_flags" && (
-          <section className="space-y-3" aria-labelledby="pause-heading">
-            <h2 id="pause-heading" className="text-xl text-(--sand-300)">
-              Resume your profile
-            </h2>
+          <section className="you-pause" aria-label="Paused profile">
             <p>
-              Your profile was paused due to inactivity. Similar activity can
-              lead to a ban.
+              Your profile was paused due to inactivity, similar activity can lead to a ban
             </p>
             <button
               className={button}
@@ -203,7 +165,7 @@ export function AccountSettings({
                 )
               }
             >
-              Activate profile
+              {busy ? "Activating…" : "Activate profile"}
             </button>
           </section>
         )}
@@ -226,7 +188,7 @@ export function AccountSettings({
               </div>
               <div>
                 <div className="flex justify-between gap-4">
-                  <span>Looking for</span>
+                  <span className="shrink-0">Looking for</span>
                   <span className="text-right text-(--text-muted)">
                     {savedLooking.length === 3
                       ? "Everyone"
@@ -292,7 +254,7 @@ export function AccountSettings({
       )}
       <ProfileContact />
       {lookingOpen && (
-        <DialogFrame
+        <YouSheet busy={busy}
           title="Looking for -"
           onClose={() => {
             if (!busy) {
@@ -309,10 +271,11 @@ export function AccountSettings({
             {(["woman", "man", "non_binary"] as Gender[]).map((g) => (
               <label
                 key={g}
-                className="flex items-center justify-between rounded-2xl border border-(--border-strong) p-4"
+                className="you-option"
               >
                 {labels[g]}
                 <input
+                  className="sr-only"
                   type="checkbox"
                   checked={lookingFor.includes(g)}
                   onChange={() =>
@@ -323,12 +286,13 @@ export function AccountSettings({
                     )
                   }
                 />
+                {lookingFor.includes(g) && <span aria-hidden="true">✓</span>}
               </label>
             ))}
           </fieldset>
           {notices}
           <button
-            className="you-pill"
+            className="you-pill you-primary"
             disabled={busy || !!invalidPreferences}
             onClick={() =>
               void run(
@@ -339,9 +303,9 @@ export function AccountSettings({
               )
             }
           >
-            Save
+            {busy ? "Saving…" : "Save"}
           </button>
-        </DialogFrame>
+        </YouSheet>
       )}
       <section className="you-section">
         <h2>Account</h2>
@@ -364,15 +328,14 @@ export function AccountSettings({
             onClick={() => {
               setError(null);
               setMessage(null);
-              setUnderstood(false);
-              setDeleteOpen(true);
+              onDelete();
             }}
           >
             Delete profile
           </button>
         </div>
         {passwordOpen && (
-          <DialogFrame
+          <YouSheet busy={busy}
             title="Change password -"
             onClose={() => {
               if (!busy) {
@@ -395,7 +358,7 @@ export function AccountSettings({
                       newPassword,
                       confirm,
                     ),
-                  "Password changed. You are still signed in.",
+                  "Password changed.",
                   true,
                 );
               }}
@@ -405,106 +368,40 @@ export function AccountSettings({
                 <p className="text-sm">
                   Use your current password to set a new one.
                 </p>
-                <label className="block">
-                  Current password
-                  <input
-                    className={input}
-                    type="password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  New password
-                  <input
-                    className={input}
-                    type="password"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  Confirm new password
-                  <input
-                    className={input}
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                  />
-                </label>
-                <div className="flex flex-wrap gap-3">
+                <FormInput
+                  label="Current password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+                <FormInput
+                  label="New password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+                <FormInput
+                  label="Confirm new password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(event) => setConfirm(event.target.value)}
+                />
+                <div>
                   <button
-                    className={button}
+                    className="you-pill you-primary"
                     type="submit"
-                    disabled={!currentPassword || !newPassword || !confirm}
+                    disabled={!currentPassword || newPassword.length < 8 || confirm.length < 8}
                   >
-                    Save password
-                  </button>
-                  <button
-                    className={button}
-                    type="button"
-                    onClick={() => {
-                      clearSecrets();
-                      setPasswordOpen(false);
-                      setError(null);
-                    }}
-                  >
-                    Cancel password change
+                    {busy ? "Saving…" : "Save"}
                   </button>
                 </div>
               </fieldset>
             </form>
-          </DialogFrame>
-        )}
-        {deleteOpen && (
-          <DialogFrame
-            title="Delete your profile?"
-            onClose={() => {
-              if (!busy) {
-                setDeleteOpen(false);
-                setError(null);
-              }
-            }}
-          >
-            {notices}
-            <p>
-              This is the real thing - your account, matches, conversations and
-              photos are permanently erased. Nobody gets notified, and nothing
-              can be recovered.
-            </p>
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                disabled={busy}
-                checked={understood}
-                onChange={(e) => setUnderstood(e.target.checked)}
-              />
-              I understand this cannot be undone.
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                className={button}
-                disabled={busy || !understood}
-                onClick={() => void remove()}
-              >
-                Delete everything
-              </button>
-              <button
-                className={button}
-                disabled={busy}
-                onClick={() => {
-                  setDeleteOpen(false);
-                  setError(null);
-                }}
-              >
-                Cancel deletion
-              </button>
-            </div>
-          </DialogFrame>
+          </YouSheet>
         )}
       </section>
 
