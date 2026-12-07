@@ -7,7 +7,7 @@ import {
   resolveOnboardingRoute,
   type OnboardingStatus,
 } from "@/lib/onboarding";
-import { getDatingGateStatus } from "@/lib/server/datingGate";
+import { getIncompleteDatingStatus } from "@/lib/server/datingGate";
 import type { MessagePage, PitchCardData, RevealStatus } from "@/lib/chatApi";
 import { CmServerError } from "@/lib/server/cmServer";
 import { validRevealStatus } from "@/lib/threadActionContracts";
@@ -22,13 +22,13 @@ export default async function ChatThreadPage({
   const accessToken = await getValidAccessToken();
   if (!accessToken) redirect("/login");
 
-  let status: OnboardingStatus;
+  let status: OnboardingStatus | null;
   try {
-    status = await getDatingGateStatus(accessToken);
+    status = await getIncompleteDatingStatus(accessToken);
   } catch (err) {
     return await handleSsrFailure(err);
   }
-  if (status.onboardingStatus !== "completed")
+  if (status)
     redirect(resolveOnboardingRoute(status));
 
   let messagePage: MessagePage;

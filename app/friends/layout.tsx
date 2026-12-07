@@ -1,3 +1,4 @@
+import { getModeGateStatus } from "@/lib/server/datingGate";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getValidAccessToken } from "@/lib/server/session";
@@ -22,10 +23,7 @@ export default async function FriendsLayout({
   let status, me;
   try {
     [status, me] = await Promise.all([
-      cmServerAuthedRequest<unknown>("/onboarding/status", {
-        method: "GET",
-        accessToken: token,
-      }),
+      getModeGateStatus(token, "friends"),
       cmServerAuthedRequest<FriendsViewer>("/users/me", {
         method: "GET",
         accessToken: token,

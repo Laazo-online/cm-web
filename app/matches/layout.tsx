@@ -8,7 +8,7 @@ import {
   resolveOnboardingRoute,
   type OnboardingStatus,
 } from "@/lib/onboarding";
-import { getDatingGateStatus, getDatingViewer } from "@/lib/server/datingGate";
+import { getModeGateStatus, getDatingViewer } from "@/lib/server/datingGate";
 import type { Me, MatchListItem } from "@/lib/matchesApi";
 
 export default async function MatchesLayout({
@@ -21,7 +21,7 @@ export default async function MatchesLayout({
 
   let status: OnboardingStatus;
   try {
-    status = await getDatingGateStatus(accessToken);
+    status = await getModeGateStatus(accessToken, "dating");
   } catch (err) {
     return await handleSsrFailure(err);
   }

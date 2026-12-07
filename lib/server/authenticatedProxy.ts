@@ -1,3 +1,5 @@
+import { getModeGateStatus } from "./datingGate";
+import { forgetModeCompletion, rememberModeCompletion } from "./modeCompletion";
 import { NextRequest, NextResponse } from "next/server";
 import { AT, RT, age, cookieOptions, invalidate, resolve, track, type Result } from "./sessionCoordinator";
 import { datingWriteAllowed } from "../datingEligibility";
@@ -54,7 +56,9 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
         const me = await cmServerAuthedRequest<{id: string; status: string}>("/users/me", {method: "GET", accessToken: token});
         if (!me || me.id !== subject(token) || !["active", "paused"].includes(me.status)) throw new CmServerError("Your account is unavailable.", 403);
         if (method === "PATCH" || photo || retake || initialFriends || friendScope || eventScope) {
-          const status = await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
+          const status = friendScope && method === "GET"
+            ? await getModeGateStatus(token, "friends")
+            : await cmServerAuthedRequest<unknown>("/onboarding/status", {method: "GET", accessToken: token});
           if (!validOnboardingStatus(status)) throw new CmServerError("Could not verify onboarding status.", 502);
           if ((photo || (method === "PATCH" && !onboarding) || retake === "dating") && status.onboardingStatus !== "completed") throw new CmServerError("Complete Dating setup before changing this profile.", 409);
           if (retake === "friends" && !status.friends.completed) throw new CmServerError("Complete Friends setup before retaking questions.", 409);
@@ -106,6 +110,13 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   else if (result.kind === "invalid") response = reply({ success: false, error: "Not authenticated.", code: "SESSION_INVALID" }, 401);
   else if (err) response = reply({ success: false, error: err instanceof Error ? err.message : "Request failed.", ...(friendScope&&err instanceof CmServerError?friendErrorFields(err.code,err.details):{}), ...(err instanceof CmServerError && err.status === 401 ? { code: "OPERATION_REJECTED" } : {}) }, err instanceof CmServerError ? err.status : 500);
   else { response = reply({ success: true, data }); if (onboarding && path === "status" && subject(token)) response.headers.set("x-onboarding-subject", subject(token)!); }
+  if (response.ok && current()) {
+    if (onboarding && path === "status" && validOnboardingStatus(data))
+      rememberModeCompletion(token, data);
+    else if ((onboarding && ["friends/start", "friends/answers", "photos/complete"].includes(path)) ||
+             (accountMutation && method === "DELETE"))
+      forgetModeCompletion(token);
+  }
   if (accountMutation && method === "DELETE" && result.kind === "ok" && !err && current()) {
     invalidate(refresh); response.cookies.delete(AT); response.cookies.delete(RT);
   } else write(response, result, current);
