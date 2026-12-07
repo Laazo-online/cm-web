@@ -98,7 +98,7 @@ function Thread({
       aria-label="How this friendship started"
       className="my-3.5 flex flex-col items-start [overflow-wrap:anywhere]"
     >
-      {chat.pitchLoading && <p role="status">Loading Friends profile…</p>}
+      {chat.pitchLoading && <p role="status">Loading Friends profileâ€¦</p>}
       {chat.pitchError && <p role="alert">{chat.pitchError}</p>}
       {card ? (
         <PitchPanel title={opening && !openedByMe ? "Your pitch" : "Their pitch"} pitch={card.pitch}>
