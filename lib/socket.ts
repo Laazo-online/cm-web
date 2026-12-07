@@ -60,7 +60,10 @@ export function reconnectChatSocket() {
 }
 export function getChatSocket(): Socket {
   if (!socket) {
-    socket = io(REALTIME_URL, { autoConnect: false, transports: ["polling", "websocket"], timeout: 10000, reconnectionDelayMax: 10000, auth: async cb => {
+    const development = process.env.NODE_ENV === "development";
+    socket = io(development ? undefined : REALTIME_URL, {
+      ...(development && { path: "/cm-realtime", addTrailingSlash: false }),
+      autoConnect: false, transports: ["polling", "websocket"], timeout: 10000, reconnectionDelayMax: 10000, auth: async cb => {
       if (!eligibility.allowed(authGeneration())) { socket?.disconnect(); return; }
       const captured = epoch, generation = authGeneration(), force = forceNext; forceNext = false;
       try {
@@ -88,7 +91,6 @@ export function getChatSocket(): Socket {
       if (payload?.friendMatchId) clearFriendThread(payload.friendMatchId);
     });
     socket.on("friend_message:new", (payload: { friendMatchId?: string } | null) => {
-      friendsListCache.clear();
       if (payload?.friendMatchId) friendHistoryCache.delete(payload.friendMatchId);
     });
     socket.on("match:ended", () => {

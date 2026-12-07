@@ -11,7 +11,7 @@ export class PageCache<T> {
   private subject?: string;
   private generation?: number;
 
-  constructor(private limit = 1, private now = Date.now) {}
+  constructor(private limit = 1, private now = Date.now, private maxAge = MAX_AGE) {}
 
   read(subject: string, generation: number, key = "") {
     if (subject !== this.subject || generation !== this.generation) return;
@@ -26,7 +26,7 @@ export class PageCache<T> {
       this.generation = generation;
     }
     this.entries.delete(key);
-    this.entries.set(key, { value, expiresAt: Math.min(deadline, this.now() + MAX_AGE) });
+    this.entries.set(key, { value, expiresAt: Math.min(deadline, this.now() + this.maxAge) });
     if (this.entries.size > this.limit) {
       const oldest = this.entries.keys().next();
       if (!oldest.done) this.entries.delete(oldest.value);
@@ -46,7 +46,7 @@ export class PageCache<T> {
 
 export const friendsListCache = new PageCache<FriendsList>();
 export const matchPreviewCache = new PageCache<Record<string, MatchPreview>>();
-export const weeklyStatusCache = new PageCache<WeeklyStatus>();
+export const weeklyStatusCache = new PageCache<WeeklyStatus>(1, Date.now, 5 * 60_000);
 export const friendHistoryCache = new PageCache<{ messages: Message[]; nextCursor: string | null }>(4);
 export const friendPitchCache = new PageCache<FriendPitch | null>(4);
 

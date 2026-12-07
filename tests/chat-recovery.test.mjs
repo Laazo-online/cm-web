@@ -86,6 +86,18 @@ test("empty threads catch up on an already connected socket and join errors stay
   expect(f.owner.snapshot().canSend).toBe(true);
   f.dispose();
 });
+test("disconnect and automatic rejoin keep the chat banner hidden", () => {
+  const f = fixture([]);
+  f.join();
+  f.socket.receive("disconnect");
+  expect(f.owner.snapshot().connectionError).toBeNull();
+  expect(f.owner.snapshot().canSend).toBe(false);
+  f.socket.receive("connect");
+  expect(f.owner.snapshot().connectionError).toBeNull();
+  f.join();
+  expect(f.owner.snapshot().canSend).toBe(true);
+  f.dispose();
+});
 test("canonical IDs order/dedupe history without reconciling identical unacknowledged text", async () => {
   const f = fixture([message("base")]);
   f.join();
@@ -435,5 +447,33 @@ test("a truncated-window reset drops old acknowledged locals while retaining ack
       .snapshot()
       .messages.some((m) => m.id === "new-ack" && m.status === "sent"),
   ).toBe(true);
+  f.dispose();
+});
+
+test("submit while reconnecting sends once after this room joins", async () => {
+  const f = fixture();
+  f.socket.connected = false;
+  f.socket.receive("disconnect");
+  let reconnects = 0;
+  const pending = f.owner.sendWhenReady("hello", () => reconnects++);
+  expect(reconnects).toBe(1);
+  f.socket.connected = true;
+  f.socket.receive("connect");
+  f.socket.receive("room:joined", { matchId: "other" });
+  expect(f.socket.sent.filter(p => p.event === "message")).toHaveLength(0);
+  f.join();
+  f.join();
+  expect(await pending).toBe(true);
+  expect(f.socket.sent.filter(p => p.event === "message")).toHaveLength(1);
+  f.dispose();
+});
+
+test("a timed-out submit cannot send on a later room join", async () => {
+  const f = fixture();
+  const pending = f.owner.sendWhenReady("hello", () => {});
+  for (const timer of [...f.timers.values()]) timer();
+  f.join();
+  expect(await pending).toBe(false);
+  expect(f.socket.sent.filter(p => p.event === "message")).toHaveLength(0);
   f.dispose();
 });

@@ -3,6 +3,7 @@ import {
   validFriendAck,
   requestExpired,
   type FriendsList,
+  type FriendMessage,
   type FriendAction,
 } from "./friendsContracts";
 type Timer = ReturnType<typeof setTimeout>;
@@ -144,6 +145,19 @@ export class FriendsBoardOwner {
     );
     return { ...data, pendingRequests, matches };
   }
+  receiveMessage(message: FriendMessage) {
+    const current = this.state.data;
+    if (!this.current() || !current || this.state.restricted) return;
+    const match = current.matches.find((row) => row.id === message.friendMatchId);
+    if (!match || (match.latestMessage &&
+      Date.parse(match.latestMessage.createdAt) > Date.parse(message.createdAt))) return;
+    const { senderUserId, content, createdAt } = message;
+    const updated = { ...match, latestMessage: { senderUserId, content, createdAt }, lastMessageAt: createdAt };
+    const data = this.prepare({ ...current, matches: current.matches.map(row => row === match ? updated : row) });
+    this.update({ data });
+    if (this.state.verified && !this.state.loading &&
+      this.state.action.kind !== "pending" && this.state.action.kind !== "uncertain") this.deps.remember?.(data);
+  }
   private scheduleExpiry() {
     if (this.expiry) this.cancel(this.expiry);
     this.expiry = undefined;
@@ -190,7 +204,15 @@ export class FriendsBoardOwner {
           }
           if (!validFriendsList(value, this.subject))
             throw Error("Could not verify Friends data. Please refresh.");
-          const data = this.prepare(value);
+          const previous = new Map(this.state.data?.matches.map(row => [row.id, row.latestMessage]));
+          const matches = value.matches.map(row => {
+            const latest = previous.get(row.id);
+            if (latest && (!row.latestMessage || Date.parse(latest.createdAt) > Date.parse(row.latestMessage.createdAt))) {
+              return { ...row, latestMessage: latest, lastMessageAt: latest.createdAt };
+            }
+            return row;
+          });
+          const data = this.prepare({ ...value, matches });
           let action = this.state.action,
             retryAllowed = this.state.retryAllowed;
           if (

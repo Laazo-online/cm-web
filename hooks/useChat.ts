@@ -63,7 +63,7 @@ export function useChat(
     };
   }, [owner, generation]);
   const sendMessage = useCallback(
-    (text: string) => {
+    async (text: string) => {
       if (generation !== authGeneration()) return false;
       const trimmed = text.trim(),
         content = replyTo
@@ -75,7 +75,7 @@ export function useChat(
         );
         return false;
       }
-      if (!owner.send(content)) {
+      if (!(await owner.sendWhenReady(content, reconnectChatSocket))) {
         setSendError(
           "Chat is not ready to send. Reconnect and try again; your draft is kept.",
         );

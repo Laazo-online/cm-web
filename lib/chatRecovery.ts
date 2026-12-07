@@ -269,7 +269,7 @@ export class ChatController {
   join = () => {
     if (!this.current() || this.state.ended || !this.socket?.connected) return;
     if (this.joinTimer) this.cancel(this.joinTimer);
-    this.update({ canSend: false, connectionError: "Connecting to chat…" });
+    this.update({ canSend: false, connectionError: null });
     const alive = this.capture();
     this.joinTimer = this.schedule(() => {
       if (alive())
@@ -313,7 +313,7 @@ export class ChatController {
       canSend: false,
       connectionError: this.state.ended
         ? "This match is no longer active."
-        : "Chat disconnected. Reconnect to send messages.",
+        : null,
       messages: this.state.messages.map((m) =>
         m.status === "sending" ? { ...m, status: "unconfirmed" } : m,
       ),
@@ -532,6 +532,27 @@ export class ChatController {
     });
     this.stopTyping();
     return true;
+  }
+  async sendWhenReady(content: string, reconnect: () => void): Promise<boolean> {
+    if (!this.current() || this.state.ended) return false;
+    if (this.socket?.connected && this.state.canSend) return this.send(content);
+
+    const current = this.capture();
+    const ready = await new Promise<boolean>((resolve) => {
+      const finish = (value: boolean) => {
+        unsubscribe();
+        this.cancel(timer);
+        resolve(value);
+      };
+      const unsubscribe = this.subscribe(() => {
+        if (!current() || this.state.ended || this.state.connectionError) finish(false);
+        else if (this.socket?.connected && this.state.canSend) finish(true);
+      });
+      const timer = this.schedule(() => finish(false), 8000);
+      if (!this.socket?.connected) reconnect();
+      else if (this.joinTimer === undefined) this.join();
+    });
+    return ready && current() && !this.state.ended && this.send(content);
   }
   send = (content: string) => {
     if (

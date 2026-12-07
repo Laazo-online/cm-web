@@ -124,3 +124,35 @@ test("authentication transitions erase retained page data", async () => {
   expect(friendsListCache.read(a, generation)).toBeUndefined();
   expect(friendHistoryCache.read(a, generation, id)).toBeUndefined();
 });
+
+test("a Friends preview survives a stale list read and remount, but not removal", async () => {
+  const match = {
+    id, status: "accepted", createdAt: message.createdAt, lastMessageAt: null,
+    otherParticipant: null, latestMessage: null,
+  };
+  const stale = { ...empty, matches: [match] };
+  let read = async () => stale;
+  const deps = {
+    read: () => read(),
+    remember: data => friendsListCache.write(a, 1, data),
+  };
+  const owner = new FriendsBoardOwner(a, deps);
+  const stop = owner.start(() => true);
+  await owner.refresh();
+  let finish;
+  read = () => new Promise(resolve => { finish = resolve; });
+  const pending = owner.refresh();
+  const sent = { ...message, friendMatchId: id, content: "Latest text" };
+  owner.receiveMessage(sent);
+  expect(owner.snapshot().data.matches[0].latestMessage.content).toBe("Latest text");
+  finish(stale);
+  await pending;
+  stop();
+  const reopened = new FriendsBoardOwner(a, deps, friendsListCache.read(a, 1));
+  const close = reopened.start(() => true);
+  expect(reopened.snapshot().data.matches[0].latestMessage.content).toBe("Latest text");
+  read = async () => empty;
+  await reopened.refresh();
+  expect(reopened.snapshot().data.matches).toEqual([]);
+  close();
+});

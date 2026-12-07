@@ -60,13 +60,12 @@ export function useFriendsBoard(subject: string, joinRooms = true) {
       const id = (value as { friendMatchId?: unknown } | null)?.friendMatchId;
       if (
         typeof id === "string" &&
-        owner.snapshot().data?.matches.some((m) => m.id === id) &&
         validFriendMessage(value, id)
       )
-        owner.invalidate();
+        owner.receiveMessage(value);
     };
     const visible = () => {
-      if (document.visibilityState === "visible") reload();
+      if (current() && document.visibilityState === "visible" && !owner.snapshot().loading) void owner.refresh(false);
     };
     const catchUp = window.setInterval(() => {
       if (navigator.onLine && !owner.snapshot().loading) visible();

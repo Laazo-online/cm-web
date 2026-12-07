@@ -5,7 +5,6 @@ import { authGeneration } from "@/lib/authLifecycle";
 import {
   getMatches,
   getMe,
-  type AdmissionStatus,
   type MatchListItem,
   type MatchPreview,
   type Me,
@@ -24,8 +23,7 @@ export function useMatches(
   currentUserId: string,
   initial: {
     matches: MatchListItem[];
-    waitlisted: boolean;
-    admissionStatus: AdmissionStatus;
+    nextCursor: string | null;
     me: Me;
   },
 ) {
@@ -36,7 +34,8 @@ export function useMatches(
     () => undefined,
   );
   const [account, setAccount] = useState(initial.me),
-    [matches, setMatches] = useState(initial.matches);
+    [matches, setMatches] = useState(initial.matches),
+    [ready, setReady] = useState(initial.nextCursor === null);
   const [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null),
     [previewError, setPreviewError] = useState<string | null>(null);
@@ -63,7 +62,7 @@ export function useMatches(
     for (const matchId of matchIds.current)
       if (!joinedRooms.current.has(matchId)) socket.emit("room:join", { matchId });
   }, []);
-  const load = useCallback(async () => {
+  const load = useCallback(async (seed?: { matches: MatchListItem[]; me: Me }) => {
     const owner = lifetime.current;
     if (!owner?.current()) return;
     if (owner.flight) {
@@ -79,10 +78,10 @@ export function useMatches(
         setError(null);
         setPreviewError(null);
         try {
-          const [page, me] = await Promise.all([
-            getMatches(owner.current),
-            getMe(),
-          ]);
+          const [page, me] = seed
+            ? [seed, seed.me]
+            : await Promise.all([getMatches(owner.current), getMe()]);
+          seed = undefined;
           if (!owner.current()) return;
           if (revision !== owner.revision) {
             owner.again = true;
@@ -92,6 +91,7 @@ export function useMatches(
             throw Object.assign(Error("Your account is unavailable. Refresh your account."), { status: 403 });
           setAccount(me);
           setMatches(page.matches);
+          setReady(true);
           matchIds.current = page.matches.map((m) => m.id);
           joinRooms();
           setLastReadAt(getReadState(currentUserId));
@@ -142,6 +142,7 @@ export function useMatches(
               matchPreviewCache.clear();
               matchIds.current = [];
               setMatches([]);
+              setReady(false);
               setPreviews(NO_PREVIEWS);
             }
             setError(
@@ -155,6 +156,9 @@ export function useMatches(
       if (owner.current()) setLoading(false);
     }
   }, [currentUserId, joinRooms]);
+  const initialRef = useRef(initial);
+  const initialGeneration = useRef(generation);
+  const reload = useCallback(() => load(), [load]);
   useEffect(() => {
     let active = true;
     const owner = {
@@ -302,7 +306,8 @@ export function useMatches(
     window.addEventListener("cm-chat-seen", read);
     window.addEventListener("storage", read);
     read();
-    void load();
+    const seed = initialRef.current;
+    void load(seed.nextCursor === null && generation === initialGeneration.current ? seed : undefined);
     return () => {
       active = false;
       window.clearInterval(catchUp);
@@ -345,6 +350,7 @@ export function useMatches(
     account,
     matches,
     loading,
+    ready,
     error,
     previewError,
     waitlisted: account.waitlisted,
@@ -352,7 +358,7 @@ export function useMatches(
     previews,
     typing,
     unread,
-    reload: load,
-    refresh: load,
+    reload,
+    refresh: reload,
   };
 }

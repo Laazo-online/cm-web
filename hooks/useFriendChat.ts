@@ -57,8 +57,7 @@ export function useFriendChat(
     () => typeof window === "undefined" ? null : friendPitchCache.read(subject, generation, id) ?? null,
   ),
     [pitchError, setPitchError] = useState<string | null>(null),
-    [pitchLoading, setPitchLoading] = useState(false),
-    [pitchVersion, setPitchVersion] = useState(0);
+    [pitchLoading, setPitchLoading] = useState(false);
   useEffect(() => {
     if (!enabled || generation !== authGeneration()) return;
     let active = true;
@@ -140,8 +139,8 @@ export function useFriendChat(
       window.removeEventListener("online", visible);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [enabled, generation, id, subject, pitchVersion, revoke, invalidate]);
-  const sendMessage = (text: string) => {
+  }, [enabled, generation, id, subject, revoke, invalidate]);
+  const sendMessage = async (text: string) => {
     if (!enabled || generation !== authGeneration() || !text.trim())
       return false;
     const content = replyTo
@@ -153,7 +152,7 @@ export function useFriendChat(
       );
       return false;
     }
-    if (!owner.send(content)) {
+    if (!(await owner.sendWhenReady(content, reconnectChatSocket))) {
       setSendError(
         "Chat is not ready to send. Reconnect and try again; your draft is kept.",
       );
@@ -186,7 +185,6 @@ export function useFriendChat(
     pitch: enabled ? pitch : null,
     pitchError,
     pitchLoading,
-    refreshPitch: () => setPitchVersion((v) => v + 1),
     replyTo,
     setReplyTo,
     sendError,
