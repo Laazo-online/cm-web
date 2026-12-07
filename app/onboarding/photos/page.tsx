@@ -1,4 +1,6 @@
 "use client";
+import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
+import { onboardingStepHref } from "@/lib/onboardingStepHref";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -38,7 +40,7 @@ export default function PhotosPage() {
   const prepare = async (version: number) => {
     setLoading(true); setLoadError(null);
     if (!await journey.queue.drain()) {
-      if (version === loadVersion.current) router.replace("/onboarding/trait-questions");
+      if (version === loadVersion.current) router.replace(onboardingStepHref("/onboarding/trait-questions"));
       return;
     }
     if (version !== loadVersion.current) return;
@@ -47,11 +49,11 @@ export default function PhotosPage() {
     if (!status.data || status.error || !status.subject) { setLoadError(status.error ?? "Could not verify your session."); setLoading(false); return; }
     if (!journey.pin(status.subject)) { setLoadError("Your session changed. Please restart onboarding."); setLoading(false); return; }
     const route = resolveDatingStepRoute(status.data);
-    if (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics", "open_answers"].includes(status.data.onboardingStep)) { router.replace(route); return; }
+    if (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics", "open_answers"].includes(status.data.onboardingStep)) { router.replace(onboardingStepHref(route)); return; }
     const catalog = await getTraitQuestions(status.subject);
     if (version !== loadVersion.current) return;
     if (!catalog.data || catalog.error || !validTraitCatalog(catalog.data)) { setLoadError(catalog.error ?? "Could not verify questions. Please try again."); setLoading(false); return; }
-    if (catalog.data.nextTraitQuestionId !== null) { router.replace("/onboarding/trait-questions"); return; }
+    if (catalog.data.nextTraitQuestionId !== null) { router.replace(onboardingStepHref("/onboarding/trait-questions")); return; }
     const result = await getPhotoUploadUrls(status.subject);
     if (version !== loadVersion.current) return;
     if (result.error || !result.data) setLoadError(result.error ?? "Could not prepare photo upload.");
@@ -119,50 +121,37 @@ export default function PhotosPage() {
 
     if (!await journey.queue.drain() || !journey.subject) {
       if (version !== loadVersion.current) return;
-      setSubmitting(false); router.replace("/onboarding/trait-questions"); return;
+      setSubmitting(false); router.replace(onboardingStepHref("/onboarding/trait-questions")); return;
     }
     if (version !== loadVersion.current) return;
-    const { data: fresh, error: freshError, status: freshStatus } = await getPhotoUploadUrls(journey.subject);
-    if (version !== loadVersion.current) return;
-    if (freshError || !fresh) {
-      setSubmitting(false);
-      if (freshStatus === 409) setSessionChanged(true);
-      setError(freshError ?? "Could not prepare photo upload.");
-      return;
-    }
-
+    let photos: { position: number; s3Key: string }[];
     try {
-      await Promise.all(
-        fresh.urls.map(async (slot) => {
-          const blob = croppedBlobs[slot.position];
-          const uploadResponse = await fetch(slot.uploadUrl, {
-            method: "PUT",
-            body: blob,
-            headers: { "Content-Type": "image/jpeg" },
-          });
-          if (!uploadResponse.ok) {
-            throw new Error(
-              `A photo failed to upload (${uploadResponse.status}). Please try again.`,
-            );
-          }
-        }),
-      );
-    } catch (err) {
+      const form = new FormData();
+      for (const { position } of slots) form.set(String(position), croppedBlobs[position], position + ".jpg");
+      const response = await fetch("/api/onboarding/photos/upload", {
+        method: "POST", headers: { "x-onboarding-subject": journey.subject }, body: form,
+      });
+      const result = await response.json().catch(() => null);
       if (version !== loadVersion.current) return;
+      if (response.status === 409) setSessionChanged(true);
+      if (!response.ok || !Array.isArray(result?.photos)) {
+        setError(result?.error ?? "Could not upload your photos. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+      photos = result.photos;
+    } catch {
+      if (version !== loadVersion.current) return;
+      setError("Could not reach the website. Check your connection and try again.");
       setSubmitting(false);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "A photo failed to upload. Please try again.",
-      );
       return;
     }
 
     if (version !== loadVersion.current) return;
-    if (!await journey.queue.drain() || !journey.subject) { if (version !== loadVersion.current) return; setSubmitting(false); router.replace("/onboarding/trait-questions"); return; }
+    if (!await journey.queue.drain() || !journey.subject) { if (version !== loadVersion.current) return; setSubmitting(false); router.replace(onboardingStepHref("/onboarding/trait-questions")); return; }
     if (version !== loadVersion.current) return;
     const { error: completeError, status: completeStatus } = await completePhotos(journey.subject,
-      fresh.urls.map((s) => ({ position: s.position, s3Key: s.s3Key })),
+      photos,
     );
     if (version !== loadVersion.current) return;
     setSubmitting(false);
@@ -171,7 +160,7 @@ export default function PhotosPage() {
       setError(completeError);
       return;
     }
-    router.push("/welcome");
+    router.replace("/welcome");
   };
 
   if (loading) {
@@ -209,6 +198,7 @@ export default function PhotosPage() {
       title="Add 3 photos."
       subtitle="Faces come later — these stay private until you and a match both choose to reveal."
     >
+      {!submitting && !sessionChanged && <SecondaryReturn />}
       {sessionChanged ? <div role="alert"><p>Your session changed. Restart onboarding to continue.</p><FormButton type="button" onClick={() => window.location.assign("/onboarding")}>Restart onboarding</FormButton></div> : <ErrorBanner message={error} onDismiss={() => setError(null)} />}
       <input
         ref={fileInputRef}
