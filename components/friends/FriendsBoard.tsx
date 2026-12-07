@@ -6,6 +6,10 @@ import { useFriendsReadState } from "@/hooks/useFriendsReadState";
 import { parseMessageContent } from "@/lib/chatReply";
 import type { FriendsViewer } from "./FriendsShell";
 import { ConversationRow } from "@/components/chat/ConversationRow";
+import {
+  ConversationListHeading,
+  ConversationListSection,
+} from "@/components/chat/ConversationList";
 import { ConversationEmptyState } from "@/components/chat/ConversationEmptyState";
 import { IconDotsVertical } from "@/components/icons";
 import { DialogFrame } from "@/components/chat/DialogFrame";
@@ -158,6 +162,7 @@ function AvailableBoard({
       tabIndex={-1}
       className="lz-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 text-(--paper-dim) [overflow-wrap:anywhere]"
     >
+      <ConversationListHeading>Friends.</ConversationListHeading>
       {state.error && (
         <button
           className="self-start px-5 pt-4 text-sm underline"
@@ -224,13 +229,12 @@ function AvailableBoard({
       {state.data && (
         <>
           {state.data.pendingRequests.length > 0 && (
-            <section
-              aria-labelledby="requests-heading"
-              className="space-y-2 px-5 pt-4"
-            >
-              <h2 id="requests-heading" className="text-base text-(--sand-300)">
-                Incoming requests ({state.data.pendingRequests.length})
-              </h2>
+            <div className="mx-auto w-full max-w-[620px] pt-5">
+              <ConversationListSection
+                label="Requests"
+                count={state.data.pendingRequests.length}
+              >
+                <div className="space-y-2 px-5">
               {state.data.pendingRequests.map((r) => (
                 <button
                   key={r.id}
@@ -251,47 +255,54 @@ function AvailableBoard({
                   </span>
                 </button>
               ))}
-            </section>
+                </div>
+              </ConversationListSection>
+            </div>
           )}
           {state.data.matches.length > 0 ? (
-            <section aria-label="Friendships" className="pt-5">
-              {state.data.matches.map((m) => {
-                const handle =
-                  m.otherParticipant?.displayHandle ?? "Anonymous friend";
-                const preview = m.latestMessage;
-                const unread = Boolean(
-                  preview &&
-                  preview.senderUserId !== subject &&
-                  (!read[m.id] ||
-                    Date.parse(preview.createdAt) > Date.parse(read[m.id])),
-                );
-                return (
-                  <article key={m.id} className="flex min-w-0 items-center">
-                    <ConversationRow
-                      href={`/friends/${m.id}`}
-                      handle={handle}
-                      snippet={
-                        preview
-                          ? parseMessageContent(preview.content).text
-                          : (m.otherParticipant?.card.pitch ?? "")
-                      }
-                      time={
-                        preview?.createdAt ?? m.lastMessageAt ?? m.createdAt
-                      }
-                      isUnread={unread}
-                    />
-                    <button
-                      type="button"
-                      className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface)"
-                      onClick={() => choose(m.id, false)}
-                      aria-label={`View friendship with ${handle}`}
-                    >
-                      <IconDotsVertical />
-                    </button>
-                  </article>
-                );
-              })}
-            </section>
+            <div className="mx-auto w-full max-w-[620px] pt-5">
+              <ConversationListSection
+                label="Messages"
+                count={state.data.matches.length}
+              >
+                {state.data.matches.map((m) => {
+                  const handle =
+                    m.otherParticipant?.displayHandle ?? "Anonymous friend";
+                  const preview = m.latestMessage;
+                  const unread = Boolean(
+                    preview &&
+                    preview.senderUserId !== subject &&
+                    (!read[m.id] ||
+                      Date.parse(preview.createdAt) > Date.parse(read[m.id])),
+                  );
+                  return (
+                    <article key={m.id} className="flex min-w-0 items-center">
+                      <ConversationRow
+                        href={`/friends/${m.id}`}
+                        handle={handle}
+                        snippet={
+                          preview
+                            ? parseMessageContent(preview.content).text
+                            : (m.otherParticipant?.card.pitch ?? "")
+                        }
+                        time={
+                          preview?.createdAt ?? m.lastMessageAt ?? m.createdAt
+                        }
+                        isUnread={unread}
+                      />
+                      <button
+                        type="button"
+                        className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface)"
+                        onClick={() => choose(m.id, false)}
+                        aria-label={`View friendship with ${handle}`}
+                      >
+                        <IconDotsVertical />
+                      </button>
+                    </article>
+                  );
+                })}
+              </ConversationListSection>
+            </div>
           ) : (
             state.data.pendingRequests.length === 0 && (
               <div className="my-auto px-6 py-6">

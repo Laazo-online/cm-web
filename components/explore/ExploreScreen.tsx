@@ -6,6 +6,7 @@ import { useFriendsViewer } from "@/components/friends/FriendsShell";
 import { useExplore } from "@/hooks/useExplore";
 import { DialogFrame } from "@/components/chat/DialogFrame";
 import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
+import { HeartIcon } from "@phosphor-icons/react/dist/ssr/Heart";
 import "./explore.css";
 import { reportReasons } from "@/lib/threadActionContracts";
 import { authGeneration } from "@/lib/authLifecycle";
@@ -175,6 +176,10 @@ function ExploreBoard({ subject }: { subject: string }) {
     .sort((a, b) => a - b)[0];
   const counter = useRef<HTMLDivElement>(null);
   const heart = useRef<HTMLSpanElement>(null);
+  const [sendPresentation, setSendPresentation] = useState<{
+    candidateId: string;
+    quota: number | null;
+  } | null>(null);
   const root = useRef<HTMLElement>(null),
     action = state.action,
     pending = action.kind === "pending",
@@ -187,6 +192,95 @@ function ExploreBoard({ subject }: { subject: string }) {
     draft = selected
       ? (drafts[selected] ?? { message: "", reason: "", details: "" })
       : { message: "", reason: "", details: "" };
+  const presentingSend =
+    sendPresentation !== null &&
+    action.operation === "send" &&
+    action.candidate?.candidateId === sendPresentation.candidateId &&
+    (pending || action.kind === "saved");
+  const confirmedSend = presentingSend && action.kind === "saved";
+  const displayedQuota = presentingSend
+    ? sendPresentation.quota
+    : state.sendsRemainingToday;
+
+  useEffect(() => {
+    if (!confirmedSend || !sendPresentation) return;
+    let flight: Animation | undefined;
+    const land = () => {
+      setSendPresentation((old) => (old === sendPresentation ? null : old));
+    };
+    const frame = requestAnimationFrame(() => {
+      setSelected((old) => (old === sendPresentation.candidateId ? null : old));
+      const icon = heart.current;
+      const number = counter.current;
+      if (
+        !icon ||
+        !number ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        land();
+        return;
+      }
+
+      const target = number.getBoundingClientRect();
+      if (target.bottom <= 0 || target.top >= window.innerHeight) {
+        land();
+        return;
+      }
+      const fromX = window.innerWidth / 2;
+      const fromY = window.innerHeight / 2;
+      const toX = target.x + target.width / 2;
+      const toY = target.y + target.height / 2;
+      const position = (x: number, y: number, scale: number) =>
+        `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
+      const impact = position(toX, toY, 1.35);
+
+      flight = icon.animate(
+        [
+          { transform: position(fromX, fromY, 0.45), opacity: 0, offset: 0 },
+          {
+            transform: position(fromX, fromY, 1.1),
+            opacity: 1,
+            offset: 0.22,
+            easing: "ease-in-out",
+          },
+          {
+            transform: position((fromX + toX) / 2 + 24, (fromY + toY) / 2 - 32, 1),
+            opacity: 1,
+            offset: 0.58,
+          },
+          {
+            transform: position(toX, toY, 0.9),
+            opacity: 1,
+            offset: 0.85,
+            easing: "ease-out",
+          },
+          { transform: impact, opacity: 1, offset: 1 },
+        ],
+        { duration: 890 },
+      );
+      void flight.finished.then(
+        () => {
+          land();
+          icon.animate(
+            [
+              { transform: impact, opacity: 1 },
+              { transform: position(toX, toY, 0.7), opacity: 0 },
+            ],
+            { duration: 150, easing: "ease-out" },
+          );
+          number.animate([{ scale: "1" }, { scale: "1.16" }, { scale: "1" }], {
+            duration: 240,
+            easing: "ease-out",
+          });
+        },
+        () => {},
+      );
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      flight?.cancel();
+    };
+  }, [confirmedSend, sendPresentation]);
   const edit = (patch: Partial<typeof draft>) => {
     if (selected)
       setDrafts((old) => ({ ...old, [selected]: { ...draft, ...patch } }));
@@ -208,49 +302,37 @@ function ExploreBoard({ subject }: { subject: string }) {
   const disabled = (operation: "send" | "report") =>
     !state.verified ||
     pending ||
+    presentingSend ||
     (operation === "send" && (state.sendsRemainingToday ?? 0) <= 0) ||
     (action.kind === "uncertain" &&
       (!state.retryAllowed ||
         action.candidate?.candidateId !== selected ||
         action.operation !== operation));
   const submit = async (operation: "send" | "report") => {
-    if (!current) return;
+    const before = state.owner.snapshot();
+    if (!current || before.action.kind === "pending" || disabled(operation)) return;
     const id = current.candidateId;
-    const origin = document.activeElement?.getBoundingClientRect();
+    const presentation =
+      operation === "send"
+        ? { candidateId: id, quota: before.sendsRemainingToday }
+        : null;
+    if (presentation) setSendPresentation(presentation);
     await state.owner.act(
       id,
       operation,
       operation === "send" ? draft.message : draft.reason,
       draft.details,
     );
-    if (
-      operation === "send" &&
-      state.owner.snapshot().action.kind === "saved" &&
-      origin &&
-      counter.current &&
-      heart.current &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      const target = counter.current.getBoundingClientRect();
-      heart.current.animate(
-        [
-          {
-            transform: `translate(${origin.x + origin.width / 2}px, ${origin.y}px) scale(1.2)`,
-            opacity: 1,
-          },
-          {
-            transform: `translate(${target.x}px, ${target.y}px) scale(.6)`,
-            opacity: 0,
-          },
-        ],
-        { duration: 650, easing: "ease-out" },
-      );
+    const result = state.owner.snapshot().action;
+    if (result.candidate?.candidateId !== id || result.operation !== operation) {
+      setSendPresentation((old) => (old === presentation ? null : old));
+      return;
     }
-    if (
-      ["saved", "conflict", "changed"].includes(
-        state.owner.snapshot().action.kind,
-      )
-    )
+    // A confirmed send closes from the animation effect, without waiting for status readback.
+    if (presentation && result.kind === "saved") return;
+    if (presentation)
+      setSendPresentation((old) => (old === presentation ? null : old));
+    if (["saved", "conflict", "changed"].includes(result.kind))
       setSelected((old) => (old === id ? null : old));
   };
   const words = draft.message.trim()
@@ -281,9 +363,9 @@ function ExploreBoard({ subject }: { subject: string }) {
       <span
         ref={heart}
         aria-hidden
-        className="pointer-events-none fixed top-0 left-0 z-[75] text-3xl text-(--accent) opacity-0"
+        className="pointer-events-none fixed top-0 left-0 z-[75] text-(--accent) opacity-0 drop-shadow-lg"
       >
-        ♥
+        <HeartIcon size={56} weight="fill" />
       </span>
       <div className="explore-column">
         <header className="explore-header">
@@ -296,20 +378,20 @@ function ExploreBoard({ subject }: { subject: string }) {
             </p>
           )}
           {state.revealed && (
-            <div className="mt-3.5 grid grid-cols-2 items-center gap-3.5">
+            <div className="mt-3.5 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3.5">
               <div className="pl-1">
                 <div
                   ref={counter}
                   className="w-fit text-[44px] leading-[48px] [font-family:var(--font-lz-heading)]"
                 >
-                  {state.sendsRemainingToday ?? "–"}
+                  {displayedQuota ?? "–"}
                 </div>
                 <p className="text-[13px] font-bold">
-                  {state.sendsRemainingToday === 1
+                  {displayedQuota === 1
                     ? "Request left"
                     : "Requests left"}
                 </p>
-                {state.sendsRemainingToday === 0 && reset && (
+                {displayedQuota === 0 && reset && (
                   <p className="mt-2 font-mono text-[10px]">
                     {reset - now <= hour
                       ? "Next request soon"
@@ -322,10 +404,10 @@ function ExploreBoard({ subject }: { subject: string }) {
                 disabled={!state.revealed}
                 onClick={() => setOwn(true)}
               >
-                <span className="font-mono text-[9px] tracking-[1.4px] uppercase">
+                <span className="font-mono text-[10px] leading-[14px] tracking-[1.4px] uppercase">
                   Your pitch
                 </span>
-                <span className="mt-1.5 line-clamp-4 text-[13px] font-medium leading-[18px]">
+                <span className="line-clamp-4 text-[15px] font-medium leading-[21px]">
                   {state.ownCard?.pitch ??
                     "Finish Friends onboarding to set your pitch."}
                 </span>
@@ -361,7 +443,7 @@ function ExploreBoard({ subject }: { subject: string }) {
               .
             </p>
           )}
-          {action.message && (
+          {action.message && !confirmedSend && (
             <div
               role={action.kind === "saved" ? "status" : "alert"}
               className="space-y-3 rounded-xl border border-(--border-subtle) p-4"
@@ -436,10 +518,10 @@ function ExploreBoard({ subject }: { subject: string }) {
                       (c.displayHandle ?? "Anonymous friend")
                     }
                   >
-                    <span className="line-clamp-5 text-sm leading-5">
+                    <span className="explore-tile-pitch line-clamp-4">
                       {c.card.pitch}
                     </span>
-                    <span className="mx-auto mt-auto rounded-full bg-(--accent) px-[18px] py-[7px] text-xs font-semibold text-(--accent-text)">
+                    <span className="mx-auto mt-auto rounded-full bg-(--accent) px-[18px] py-1.5 text-[13px] font-semibold text-(--accent-text)">
                       Open
                     </span>
                   </button>

@@ -16,7 +16,7 @@ export default function ContactPage() {
           <Link className="underline" href="/">
             Home
           </Link>
-          <Link className="underline" href="/welcome">
+          <Link className="underline" href="/onboarding" prefetch={false}>
             Open web app
           </Link>
           <Link className="underline" href="/privacy">

@@ -7,7 +7,13 @@ import { useCurrentUser } from "./CurrentUserContext";
 import { MatchRow } from "./MatchRow";
 import { PausedBanner } from "./PausedBanner";
 import { EmptyState } from "./EmptyState";
+import {
+  ConversationListHeading,
+  ConversationListSection,
+} from "@/components/chat/ConversationList";
 import type { AdmissionStatus, MatchListItem } from "@/lib/matchesApi";
+
+const ACTIVE_MATCH_CAP = 3;
 
 export function MatchesListPane({
   initialMatches,
@@ -48,6 +54,7 @@ export function MatchesListPane({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
+      <ConversationListHeading>Dating.</ConversationListHeading>
       {admissionStatus === "on_pause" && <PausedBanner />}
       {error && matches.length > 0 && (
         <p role="alert" className="px-5 py-3 text-sm text-(--paper-dim)">
@@ -123,18 +130,27 @@ export function MatchesListPane({
             )}
           </div>
         ) : (
-          <section className="flex flex-col pt-1" aria-label="Regular matches">
-            {matches.map((match) => (
-              <MatchRow
-                key={match.id}
-                match={match}
-                preview={previews[match.id]}
-                isTyping={Boolean(typing[match.id])}
-                isUnread={Boolean(unread[match.id])}
-                onOpen={() => {}}
-              />
-            ))}
-          </section>
+          <div className="mx-auto w-full max-w-[620px] space-y-3 pt-8 pb-4">
+            <p className="px-5 font-mono text-xs text-(--text-muted)">
+              {matches.length}/{ACTIVE_MATCH_CAP} matches
+              {matches.length >= ACTIVE_MATCH_CAP &&
+                " · unmatch to get more matches"}
+            </p>
+            <ConversationListSection label="Messages" count={matches.length}>
+              <div className="flex flex-col">
+                {matches.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    match={match}
+                    preview={previews[match.id]}
+                    isTyping={Boolean(typing[match.id])}
+                    isUnread={Boolean(unread[match.id])}
+                    onOpen={() => {}}
+                  />
+                ))}
+              </div>
+            </ConversationListSection>
+          </div>
         )}
       </div>
     </div>

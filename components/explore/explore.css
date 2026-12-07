@@ -16,22 +16,27 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 16px;
-  border-radius: 28px;
+  padding: clamp(12px, 3.5vw, 16px);
+  border-radius: 20px;
   text-align: left;
   overflow: hidden;
 }
 .explore-pitch {
-  aspect-ratio: 1;
-  justify-content: center;
+  gap: 6px;
+  padding: clamp(12px, 4vw, 16px);
   background: var(--accent);
   color: var(--accent-text);
 }
 .explore-tile {
-  aspect-ratio: 0.78;
-  gap: 10px;
+  min-width: 0;
+  gap: 14px;
   background: var(--surface);
   border: 1px solid var(--hairline);
+}
+.explore-tile-pitch {
+  block-size: 4lh;
+  font-size: clamp(0.875rem, 0.82rem + 0.22vw, 1rem);
+  line-height: 1.45;
 }
 .explore-tile:hover {
   border-color: var(--hairline-strong);

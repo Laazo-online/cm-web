@@ -13,7 +13,7 @@ export function Hero() {
         aria-label="Main navigation"
         className="mb-10 flex flex-wrap justify-end gap-6 text-(--sand-300)"
       >
-        <Link href="/welcome" prefetch={false} className="underline">
+        <Link href="/onboarding" prefetch={false} className="underline">
           Open web app
         </Link>
         <Link href="/contact" className="underline">

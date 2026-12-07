@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { exploreOwner } from "@/lib/exploreStore";
+import { initialExploreState } from "@/lib/exploreOwner";
 import { authGeneration } from "@/lib/authLifecycle";
 import { enterFriendsSocket, getChatSocket } from "@/lib/socket";
 import { isFriendId } from "@/lib/friendsContracts";
@@ -11,7 +12,8 @@ export function useExplore(subject: string) {
   const state = useSyncExternalStore(
     owner.subscribe,
     owner.snapshot,
-    owner.snapshot,
+    // Browser-cached data is only available after hydration.
+    () => initialExploreState,
   );
   useEffect(() => {
     let active = true;

@@ -16,7 +16,7 @@ export function ChatFlyoutButton({
   return (
     <div className="flex flex-col items-center gap-3">
       <Link
-        href="/welcome"
+        href="/onboarding"
         prefetch={false}
         className={pillButtonClassName(
           variant,

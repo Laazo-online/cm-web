@@ -57,29 +57,31 @@ interface Dependencies {
   schedule?: (fn: () => void, delay: number) => Timer;
   cancel?: (timer: Timer) => void;
 }
+export const initialExploreState: ExploreState = {
+  ownCard: null,
+  candidates: [],
+  servedIds: [],
+  openedIds: [],
+  nextCursor: 0,
+  rotatesAt: null,
+  sendsRemainingToday: null,
+  requestSlotResetsAt: [],
+  lockedCards: [],
+  hasUnservedCandidates: false,
+  loading: false,
+  checking: false,
+  verified: false,
+  revealed: false,
+  restricted: false,
+  error: null,
+  pageError: null,
+  pageBlocked: false,
+  action: { kind: "idle" },
+  retryAllowed: false,
+};
+
 export class ExploreOwner {
-  private state: ExploreState = {
-    ownCard: null,
-    candidates: [],
-    servedIds: [],
-    openedIds: [],
-    nextCursor: 0,
-    rotatesAt: null,
-    sendsRemainingToday: null,
-    requestSlotResetsAt: [],
-    lockedCards: [],
-    hasUnservedCandidates: false,
-    loading: false,
-    checking: false,
-    verified: false,
-    revealed: false,
-    restricted: false,
-    error: null,
-    pageError: null,
-    pageBlocked: false,
-    action: { kind: "idle" },
-    retryAllowed: false,
-  };
+  private state = initialExploreState;
   private listeners = new Set<() => void>();
   private current = () => false;
   private life = 0;
