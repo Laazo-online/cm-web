@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{path
   if(path==='explore'||path.startsWith('explore/')){
     const q=request.nextUrl.searchParams,values=q.getAll('cursor');
     if(!['explore/cards','explore/status'].includes(path))return NextResponse.json({success:false,error:'Not found.'},{status:404});
-    if((path==='explore/status'&&q.size>0)||(path==='explore/cards'&&([...q.keys()].some(k=>k!=='cursor')||values.length>1||(values.length===1&&(!/^\d+$/.test(values[0])||!Number.isSafeInteger(Number(values[0])))))))return NextResponse.json({success:false,error:'Invalid Explore query.'},{status:400});
+    if((path==='explore/status'&&q.size>0)||(path==='explore/cards'&&([...q.keys()].some(k=>k!=='cursor'&&k!=='restore')||q.getAll('restore').length>1||(q.has('restore')&&q.get('restore')!=='1')||values.length>1||(values.length===1&&(!/^\d+$/.test(values[0])||!Number.isSafeInteger(Number(values[0])))))))return NextResponse.json({success:false,error:'Invalid Explore query.'},{status:400});
   }
   return authenticatedProxy(request,path,'GET');
 }

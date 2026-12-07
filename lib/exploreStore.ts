@@ -30,7 +30,7 @@ export function exploreOwner(subject: string, generation: number) {
       subject,
       {
         readStatus: () => getExploreStatus(subject),
-        readPage: (cursor) => getExploreCards(subject, cursor),
+        readPage: (cursor, restore) => getExploreCards(subject, cursor, restore),
         send: (id, text) => sendFriendRequest(subject, id, text),
         report: (id, reason, details) =>
           reportExplore(subject, id, reason, details),

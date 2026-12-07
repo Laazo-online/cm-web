@@ -519,3 +519,21 @@ test("a late authorized page cannot recreate private cache after a newer account
   expect(f.owner.snapshot().restricted).toBe(true);
   f.stop();
 });
+
+test("a cold or partial feed recovers eligible already-served cards like the phone app", async () => {
+  for (const snapshot of [undefined, { ownCard: card, candidates: [candidate(B)], servedIds: [B], openedIds: [], nextCursor: null, rotatesAt }]) {
+    const requests = [];
+    const { owner, stop } = fixture({
+      readStatus: async () => status({ servedCandidateIds: [B, C] }),
+      readPage: async (cursor, restore) => {
+        requests.push([cursor, restore]);
+        return page({ candidates: restore ? [candidate(B), candidate(C)] : [] });
+      },
+    }, snapshot);
+    await owner.refresh();
+    await owner.refresh();
+    expect(requests).toEqual([[0, true]]);
+    expect(owner.snapshot().candidates.map(c => c.candidateId)).toEqual([B, C]);
+    stop();
+  }
+});

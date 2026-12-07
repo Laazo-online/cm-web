@@ -21,6 +21,7 @@ export interface ExploreStatus {
   lockedCards: ExploreLock[];
   rotatesAt: string;
   hasUnservedCandidates?: boolean;
+  servedCandidateIds?: string[];
   excludedCandidateIds?: string[];
 }
 export interface ExplorePage extends ExploreStatus {
@@ -77,6 +78,7 @@ export function validExploreStatus(v: unknown): v is ExploreStatus {
       s.lockedCards.length &&
     (s.hasUnservedCandidates === undefined ||
       typeof s.hasUnservedCandidates === "boolean") &&
+    (s.servedCandidateIds === undefined || uniqueIds(s.servedCandidateIds)) &&
     (s.excludedCandidateIds === undefined || uniqueIds(s.excludedCandidateIds))
   );
 }

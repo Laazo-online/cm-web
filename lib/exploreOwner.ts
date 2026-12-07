@@ -47,7 +47,7 @@ export interface ExploreState {
 }
 interface Dependencies {
   readStatus: () => Promise<unknown>;
-  readPage: (cursor: number) => Promise<unknown>;
+  readPage: (cursor: number, restore: boolean) => Promise<unknown>;
   send: (id: string, message: string) => Promise<unknown>;
   report: (id: string, reason?: string, details?: string) => Promise<unknown>;
   opened: (id: string) => Promise<unknown>;
@@ -345,7 +345,10 @@ export class ExploreOwner {
           });
           this.persist();
           this.clock();
-          if (!this.attempted && !this.pageFlight && !this.state.pageBlocked)
+          const visibleIds = new Set(this.state.candidates.map(card => card.candidateId));
+          const missing = s.servedCandidateIds?.some(id => !visibleIds.has(id) && !this.excluded.has(id));
+          if (!this.attempted || missing) await this.loadPage(0, true);
+          else if (this.state.nextCursor === null && s.hasUnservedCandidates && this.state.servedIds.length < 8)
             await this.loadPage(0);
         } catch (error) {
           if (alive()) {
@@ -375,7 +378,7 @@ export class ExploreOwner {
     });
     return this.statusFlight;
   };
-  private loadPage = async (cursor: number) => {
+  private loadPage = async (cursor: number, restore = false) => {
     if (
       !this.current() ||
       this.pageFlight ||
@@ -389,7 +392,7 @@ export class ExploreOwner {
       version = this.revision;
     this.update({ loading: true, pageError: null });
     try {
-      const value = await this.deps.readPage(cursor);
+      const value = await this.deps.readPage(cursor, restore);
       if (!alive() || this.state.restricted) return;
       if (
         !validExplorePage(value, this.subject) ||

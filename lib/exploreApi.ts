@@ -14,8 +14,8 @@ export async function getExploreStatus(subject: string) {
     );
   return value;
 }
-export async function getExploreCards(subject: string, cursor = 0) {
-  const value = await friendsRequest(subject, `explore/cards?cursor=${cursor}`);
+export async function getExploreCards(subject: string, cursor = 0, restore = false) {
+  const value = await friendsRequest(subject, `explore/cards?cursor=${cursor}${restore ? "&restore=1" : ""}`);
   if (!validExplorePage(value, subject))
     throw new FriendsApiError(
       "Could not confirm the Explore cards. Check status before loading another batch.",
