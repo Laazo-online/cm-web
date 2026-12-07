@@ -1,7 +1,9 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
-import { ActivityHints } from "@/components/ActivityHints";
+import { usePathname } from "next/navigation";
+import { ModeTabs } from "../ModeTabs";
+import { NavRail } from "../matches/NavRail";
 import { useWeeklyEvent } from "@/hooks/useWeeklyEvent";
 export interface WeeklyViewer {
   id: string;
@@ -10,7 +12,7 @@ export interface WeeklyViewer {
   profileStatus: string;
   datingCompleted: boolean;
   accountHref: string;
-  backHref: string;
+  friendsCompleted: boolean;
 }
 const Context = createContext<
   (ReturnType<typeof useWeeklyEvent> & { viewer: WeeklyViewer }) | null
@@ -27,55 +29,48 @@ export function WeeklyShell({
   viewer: WeeklyViewer;
   children: ReactNode;
 }) {
+  const inQuestions = usePathname() === "/weekly-event/questions";
+  const navigation = {
+    dating: viewer.datingCompleted,
+    account: viewer.accountHref,
+  };
   return (
-    <div className="min-h-dvh bg-(--fern-900) text-(--paper-dim)">
-      <header className="border-b border-(--border-subtle) bg-(--fern-800) p-5">
-        <nav
-          aria-label="Weekly event navigation"
-          className="mx-auto flex max-w-4xl flex-wrap items-center gap-5"
-        >
-          <Link href={viewer.backHref} className="underline">
-            Back to{" "}
-            {viewer.backHref === "/matches"
-              ? "Matches"
-              : viewer.backHref === "/friends"
-                ? "Friends"
-                : "setup"}
-          </Link>
-          <Link href="/weekly-event" className="text-xl text-(--sand-300)">
-            Weekly event
-          </Link>
-          <Link href="/activity" className="underline">Updates</Link>
-          <Link href="/contact" className="underline">Feedback &amp; support</Link>
-          <Link href={viewer.accountHref} className="ml-auto underline">
-            Your account
-          </Link>
-        </nav>
-      </header>
-      <ActivityHints subject={viewer.id} available={["active", "paused"].includes(viewer.status) && viewer.datingCompleted} />
-      {!["active", "paused"].includes(viewer.status) ? (
-        <main className="mx-auto max-w-3xl space-y-4 p-6">
-          <p role="alert">Your account is unavailable.</p>
-          <Link href="/activity" className="underline">Updates</Link>
-          <Link href="/contact" className="underline">Feedback &amp; support</Link>
-          <Link href={viewer.accountHref} className="underline">
-            Review your account or sign out
-          </Link>
-        </main>
-      ) : !viewer.datingCompleted ? (
-        <main className="mx-auto max-w-3xl space-y-4 p-6">
-          <h1 className="text-3xl">Weekly event</h1>
-          <p>
-            Finish Dating setup to use weekly events. Friends and Explore remain
-            available separately.
-          </p>
-          <Link className="underline" href={viewer.accountHref}>
-            Set up Dating from your account
-          </Link>
-        </main>
-      ) : (
-        <AvailableWeekly viewer={viewer}>{children}</AvailableWeekly>
+    <div className="flex h-dvh bg-(--bg) text-(--paper-dim)">
+      <NavRail {...navigation} friendsCompleted={viewer.friendsCompleted} />
+      {!inQuestions && (
+        <ModeTabs {...navigation} friends={viewer.friendsCompleted} />
       )}
+      <div
+        className={`min-w-0 flex-1 overflow-y-auto ${inQuestions ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0"}`}
+      >
+        {!["active", "paused"].includes(viewer.status) ? (
+          <main className="mx-auto max-w-3xl space-y-4 p-6">
+            <p role="alert">Your account is unavailable.</p>
+            <Link href="/activity" className="underline">
+              Updates
+            </Link>
+            <Link href="/contact" className="underline">
+              Feedback &amp; support
+            </Link>
+            <Link href={viewer.accountHref} className="underline">
+              Review your account or sign out
+            </Link>
+          </main>
+        ) : !viewer.datingCompleted ? (
+          <main className="mx-auto max-w-3xl space-y-4 p-6">
+            <h1 className="text-3xl">Weekly event</h1>
+            <p>
+              Finish Dating setup to use weekly events. Friends and Explore
+              remain available separately.
+            </p>
+            <Link className="underline" href={viewer.accountHref}>
+              Set up Dating from your account
+            </Link>
+          </main>
+        ) : (
+          <AvailableWeekly viewer={viewer}>{children}</AvailableWeekly>
+        )}
+      </div>
     </div>
   );
 }

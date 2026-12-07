@@ -47,7 +47,7 @@ export default async function ExplorePage() {
   )
     return <AccountError message="Could not verify your Explore account." />;
   return (
-    <FriendsShell key={me.id} viewer={me}>
+    <FriendsShell key={me.id} viewer={me} dating={status.onboardingStatus === "completed"} friends={status.friends.completed}>
       <ExploreScreen
         key={me.id}
         complete={status.friends.completed}

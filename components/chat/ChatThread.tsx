@@ -13,7 +13,7 @@ import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
 import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
-function EndedThread() {
+function EndedThread({ backHref }: { backHref: "/matches" | "/weekly-event" }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -26,9 +26,9 @@ function EndedThread() {
       <p>This conversation is no longer available.</p>
       <Link
         className="rounded-full border border-(--border-subtle) px-5 py-3"
-        href="/matches"
+        href={backHref}
       >
-        Return to matches
+        Return to {backHref === "/weekly-event" ? "Event" : "matches"}
       </Link>
     </main>
   );
@@ -36,12 +36,14 @@ function EndedThread() {
 
 export function ChatThread({
   matchId,
+  backHref = "/matches",
   initialMessages,
   initialNextCursor,
   initialPitchCard,
   initialRevealStatus,
 }: {
   matchId: string;
+  backHref?: "/matches" | "/weekly-event";
   initialMessages: Message[];
   initialNextCursor: string | null;
   initialPitchCard: PitchCardData | null;
@@ -93,11 +95,12 @@ export function ChatThread({
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
 
-  if (ended || reveal.ended) return <EndedThread />;
+  if (ended || reveal.ended) return <EndedThread backHref={backHref} />;
 
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full w-full flex-col bg-(--bg)">
       <ChatHeader
+        backHref={backHref}
         displayHandle={displayHandle}
         revealed={!!reveal.status?.revealed}
         onOpenReveal={reveal.owner.open}

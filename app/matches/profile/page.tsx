@@ -1,5 +1,4 @@
 import { AccountModes } from "@/components/onboarding/AccountModes";
-import { BackToMatchesLink } from "@/components/matches/BackToMatchesLink";
 import { getValidAccessToken } from "@/lib/server/session";
 import { AccountError } from "@/components/onboarding/AccountError";
 import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
@@ -21,7 +20,6 @@ export default async function ProfilePage() {
   }
   return (
     <div className="flex h-full w-full flex-col">
-      <BackToMatchesLink />
       <AccountModes mode="dating" initialSubject={me.id} />
     </div>
   );

@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
+import { avatarForHandle } from "@/lib/avatars";
+import { IconChevronLeft, IconDotsVertical } from "@/components/icons";
 import { useFriendsViewer } from "./FriendsShell";
-import { useFriendsBoard } from "@/hooks/useFriendsBoard";
+import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendChat } from "@/hooks/useFriendChat";
 import { MessageList } from "@/components/chat/MessageList";
 import { Composer } from "@/components/chat/Composer";
@@ -20,7 +23,7 @@ export function FriendChat({ id }: { id: string }) {
   );
 }
 function AvailableChat({ subject, id }: { subject: string; id: string }) {
-  const state = useFriendsBoard(subject, false),
+  const state = useFriendsBoardState(),
     match = state.data?.matches.find((m) => m.id === id);
   if (!match)
     return (
@@ -142,14 +145,32 @@ function Thread({
     </section>
   );
   return (
-    <main className="flex h-[calc(100dvh-5rem)] min-h-96 flex-col [overflow-wrap:anywhere]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--border-subtle) px-5 py-4">
-        <Link href="/friends" className="underline">
-          Back to Friends
+    <main className="flex h-full w-full min-w-0 flex-col bg-(--bg) text-(--paper-dim) [overflow-wrap:anywhere]">
+      <header className="flex items-center gap-2 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 sm:gap-3.5 lg:px-5.5">
+        <Link
+          href="/friends"
+          aria-label="Back to Friends"
+          className="flex size-10 flex-none items-center justify-center rounded-full text-(--sand-300) lg:hidden"
+        >
+          <IconChevronLeft size={20} />
         </Link>
-        <h1 className="text-xl text-(--sand-300)">{handle}</h1>
-        <Link className="underline" href={`/friends?friendshipId=${match.id}`}>
-          Manage friendship
+        <Image
+          src={avatarForHandle(handle)}
+          alt=""
+          width={40}
+          height={40}
+          className="flex-none rounded-full object-cover"
+        />
+        <h1 className="min-w-0 flex-1 truncate font-sans text-base font-semibold text-(--sand-300)">
+          {handle}
+        </h1>
+        <Link
+          aria-label="Manage friendship"
+          title="Manage friendship"
+          className="flex size-10 flex-none items-center justify-center rounded-lg hover:bg-(--surface)"
+          href={`/friends?friendshipId=${match.id}`}
+        >
+          <IconDotsVertical size={20} />
         </Link>
       </header>
       {(error ||

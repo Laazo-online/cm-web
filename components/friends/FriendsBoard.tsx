@@ -1,10 +1,13 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useFriendsBoard } from "@/hooks/useFriendsBoard";
+import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendsReadState } from "@/hooks/useFriendsReadState";
 import { parseMessageContent } from "@/lib/chatReply";
-import { useFriendsViewer } from "./FriendsShell";
+import type { FriendsViewer } from "./FriendsShell";
+import { ConversationRow } from "@/components/chat/ConversationRow";
+import { ConversationEmptyState } from "@/components/chat/ConversationEmptyState";
+import { IconDotsVertical } from "@/components/icons";
 import { DialogFrame } from "@/components/chat/DialogFrame";
 import { LocalTime } from "@/components/chat/LocalTime";
 import { reportReasons } from "@/lib/threadActionContracts";
@@ -43,13 +46,14 @@ function Card({
   );
 }
 export function FriendsBoard({
+  viewer,
   requestId,
   friendshipId,
 }: {
+  viewer: FriendsViewer;
   requestId?: string;
   friendshipId?: string;
 }) {
-  const viewer = useFriendsViewer();
   if (!["active", "paused"].includes(viewer.status))
     return (
       <main className="mx-auto max-w-3xl p-6">
@@ -77,7 +81,7 @@ function AvailableBoard({
   requestId?: string;
   friendshipId?: string;
 }) {
-  const state = useFriendsBoard(subject),
+  const state = useFriendsBoardState(),
     [selected, setSelected] = useState<{ id: string; request: boolean } | null>(
       () =>
         requestId
@@ -152,19 +156,22 @@ function AvailableBoard({
     <main
       ref={root}
       tabIndex={-1}
-      className="mx-auto max-w-5xl space-y-6 p-5 [overflow-wrap:anywhere] sm:p-8"
+      className="lz-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 text-(--paper-dim) [overflow-wrap:anywhere]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl text-(--sand-300)">Your Friends</h1>
+      {state.error && (
         <button
-          className={button}
+          className="self-start px-5 pt-4 text-sm underline"
           disabled={state.loading}
           onClick={() => void state.owner.refresh()}
         >
           {state.loading ? "Refreshing Friends…" : "Refresh Friends"}
         </button>
-      </div>
-      {state.error && <p role="alert">{state.error}</p>}
+      )}
+      {state.error && (
+        <p role="alert" className="px-5">
+          {state.error}
+        </p>
+      )}
       {state.restricted && (
         <p>
           Your Friends data is unavailable.{" "}
@@ -209,102 +216,92 @@ function AvailableBoard({
           </button>
         </p>
       )}
-      {!state.data && !state.error && <p role="status">Loading Friends…</p>}
+      {!state.data && !state.error && (
+        <p role="status" className="m-auto py-6 text-sm">
+          Loading Friends…
+        </p>
+      )}
       {state.data && (
         <>
-          <section aria-labelledby="requests-heading" className="space-y-3">
-            <h2 id="requests-heading" className="text-xl text-(--sand-300)">
-              Incoming requests ({state.data.pendingRequests.length})
-            </h2>
-            {state.data.pendingRequests.length === 0 ? (
-              <p>No incoming requests.</p>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {state.data.pendingRequests.map((r) => (
-                  <button
-                    key={r.id}
-                    className="rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-5 text-left"
-                    onClick={() => choose(r.id, true)}
-                    aria-label={
-                      "Open request from " +
-                      (r.sender?.displayHandle ?? "Anonymous friend")
-                    }
-                  >
-                    <span className="block font-semibold text-(--sand-300)">
-                      {r.sender?.displayHandle ?? "Anonymous friend"}
-                    </span>
-                    <span className="mt-2 block text-sm">
-                      Wants to be friends ·{" "}
-                      <LocalTime value={r.createdAt} kind="row" />
-                    </span>
-                    <span className="mt-3 block underline">Open request</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-          <section aria-labelledby="friendships-heading" className="space-y-3">
-            <h2 id="friendships-heading" className="text-xl text-(--sand-300)">
-              Friendships ({state.data.matches.length})
-            </h2>
-            {state.data.matches.length === 0 ? (
-              <p>No friendships yet. Incoming requests will appear above.</p>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {state.data.matches.map((m) => (
-                  <article
-                    key={m.id}
-                    className="min-w-0 rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-5 text-left"
-                  >
-                    <Link
+          {state.data.pendingRequests.length > 0 && (
+            <section
+              aria-labelledby="requests-heading"
+              className="space-y-2 px-5 pt-4"
+            >
+              <h2 id="requests-heading" className="text-base text-(--sand-300)">
+                Incoming requests ({state.data.pendingRequests.length})
+              </h2>
+              {state.data.pendingRequests.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="block w-full rounded-xl border border-(--border-subtle) px-4 py-3 text-left hover:bg-(--surface)"
+                  onClick={() => choose(r.id, true)}
+                  aria-label={
+                    "Open request from " +
+                    (r.sender?.displayHandle ?? "Anonymous friend")
+                  }
+                >
+                  <span className="block truncate font-semibold text-(--sand-300)">
+                    {r.sender?.displayHandle ?? "Anonymous friend"}
+                  </span>
+                  <span className="text-xs text-(--smoke)">
+                    Wants to be friends ·{" "}
+                    <LocalTime value={r.createdAt} kind="row" />
+                  </span>
+                </button>
+              ))}
+            </section>
+          )}
+          {state.data.matches.length > 0 ? (
+            <section aria-label="Friendships" className="pt-5">
+              {state.data.matches.map((m) => {
+                const handle =
+                  m.otherParticipant?.displayHandle ?? "Anonymous friend";
+                const preview = m.latestMessage;
+                const unread = Boolean(
+                  preview &&
+                  preview.senderUserId !== subject &&
+                  (!read[m.id] ||
+                    Date.parse(preview.createdAt) > Date.parse(read[m.id])),
+                );
+                return (
+                  <article key={m.id} className="flex min-w-0 items-center">
+                    <ConversationRow
                       href={`/friends/${m.id}`}
-                      className="block"
-                    >
-                      <span className="block font-semibold text-(--sand-300)">
-                        {m.otherParticipant?.displayHandle ??
-                          "Anonymous friend"}
-                      </span>
-                      <span className="mt-2 block truncate text-sm">
-                        {(m.latestMessage
-                          ? parseMessageContent(m.latestMessage.content).text
-                          : undefined) ??
-                          m.otherParticipant?.card.pitch ??
-                          "View friendship"}
-                      </span>
-                      <span className="mt-2 block text-xs">
-                        <LocalTime
-                          value={m.lastMessageAt ?? m.createdAt}
-                          kind="row"
-                        />
-                      </span>
-                      {m.latestMessage &&
-                        m.latestMessage.senderUserId !== subject &&
-                        (!read[m.id] ||
-                          Date.parse(m.latestMessage.createdAt) >
-                            Date.parse(read[m.id])) && (
-                          <span
-                            className="mt-2 inline-block rounded-full bg-(--sand-300) px-2 py-1 text-xs text-(--fern-900)"
-                          >
-                            New message
-                          </span>
-                        )}
-                    </Link>
-                    <button
-                      className="mt-3 underline"
-                      onClick={() => choose(m.id, false)}
-                      aria-label={
-                        "View friendship with " +
-                        (m.otherParticipant?.displayHandle ??
-                          "Anonymous friend")
+                      handle={handle}
+                      snippet={
+                        preview
+                          ? parseMessageContent(preview.content).text
+                          : (m.otherParticipant?.card.pitch ?? "")
                       }
+                      time={
+                        preview?.createdAt ?? m.lastMessageAt ?? m.createdAt
+                      }
+                      isUnread={unread}
+                    />
+                    <button
+                      type="button"
+                      className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface)"
+                      onClick={() => choose(m.id, false)}
+                      aria-label={`View friendship with ${handle}`}
                     >
-                      View friendship
+                      <IconDotsVertical />
                     </button>
                   </article>
-                ))}
+                );
+              })}
+            </section>
+          ) : (
+            state.data.pendingRequests.length === 0 && (
+              <div className="my-auto px-6 py-6">
+                <ConversationEmptyState
+                  heading="Nothing yet - good."
+                  body="Friend matches will start showing up here."
+                />
               </div>
-            )}
-          </section>
+            )
+          )}
         </>
       )}
       {requestId &&

@@ -13,12 +13,14 @@ import type { ModerationAction } from "@/lib/threadActions";
 
 export function ChatHeader({
   displayHandle,
+  backHref,
   revealed,
   onOpenReveal,
   onChooseAction,
   actionBusy,
 }: {
   displayHandle: string;
+  backHref?: "/matches" | "/weekly-event";
   revealed: boolean;
   onOpenReveal: () => void;
   onChooseAction: (kind: ModerationAction) => void;
@@ -27,18 +29,18 @@ export function ChatHeader({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="flex items-center gap-3.5 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 lg:px-5.5">
-      <BackToMatchesLink />
+    <div className="flex items-center gap-2 sm:gap-3.5 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 lg:px-5.5">
+      <BackToMatchesLink href={backHref} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={avatarForHandle(displayHandle)}
         alt=""
-        className="h-11.5 w-11.5 flex-none rounded-full object-cover"
+        className="h-10 w-10 flex-none rounded-full object-cover"
       />
       <div className="min-w-0 flex-1">
         <div
-          className="truncate text-[17px] font-bold text-(--sand-300)"
-          style={{ fontFamily: "var(--font-lz-mono)" }}
+          className="truncate text-base font-semibold text-(--sand-300)"
+          style={{ fontFamily: "var(--font-lz-sans)" }}
         >
           {displayHandle}
         </div>
@@ -47,7 +49,7 @@ export function ChatHeader({
             <IconEyeClosed size={13} className="text-(--period)" />
             <span
               className="text-xs text-(--smoke)"
-              style={{ fontFamily: "var(--font-lz-mono)" }}
+              style={{ fontFamily: "var(--font-lz-sans)" }}
             >
               still anonymous
             </span>
@@ -57,11 +59,11 @@ export function ChatHeader({
       <button
         type="button"
         onClick={onOpenReveal}
-        className="flex h-10 flex-none items-center gap-2 rounded-full border border-(--border-strong) bg-transparent px-4 text-[13px] font-semibold text-(--sand-300) transition-colors hover:bg-(--fern-600) hover:border-(--sand-400)"
+        className="flex h-10 flex-none items-center justify-center gap-2 rounded-full border border-(--border-strong) bg-transparent px-3 text-[13px] font-semibold text-(--sand-300) transition-colors hover:bg-(--fern-600) hover:border-(--sand-400)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
         <IconSparkle size={16} className="text-(--period)" />
-        Reveal
+        <span className="sr-only sm:not-sr-only">Reveal</span>
       </button>
       <div className="relative flex-none">
         <button

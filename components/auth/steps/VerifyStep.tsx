@@ -15,6 +15,8 @@ export function VerifyStep({ state, update, setError }: StepProps) {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
+  const [sendingInitial, setSendingInitial] = useState(!state.resetMode);
+  const [resent, setResent] = useState(false);
   const initialSendFired = useRef(false);
 
   // Fires once, right when this step is first reached for a fresh signup —
@@ -28,6 +30,7 @@ export function VerifyStep({ state, update, setError }: StepProps) {
     (async () => {
       await clearOtpSession();
       const error = await sendOtp(state.email);
+      setSendingInitial(false);
       if (error) setError(error);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +70,7 @@ export function VerifyStep({ state, update, setError }: StepProps) {
       setError(error);
       return;
     }
+    setResent(true);
     setCooldown(RESEND_COOLDOWN);
   };
 
@@ -76,15 +80,17 @@ export function VerifyStep({ state, update, setError }: StepProps) {
         className="text-[15px] leading-normal text-(--paper-dim)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
-        We sent a 6-digit code to{" "}
+        {sendingInitial ? "Sending a 6-digit code to" : "We sent a 6-digit code to"}{" "}
         <span className="text-(--sand-300)">{state.email}</span>.
       </p>
+      <p className="text-sm text-(--text-muted)">Don&apos;t see it? Check your spam folder too.</p>
       <OtpInput
         length={CODE_LENGTH}
         value={code}
         onChange={setCode}
         disabled={submitting}
       />
+      {resent && <p role="status">A new code is on its way.</p>}
       <div
         className="flex items-center gap-2 text-[13px]"
         style={{ fontFamily: "var(--font-lz-sans)" }}
@@ -93,10 +99,10 @@ export function VerifyStep({ state, update, setError }: StepProps) {
         <button
           type="button"
           onClick={handleResend}
-          disabled={cooldown > 0 || resending}
+          disabled={sendingInitial || cooldown > 0 || resending}
           className="font-medium text-(--sand-400) hover:enabled:text-(--sand-300) disabled:text-(--smoke)"
         >
-          {resending
+          {sendingInitial || resending
             ? "Sending…"
             : cooldown > 0
               ? `Resend in ${cooldown}s`

@@ -26,9 +26,9 @@
   --background: var(--bg);
   --foreground: var(--text);
 
-  --font-display: "Instrument Serif", Georgia, serif;
-  --font-lz-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
-  --font-lz-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --font-display: var(--native-display), Georgia, serif;
+  --font-lz-sans: var(--native-body), system-ui, -apple-system, sans-serif;
+  --font-lz-mono: var(--native-mono), ui-monospace, Menlo, monospace;
   --font-lz-heading: Georgia, "Times New Roman", serif;
 
   /* Existing fern/sand names remain aliases for all current consumers. */
@@ -51,14 +51,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-lz-sans);
+  --font-mono: var(--font-lz-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-lz-sans);
 }
 
 /*
@@ -159,14 +159,7 @@ html::-webkit-scrollbar-thumb:hover,
   animation: lz-dot 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/*
- * Dual-thumb range slider (components/onboarding/AgeRangeSlider.tsx) — two
- * stacked native <input type="range"> elements share this class. The input
- * itself is pointer-events: none (so an empty stretch of one slider never
- * blocks clicks meant for the other's track), and only the thumb
- * pseudo-element re-enables pointer-events, so each thumb is independently
- * draggable even though the two inputs fully overlap.
- */
+/* Native keyboard controls and thumb rendering. The track handles pointers. */
 .lz-range-thumb {
   appearance: none;
   background: transparent;
@@ -179,7 +172,6 @@ html::-webkit-scrollbar-thumb:hover,
 
 .lz-range-thumb::-webkit-slider-thumb {
   appearance: none;
-  pointer-events: auto;
   width: 22px;
   height: 22px;
   border-radius: 999px;
@@ -194,11 +186,25 @@ html::-webkit-scrollbar-thumb:hover,
 }
 
 .lz-range-thumb::-moz-range-thumb {
-  pointer-events: auto;
   width: 16px;
   height: 16px;
   border-radius: 999px;
   background: var(--sand-500);
   border: 3px solid var(--fern-700);
   cursor: pointer;
+}
+
+@layer base {
+  h1, h2 { font-family: var(--font-lz-heading); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  button, a { touch-action: manipulation; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

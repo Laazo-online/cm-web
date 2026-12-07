@@ -1,0 +1,58 @@
+.you-page {
+  background: var(--fern-800);
+  color: var(--text);
+  font: 15px/1.5 var(--font-lz-sans);
+}
+.you-section {
+  margin-top: 36px;
+  border-top: 1px solid var(--border-strong);
+  padding-top: 28px;
+}
+.you-section > h2 {
+  margin: 0 0 20px 6px;
+  font: 10px/1.5 var(--font-lz-mono);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.you-page h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.you-section p {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--text-muted);
+}
+.you-pill {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 15px;
+  font-weight: 500;
+}
+.you-pill::-webkit-details-marker {
+  display: none;
+}
+@media (hover: hover) {
+  .you-pill:not(.you-danger):not(:disabled):not([aria-disabled="true"]):hover {
+    background: color-mix(in srgb, var(--surface) 80%, var(--surface-muted));
+  }
+  .you-pill.you-danger:not(:disabled):hover {
+    background: color-mix(in srgb, var(--danger) 16%, var(--bg));
+  }
+}
+.you-danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg));
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+.you-page :is(button:disabled, [aria-disabled="true"]) {
+  opacity: 0.5;
+}

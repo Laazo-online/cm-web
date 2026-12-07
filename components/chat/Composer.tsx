@@ -47,7 +47,7 @@ export function Composer({
   };
 
   return (
-    <div className="border-t border-(--border-subtle) bg-(--fern-900) px-[clamp(22px,7vw,120px)] pt-3.5 pb-5">
+    <div className="bg-(--bg) px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-6 xl:px-[max(24px,calc((100%-800px)/2))]">
       {replyTo && (
         <ReplyPreviewBar
           senderLabel={
@@ -60,7 +60,7 @@ export function Composer({
         />
       )}
       <div className="flex items-end gap-3">
-        <div className="flex min-w-0 flex-1 items-end gap-2.5 rounded-3xl border border-(--border-subtle) bg-(--fern-700) py-1 pl-4.5 pr-1.5">
+        <div className="flex min-w-0 flex-1 items-end gap-2.5 rounded-[28px] border border-(--border-strong) bg-(--surface-muted) py-1 pl-4.5 pr-1.5">
           <textarea
             aria-label="Message"
             maxLength={2000}
@@ -92,7 +92,7 @@ export function Composer({
           </button>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-center gap-2">
+      <div className="mt-1 flex items-center justify-center gap-2">
         <IconLock size={13} className="text-(--smoke-dim)" />
         <span
           className="text-[11px] tracking-wide text-(--smoke-dim)"

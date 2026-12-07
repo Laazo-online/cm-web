@@ -15,6 +15,7 @@ export interface WeeklyQuestion {
   optionA: string;
   optionB: string;
   position: number;
+  percentages?: { a: number; b: number } | null;
   userChoice: "a" | "b" | null;
 }
 export interface WeeklyMeta {

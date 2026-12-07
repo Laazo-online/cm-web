@@ -1,33 +1,39 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWeeklyContext } from "./WeeklyShell";
-import { useWeeklyEvent } from "@/hooks/useWeeklyEvent";
 import { canAnswerWeek, type WeeklyState } from "@/lib/weeklyEventContracts";
-import { LocalTime } from "@/components/chat/LocalTime";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 const button =
   "rounded-full border border-(--border-subtle) px-5 py-3 disabled:opacity-40 focus-visible:outline-2";
-export function weeklyCopy(state: WeeklyState) {
-  return {
-    not_eligible:
-      "Weekly events are unavailable for your account right now. Check your account for updates.",
-    none: "No weekly event is available yet. Check back later.",
-    has_active_event_match:
-      "An existing weekly event match occupies your event slot. You can join another event after it ends.",
-    missed:
-      "This event closed before all of your answers were saved. You can take part in a future event.",
-    matched:
-      "Your result for this event was a match. Check the current active chats below.",
-    no_match:
-      "No compatible partner was found for you in this event. You can take part again in a future event.",
-    awaiting_reveal:
-      "All your answers are saved. Results are pending; a match is not guaranteed.",
-    in_progress:
-      "Your saved answers are here. Continue with any unanswered question.",
-    not_started:
-      "Answer this event’s questions to take part in its compatibility pairing.",
-  }[state];
+const page =
+  "mx-auto w-full max-w-[600px] px-6 pt-3 pb-8 text-(--text) [overflow-wrap:anywhere]";
+const primary =
+  "mt-8 flex min-h-14 w-full items-center justify-center rounded-full bg-(--accent) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-50";
+
+function EventHeader({ progress }: { progress?: string }) {
+  return (
+    <header className="flex items-center justify-between">
+      <span className="font-mono text-[11px] tracking-wider text-(--text-muted)">
+        {progress}
+      </span>
+      <Link
+        href="/matches"
+        aria-label="Close weekly event"
+        className="grid size-11 place-items-center rounded-full text-(--text-muted) hover:bg-(--surface)"
+      >
+        <XIcon size={26} />
+      </Link>
+    </header>
+  );
 }
+
+function revealDay(value: string | undefined) {
+  return value
+    ? new Date(value).toLocaleDateString(undefined, { weekday: "long" })
+    : "Saturday";
+}
+
 function Feedback() {
   const s = useWeeklyContext();
   return (
@@ -41,14 +47,8 @@ function Feedback() {
           .
         </p>
       )}
-      {s.action.message && (
-        <p
-          role={
-            s.action.kind === "pending" || s.action.kind === "saved"
-              ? "status"
-              : "alert"
-          }
-        >
+      {s.action.message && s.action.kind !== "saved" && (
+        <p role={s.action.kind === "pending" ? "status" : "alert"}>
           {s.action.message}
         </p>
       )}
@@ -64,40 +64,16 @@ function Feedback() {
           Check current event status
         </button>
       )}
-      <button
-        className={button}
-        disabled={s.loading}
-        onClick={() => void s.owner.refresh()}
-      >
-        {s.loading ? "Refreshing event…" : "Refresh weekly event"}
-      </button>
-    </div>
-  );
-}
-function Meta() {
-  const s = useWeeklyContext(),
-    w = s.data?.week;
-  if (!w) return null;
-  return (
-    <section
-      aria-label="Event schedule"
-      className="space-y-2 rounded-2xl border border-(--border-subtle) p-5"
-    >
-      <h2 className="text-xl text-(--sand-300)">{w.theme || "Weekly event"}</h2>
-      <p>
-        Questions close: <LocalTime value={w.closesAt} kind="divider" />{" "}
-        <LocalTime value={w.closesAt} />
-      </p>
-      <p>
-        Results scheduled: <LocalTime value={w.revealAt} kind="divider" />{" "}
-        <LocalTime value={w.revealAt} />
-      </p>
-      {s.data!.state !== "has_active_event_match" && (
-        <p>
-          Answers saved: {s.data!.answeredCount} of {s.data!.questions.length}
-        </p>
+      {s.error && (
+        <button
+          className={button}
+          disabled={s.loading}
+          onClick={() => void s.owner.refresh()}
+        >
+          {s.loading ? "Refreshing event…" : "Try again"}
+        </button>
       )}
-    </section>
+    </div>
   );
 }
 function AccountNote() {
@@ -126,264 +102,230 @@ function AccountNote() {
     </>
   );
 }
-function Results() {
-  const s = useWeeklyContext(),
-    data = s.data;
-  if (!data || !["matched", "has_active_event_match"].includes(data.state))
-    return null;
-  return (
-    <section
-      aria-label="Weekly event results"
-      className="space-y-3 rounded-2xl border border-(--border-subtle) p-5"
-    >
-      <h2 className="text-xl text-(--sand-300)">Active weekly-event chats</h2>
-      {s.resultsLoading && <p role="status">Checking active event chats…</p>}
-      {s.resultsError && <p role="alert">{s.resultsError}</p>}
-      {s.resultsVerified &&
-        s.results.length > 0 &&
-        s.results.map((m) => (
-          <Link
-            key={m.id}
-            href={`/matches/${m.id}`}
-            className="block underline"
-          >
-            Open event chat with {m.displayHandle ?? "Anonymous match"}
-          </Link>
-        ))}
-      {s.resultsVerified &&
-        data.state === "matched" &&
-        !s.results.some((m) => m.id === data.matchId) && (
-          <p>That event result is no longer in the active match list.</p>
-        )}
-      {s.resultsVerified &&
-        data.state === "has_active_event_match" &&
-        s.results.length === 0 && (
-          <p>
-            The event slot is active, but no chat could be verified in the
-            current match list.
-          </p>
-        )}
-      <button
-        className={button}
-        disabled={s.resultsLoading || !s.verified}
-        onClick={() => void s.owner.refreshResults()}
-      >
-        Refresh event chats
-      </button>
-      <p>
-        <Link className="underline" href="/matches">
-          Review Matches
-        </Link>
-      </p>
-    </section>
-  );
-}
 export function WeeklyOverview() {
   const s = useWeeklyContext(),
     data = s.data;
+  const activeMatch =
+    s.verified && s.resultsVerified ? s.results[0] : undefined;
+  const day = revealDay(data?.week?.revealAt);
+  const labels: Record<WeeklyState, string> = {
+    not_started: "Start",
+    in_progress: `Continue — ${data?.answeredCount} of ${data?.questions.length}`,
+    awaiting_reveal: `Matches reveal on ${day}`,
+    matched: "Your Event match is ready",
+    has_active_event_match: "Your Event match is active",
+    missed: "Join next week",
+    no_match: "Join next week",
+    none: "Check back Monday",
+    not_eligible: "Weekly Event is unavailable",
+  };
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-5 [overflow-wrap:anywhere] sm:p-8">
-      <h1 className="text-3xl text-(--sand-300)">Weekly event</h1>
-      <AccountNote />
-      <Feedback />
-      {!data && !s.error && <p role="status">Loading weekly event…</p>}
-      {data && (
-        <>
-          <p>{weeklyCopy(data.state)}</p>
-          {data.state !== "not_eligible" && (
-            <>
-              <Meta />
-              <section className="space-y-3">
-                <h2 className="text-xl text-(--sand-300)">How it works</h2>
-                <p>
-                  Answer the available questions at your own pace before they
-                  close. Your answers contribute to compatibility matching.
-                </p>
-                <p>
-                  The weekly event has its own match slot, separate from your
-                  regular matches. Completing answers does not guarantee a
-                  match.
-                </p>
-              </section>
-              {canAnswerWeek(data) && s.verified ? (
-                <Link
-                  className={button + " inline-block"}
-                  href="/weekly-event/questions"
+    <main className={page}>
+      <EventHeader />
+      <div className="pt-10">
+        <h1 className="text-[44px] leading-[48px] tracking-[-1px]">
+          Weekly Event
+        </h1>
+        {data?.week && (
+          <p className="mt-3 font-mono text-sm tracking-[1.6px] text-(--accent) uppercase">
+            {data.week.theme}
+          </p>
+        )}
+        <Feedback />
+        <AccountNote />
+        {!data && !s.error && <p role="status">Loading weekly event…</p>}
+        {data && (
+          <>
+            <ul className="mt-11 space-y-7">
+              {[
+                `Answer ${data.questions.length || 5} quick questions this week, in any order, at your own pace.`,
+                "Get a match chosen for compatibility with this week’s answers.",
+                "Your answers also improve your regular matchmaking, not just this week’s pairing.",
+                "One match, max — your best one, not a leaderboard.",
+                "Miss a week? No penalty — join again next week.",
+              ].map((line) => (
+                <li
+                  key={line}
+                  className="flex gap-3 text-lg leading-[26px] text-(--text-muted)"
                 >
-                  {data.answeredCount
-                    ? "Continue questions"
-                    : "Start questions"}
-                </Link>
-              ) : ["not_started", "in_progress"].includes(data.state) &&
-                data.questions.length === 0 ? (
-                <p>No questions have been published for this event yet.</p>
-              ) : null}
-              <Results />
-            </>
-          )}
-        </>
-      )}
+                  <span
+                    aria-hidden
+                    className="mt-[9px] size-2 shrink-0 rounded-full bg-(--accent)"
+                  />
+                  {line}
+                </li>
+              ))}
+            </ul>
+            {data.state === "has_active_event_match" && (
+              <p className="mt-8 text-[15px] leading-[22px] text-(--text-muted)">
+                You have an active Weekly Event match. When it ends, you can
+                join again.
+              </p>
+            )}
+            {canAnswerWeek(data) && s.verified ? (
+              <Link className={primary} href="/weekly-event/questions">
+                {labels[data.state]}
+              </Link>
+            ) : activeMatch ? (
+              <Link
+                className={primary}
+                href={`/matches/${activeMatch.id}?from=event`}
+              >
+                {data.state === "matched" ||
+                data.state === "has_active_event_match"
+                  ? labels[data.state]
+                  : "Open event chat"}
+              </Link>
+            ) : (
+              <button className={primary} disabled>
+                {labels[data.state]}
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 }
+
 export function WeeklyQuestions() {
   const s = useWeeklyContext(),
-    data = s.data,
-    [selected, setSelected] = useState<string | null>(null),
-    question =
-      data?.questions.find((q) => q.id === selected) ??
-      data?.questions.find((q) => q.userChoice === null) ??
-      data?.questions[0];
-  const choose = async (choice: "a" | "b") => {
-    if (!question) return;
-    const id = question.id;
-    await s.owner.answer(id, choice);
-    if (s.owner.snapshot().action.kind === "saved")
-      setSelected((old) => (old === id ? null : old));
-  };
-  const disabled = (choice: "a" | "b") =>
-    !s.verified ||
-    !canAnswerWeek(data) ||
-    s.action.kind === "pending" ||
-    question?.userChoice !== null ||
-    (s.action.kind === "uncertain" &&
-      (!s.retryAllowed ||
-        s.action.weekId !== data?.week?.id ||
-        s.action.questionId !== question?.id ||
-        s.action.choice !== choice));
-  return (
-    <main className="mx-auto max-w-3xl space-y-6 p-5 [overflow-wrap:anywhere] sm:p-8">
-      <Link className="underline" href="/weekly-event">
-        Event overview
-      </Link>
-      <h1 className="text-3xl text-(--sand-300)">Weekly event questions</h1>
-      <AccountNote />
-      <Feedback />
-      {!data && !s.error && <p role="status">Loading your questions…</p>}
-      {data && (
-        <>
-          <p>{weeklyCopy(data.state)}</p>
-          {data.state !== "not_eligible" && (
-            <>
-              <Meta />
-              {["not_started", "in_progress"].includes(data.state) &&
-              data.questions.length > 0 ? (
-                <>
-                  <nav
-                    aria-label="Event questions"
-                    className="flex flex-wrap gap-3"
-                  >
-                    {data.questions.map((q, i) => (
-                      <button
-                        className={button}
-                        key={q.id}
-                        onClick={() => setSelected(q.id)}
-                        aria-pressed={q.id === question?.id}
-                      >
-                        Question {i + 1}
-                        {q.userChoice !== null ? " · saved" : ""}
-                      </button>
-                    ))}
-                  </nav>
-                  {question && (
-                    <section className="space-y-4 rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-5">
-                      <h2 className="text-xl text-(--sand-300)">
-                        {question.prompt}
-                      </h2>
-                      {question.userChoice !== null ? (
-                        <p>
-                          Your saved answer:{" "}
-                          {question.userChoice === "a"
-                            ? question.optionA
-                            : question.optionB}
-                        </p>
-                      ) : (
-                        <>
-                          <p>
-                            Choose one answer. It is saved when you select an
-                            option.
-                          </p>
-                          {(["a", "b"] as const).map((choice) => (
-                            <button
-                              className={button + " block w-full text-left"}
-                              key={choice}
-                              disabled={disabled(choice)}
-                              aria-pressed={
-                                s.action.kind === "pending" &&
-                                s.action.questionId === question.id &&
-                                s.action.choice === choice
-                              }
-                              onClick={() => void choose(choice)}
-                            >
-                              {choice === "a"
-                                ? question.optionA
-                                : question.optionB}
-                            </button>
-                          ))}
-                        </>
-                      )}
-                    </section>
-                  )}
-                </>
-              ) : (
-                <p>
-                  There are no answerable questions right now. The current event
-                  state is shown above.
-                </p>
-              )}
-              <Results />
-            </>
-          )}
-        </>
-      )}
-    </main>
-  );
-}
-export function WeeklyEventCard({ subject }: { subject: string }) {
-  const s = useWeeklyEvent(subject),
     data = s.data;
-  if (data?.state === "not_eligible") return null;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const saved =
+    s.action.kind === "saved" && data?.week?.id === s.action.weekId
+      ? data?.questions.find(
+          (q) => q.id === s.action.questionId && q.userChoice !== null,
+        )
+      : undefined;
+  const revealing = saved && dismissed !== saved.id ? saved : undefined;
+  const revealId = revealing?.id;
+  useEffect(() => {
+    if (!revealId) return;
+    const timer = window.setTimeout(() => setDismissed(revealId), 1300);
+    return () => clearTimeout(timer);
+  }, [revealId]);
+  const question =
+    revealing ??
+    data?.questions.find((q) => q.id === selected && q.userChoice === null) ??
+    data?.questions.find((q) => q.userChoice === null);
+  const accepting = data && ["not_started", "in_progress"].includes(data.state);
+  const completed = data?.state === "awaiting_reveal";
+  const tally =
+    revealing?.userChoice && revealing.percentages?.[revealing.userChoice];
   return (
-    <section
-      aria-label="Weekly event"
-      className="m-3 space-y-2 rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-4"
-    >
-      <h2 className="text-lg text-(--sand-300)">
-        <Link href="/weekly-event" className="underline">
-          Weekly event
-        </Link>
-      </h2>
-      {data ? (
-        <>
-          <p className="text-sm">{weeklyCopy(data.state)}</p>
-          {data.week && <p className="text-sm">{data.week.theme}</p>}
-          {canAnswerWeek(data) && s.verified && (
-            <Link
-              href="/weekly-event/questions"
-              className="inline-block underline"
-            >
-              {data.answeredCount
-                ? `Continue · ${data.answeredCount} of ${data.questions.length}`
-                : "Start questions"}
-            </Link>
-          )}
-        </>
-      ) : (
-        <p className="text-sm">
-          {s.error
-            ? "Weekly event status could not be loaded."
-            : "Checking weekly event…"}
-        </p>
-      )}
-      {s.error && (
-        <button
-          className="underline"
-          disabled={s.loading}
-          onClick={() => void s.owner.refresh()}
-        >
-          Retry weekly event
-        </button>
-      )}
-    </section>
+    <main className={page}>
+      <EventHeader
+        progress={
+          data?.questions.length
+            ? `${data.answeredCount} of ${data.questions.length}`
+            : undefined
+        }
+      />
+      <div className="pt-9">
+        <Feedback />
+        <AccountNote />
+        {!data && !s.error && <p role="status">Loading your questions…</p>}
+        {question && (accepting || revealing) ? (
+          <>
+            <h1 className="text-[26px] leading-8 tracking-[-0.6px]">
+              {question.prompt}
+            </h1>
+            <div className="mt-7 grid gap-3">
+              {(["a", "b"] as const).map((choice) => {
+                const chosen =
+                  question.userChoice === choice ||
+                  (s.action.kind === "pending" &&
+                    s.action.questionId === question.id &&
+                    s.action.choice === choice);
+                const disabled =
+                  !!revealing ||
+                  !s.verified ||
+                  !canAnswerWeek(data) ||
+                  s.action.kind === "pending" ||
+                  (s.action.kind === "uncertain" &&
+                    (!s.retryAllowed ||
+                      s.action.questionId !== question.id ||
+                      s.action.weekId !== data?.week?.id ||
+                      s.action.choice !== choice));
+                return (
+                  <button
+                    key={choice}
+                    disabled={disabled}
+                    aria-pressed={chosen}
+                    className={`rounded-[22px] border bg-(--surface) p-5 text-left text-base leading-[22px] ${chosen ? "border-(--accent) font-semibold" : "border-(--hairline) disabled:opacity-50"}`}
+                    onClick={() => void s.owner.answer(question.id, choice)}
+                  >
+                    {choice === "a" ? question.optionA : question.optionB}
+                  </button>
+                );
+              })}
+            </div>
+            {revealing && (
+              <p role="status" className="mt-4 text-(--accent)">
+                {typeof tally === "number"
+                  ? `You’re with ${tally}% of your campus`
+                  : revealing.percentages === null
+                    ? "You’re the first to answer"
+                    : "Answer saved."}
+              </p>
+            )}
+            {accepting &&
+              !revealing &&
+              data.questions.filter((q) => q.userChoice === null).length >
+                1 && (
+                <details className="mt-6 text-sm text-(--text-muted)">
+                  <summary className="cursor-pointer">
+                    Choose a question
+                  </summary>
+                  <div className="mt-2 grid gap-1">
+                    {data.questions.map(
+                      (q, i) =>
+                        q.userChoice === null && (
+                          <button
+                            key={q.id}
+                            className="py-2 text-left"
+                            disabled={
+                              s.action.kind === "pending" ||
+                              s.action.kind === "uncertain"
+                            }
+                            onClick={(e) => {
+                              setSelected(q.id);
+                              e.currentTarget
+                                .closest("details")
+                                ?.removeAttribute("open");
+                            }}
+                          >
+                            Question {i + 1} · {q.prompt}
+                          </button>
+                        ),
+                    )}
+                  </div>
+                </details>
+              )}
+          </>
+        ) : (
+          data && (
+            <div className="mx-auto max-w-sm py-12 text-center">
+              <h1 className="text-[32px]">
+                {completed ? "You’re in." : "Weekly Event"}
+              </h1>
+              <p className="mt-3 text-(--text-muted)">
+                {completed
+                  ? `Matches reveal on ${revealDay(data.week?.revealAt)}. We’ll let you know either way.`
+                  : "There are no answerable questions right now."}
+              </p>
+              <Link
+                className={primary}
+                href={completed ? "/matches" : "/weekly-event"}
+              >
+                {completed ? "Done" : "Event overview"}
+              </Link>
+            </div>
+          )
+        )}
+      </div>
+    </main>
   );
 }

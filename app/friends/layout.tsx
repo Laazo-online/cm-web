@@ -47,7 +47,7 @@ export default async function FriendsLayout({
     return <AccountError message="Could not verify your Friends account." />;
   if (!status.friends.completed) redirect(resolveOnboardingRoute(status));
   return (
-    <FriendsShell key={me.id} viewer={me}>
+    <FriendsShell key={me.id} viewer={me} dating={status.onboardingStatus === "completed"} friends={status.friends.completed}>
       {children}
     </FriendsShell>
   );

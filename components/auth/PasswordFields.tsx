@@ -24,6 +24,9 @@ export function PasswordFields({
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const strength = password ? validatePassword(password) : null;
+  const mismatch = confirm && password !== confirm;
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const strengthError = validatePassword(password);
@@ -58,6 +61,8 @@ export function PasswordFields({
         disabled={submitting}
         required
       />
+      <p className="text-sm text-(--text-muted)">At least 8 characters, with an uppercase letter, a number and a special character.</p>
+      {strength && <p className="text-sm text-(--danger)">{strength}</p>}
       <FormInput
         label="Confirm password"
         type="password"
@@ -69,8 +74,9 @@ export function PasswordFields({
         disabled={submitting}
         required
       />
+      {mismatch && <p className="text-sm text-(--danger)">Passwords do not match.</p>}
       <FormButton
-        disabled={submitting || password.length < 8 || confirm.length < 8}
+        disabled={submitting || !password || !!strength || password !== confirm}
       >
         {submitting ? "Saving…" : submitLabel}
       </FormButton>

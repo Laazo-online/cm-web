@@ -1,6 +1,9 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import type { ReactNode } from "react";
 
 interface AuthCardProps {
+  actions?: ReactNode;
+  backHref?: string;
   eyebrow?: string;
   title: ReactNode;
   subtitle?: ReactNode;
@@ -10,24 +13,25 @@ interface AuthCardProps {
 
 /** The centered card shell every wizard step renders inside — landing-page fern/sand background, sand-500 headline. */
 export function AuthCard({
+  actions,
+  backHref,
   eyebrow,
   title,
   subtitle,
   onBack,
   children,
 }: AuthCardProps) {
+  const backStyle = "inline-flex min-h-11 items-center gap-2 rounded-full border border-(--hairline-strong) px-3.5 text-sm font-medium text-(--text) transition-colors hover:bg-(--surface-muted)";
+  const backLabel = <><ArrowLeftIcon size={18} aria-hidden />Back</>;
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 py-16">
-      <div className="w-full max-w-110 rounded-[22px] border border-(--border-subtle) bg-(--fern-700) p-[clamp(28px,4vw,44px)]">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back"
-            className="mb-4 text-2xl leading-none text-(--paper-dim) transition-colors hover:text-(--sand-300)"
-          >
-            &#8249;
-          </button>
+    <main className="flex min-h-dvh items-center justify-center bg-(--bg) px-3 py-5 sm:px-6">
+      <div className="w-full max-w-[34rem] rounded-[24px] border border-(--hairline) bg-(--surface) p-5 sm:p-8">
+        {(backHref || onBack || actions) && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            {backHref && <a href={backHref} className={backStyle}>{backLabel}</a>}
+            {onBack && <button type="button" onClick={onBack} className={backStyle}>{backLabel}</button>}
+            {actions}
+          </div>
         )}
         <div className="flex flex-col gap-3">
           {eyebrow && (
@@ -39,7 +43,7 @@ export function AuthCard({
             </span>
           )}
           <h1
-            className="text-[clamp(32px,5vw,40px)] leading-[1.1] tracking-[-0.02em] text-(--sand-300)"
+            className="whitespace-pre-line text-[40px] leading-[1.1] tracking-[-0.02em] text-(--sand-300)"
             style={{ fontFamily: "var(--font-lz-heading)" }}
           >
             {title}
@@ -53,8 +57,8 @@ export function AuthCard({
             </p>
           )}
         </div>
-        <div className="mt-8">{children}</div>
+        <div className="mt-6 flex flex-col">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }

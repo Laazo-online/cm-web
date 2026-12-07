@@ -25,7 +25,7 @@ export function MessageBubble({
   return (
     <div className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
       <div
-        className={`group flex items-center gap-2 ${isOwn ? "justify-end" : "justify-start"}`}
+        className={`group flex w-full items-center gap-2 ${isOwn ? "justify-end" : "justify-start"}`}
       >
         <button
           type="button"
@@ -38,7 +38,7 @@ export function MessageBubble({
           <IconReply size={16} />
         </button>
         <div
-          className={`order-1 max-w-[min(72%,540px)] px-3.5 pt-2.5 pb-2 text-[15px] leading-normal ${
+          className={`order-1 min-w-0 max-w-[min(80%,540px)] px-3.5 pt-2.5 pb-2 text-[15px] leading-normal ${
             isOwn
               ? "rounded-[18px_18px_5px_18px] bg-(--sand-500) text-(--fern-800)"
               : "rounded-[18px_18px_18px_5px] border border-(--border-subtle) bg-(--fern-700) text-(--sand-300)"

@@ -58,22 +58,11 @@ function previousStep(state: WizardState): AuthStepName | null {
   }
 }
 
-const STEP_EYEBROW: Record<AuthStepName, string> = {
-  entry: "Welcome",
-  verify: "Check your inbox",
-  "verify-age": "Almost there",
-  "create-password": "Almost there",
-  "reset-password": "Almost there",
-  restricted: "",
-};
-
 function stepTitle(state: WizardState): string {
-  if (state.step === "entry")
-    return state.mode === "signup" ? "Your campus email." : "Log back in.";
-  if (state.step === "verify") return "Check your inbox.";
+  if (state.step === "verify") return "Check your\ninbox.";
   if (state.step === "verify-age") return "How old are you?";
-  if (state.step === "create-password") return "Create a password.";
-  if (state.step === "reset-password") return "Set a new password.";
+  if (state.step === "create-password") return "Create a\npassword.";
+  if (state.step === "reset-password") return "Set a new\npassword.";
   return "You must be 18 to use Laazo.";
 }
 
@@ -100,9 +89,14 @@ export function AuthFlow({
   const back = previousStep(state);
   const stepProps: StepProps = { state, update, error, setError, finish };
 
+  if (state.step === "entry") return <EntryStep {...stepProps} />;
+
   return (
     <AuthCard
-      eyebrow={STEP_EYEBROW[state.step]}
+      eyebrow={state.step === "reset-password" ? "Almost there" : undefined}
+      subtitle={state.step === "create-password" ? "You'll use this to log back in - no more codes."
+        : state.step === "reset-password" ? "This replaces your old password everywhere you're logged in."
+        : undefined}
       title={stepTitle(state)}
       onBack={
         back
@@ -115,7 +109,6 @@ export function AuthFlow({
       }
     >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      {state.step === "entry" && <EntryStep {...stepProps} />}
       {state.step === "verify" && <VerifyStep {...stepProps} />}
       {state.step === "verify-age" && <VerifyAgeStep {...stepProps} />}
       {state.step === "create-password" && (

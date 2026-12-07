@@ -267,7 +267,8 @@ export class WeeklyEventOwner {
       !this.current() ||
       !this.deps.resultsEnabled ||
       !this.state.data ||
-      !["matched", "has_active_event_match"].includes(this.state.data.state)
+      this.state.data.state === "not_eligible" ||
+      !this.state.verified
     )
       return Promise.resolve();
     if (this.resultFlight) {
@@ -286,9 +287,8 @@ export class WeeklyEventOwner {
           if (revision !== this.resultRevision) {
             this.resultAgain =
               !!this.state.data &&
-              ["matched", "has_active_event_match"].includes(
-                this.state.data.state,
-              );
+              this.state.data.state !== "not_eligible" &&
+              this.state.verified;
             continue;
           }
           if (

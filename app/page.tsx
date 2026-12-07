@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="w-full overflow-x-hidden bg-(--fern-800)">
+    <div className="w-full overflow-x-hidden bg-(--fern-800)" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
       <Hero />
       <Manifesto />
 

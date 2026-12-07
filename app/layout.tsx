@@ -1,16 +1,38 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useAuth";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const bodyFont = localFont({
+  variable: "--native-body",
+  display: "swap",
+  preload: false,
+  src: [
+    { path: "./fonts/HankenGrotesk_400Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/HankenGrotesk_500Medium.ttf", weight: "500", style: "normal" },
+    { path: "./fonts/HankenGrotesk_600SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "./fonts/HankenGrotesk_700Bold.ttf", weight: "700", style: "normal" }
+  ],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const displayFont = localFont({
+  variable: "--native-display",
+  display: "swap",
+  preload: true,
+  src: [
+    { path: "./fonts/InstrumentSerif_400Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/InstrumentSerif_400Regular_Italic.ttf", weight: "400", style: "italic" }
+  ],
+});
+
+const monoFont = localFont({
+  variable: "--native-mono",
+  display: "swap",
+  preload: false,
+  src: [
+    { path: "./fonts/SpaceMono_400Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/SpaceMono_700Bold.ttf", weight: "700", style: "normal" }
+  ],
 });
 
 export const metadata: Metadata = {
@@ -26,14 +48,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bodyFont.variable} ${displayFont.variable} ${monoFont.variable} h-full antialiased`}
     >
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         <AuthProvider>{children}</AuthProvider>
       </body>

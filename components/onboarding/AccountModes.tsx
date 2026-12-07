@@ -6,9 +6,15 @@ import { accountMessage } from "@/lib/accountPresentation";
 import { useAuth } from "@/hooks/useAuth";
 import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
-import { validAccountProfile, type AccountProfile } from "@/lib/accountSettings";
+import {
+  validAccountProfile,
+  type AccountProfile,
+} from "@/lib/accountSettings";
 import { AccountSettings } from "./AccountSettings";
-import { AccountMedia } from "./AccountMedia";
+import Image from "next/image";
+import { avatarForHandle } from "@/lib/avatars";
+import { DialogFrame } from "../chat/DialogFrame";
+import "./you.css";
 import {
   getOnboardingStatus,
   resolveDatingStepRoute,
@@ -25,6 +31,7 @@ export function AccountModes({
 }) {
   const router = useRouter(),
     { logout } = useAuth();
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const mounted = useRef(false);
 
   const [status, setStatus] = useState<OnboardingStatus | null>(null),
@@ -70,7 +77,12 @@ export function AccountModes({
         setSubject(s.subject);
         setAccount(me);
         setError(null);
-        if(["active","paused"].includes(me.status))window.dispatchEvent(new CustomEvent("cm-account-session-restored",{detail:{subject:s.subject,generation:authGeneration()}}));
+        if (["active", "paused"].includes(me.status))
+          window.dispatchEvent(
+            new CustomEvent("cm-account-session-restored", {
+              detail: { subject: s.subject, generation: authGeneration() },
+            }),
+          );
       } catch (e) {
         if (current()) {
           setAccount(null);
@@ -157,92 +169,122 @@ export function AccountModes({
   }
   const restricted =
     account && ["suspended", "deleted"].includes(account.status);
+  const name =
+    account?.displayHandle
+      ?.split("-")
+      .filter((part) => part && !/^\d+$/.test(part))
+      .map((part) => part[0].toUpperCase() + part.slice(1))
+      .join(" ") || "Someone new";
+  const signOut = (
+    <button
+      className="you-pill"
+      disabled={settingsBusy}
+      onClick={() => setSignOutOpen(true)}
+    >
+      Sign out
+    </button>
+  );
+  const dating = status?.onboardingStatus === "completed";
+  const friends = Boolean(status?.friends.completed);
+  const profileNotice =
+    account && accountMessage({ ...account, waitlisted: false }, dating);
+  const other = dating ? "Friends" : "Dating";
+  const activation = (!dating || !friends) && (
+    <section className="you-section">
+      <h2>{other}</h2>
+      <h3>{dating ? "Looking for friends too?" : "Try Dating too?"}</h3>
+      <p className="my-3">
+        {dating
+          ? "Answer a few quick questions and start matching for friends as well."
+          : "Answer a few basics and start matching for dating as well."}
+      </p>
+      <button
+        className="rounded-full bg-(--accent) px-5 py-2 text-(--accent-text)"
+        disabled={busy || settingsBusy}
+        onClick={activate}
+      >
+        Activate {other} Profile
+      </button>
+    </section>
+  );
   return (
-    <main className="h-full w-full overflow-y-auto bg-(--fern-800) p-8 text-(--paper-dim)">
-      <div className="mx-auto max-w-xl space-y-5 rounded-3xl border border-(--border-subtle) bg-(--fern-700) p-8">
-        <h1 className="text-3xl text-(--sand-300)">
-          {mode === "friends" ? "Friends" : "Your account"}
-        </h1>
+    <main aria-label="You" className="you-page h-full w-full overflow-y-auto">
+      <div className="mx-auto max-w-xl px-6 pt-7 pb-12">
         {error && <p role="alert">{error}</p>}
-        {!account && !error && <p role="status">Loading your account...</p>}
-        {account && status && (
+        {!account && !error && <p role="status">Loading your account…</p>}
+        {account && (
+          <header className="mb-2 flex flex-col items-center gap-4 text-center">
+            <Image
+              src={avatarForHandle(account.displayHandle)}
+              width={96}
+              height={96}
+              alt=""
+              className="rounded-full"
+            />
+            <h1 className="text-[34px] leading-10 tracking-[-1px] [font-family:var(--font-lz-heading)]">
+              {name}
+            </h1>
+          </header>
+        )}
+        {account && status && !restricted && (
           <>
-            <p>{account.displayHandle ?? "Your account"}</p>
-            {restricted ? (
+            {profileNotice && account.pausedReason !== "inactivity_flags" && (
+              <p>{profileNotice}</p>
+            )}
+            <AccountSettings
+              account={account}
+              datingComplete={dating}
+              friends={friends}
+              origin={mode}
+              activation={activation}
+              signOut={signOut}
+              busy={busy || settingsBusy}
+              onBusyChange={setSettingsBusy}
+              onSaved={(next) => {
+                setAccount(next);
+                window.dispatchEvent(new Event("cm-account-updated"));
+              }}
+            />
+          </>
+        )}
+        {(error || restricted) && (
+          <div className="mt-6 space-y-4">
+            {restricted && (
               <p>
                 Your account is unavailable. Refresh your status or sign out.
               </p>
-            ) : (
-              <>
-                {accountMessage(
-                  account,
-                  status.onboardingStatus === "completed",
-                ) && (
-                  <p>
-                    {accountMessage(
-                      account,
-                      status.onboardingStatus === "completed",
-                    )}
-                  </p>
-                )}
-                {mode === "friends" && (
-                  <p>
-                    Manage incoming requests and friendships from Friends.
-                  </p>
-                )}
-                <button
-                  className="w-full rounded-full bg-(--sand-500) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sand-300)"
-                  disabled={busy || settingsBusy}
-                  onClick={activate}
-                >
-                  {mode === "friends"
-                    ? status.onboardingStatus === "completed"
-                      ? "Open Dating"
-                      : "Activate or continue Dating"
-                    : status.friends.completed
-                      ? "Open Friends"
-                      : "Activate or continue Friends"}
-                </button>
-                <AccountSettings account={account} datingComplete={status.onboardingStatus === "completed"} busy={busy || settingsBusy} onBusyChange={setSettingsBusy} onSaved={next=>{setAccount(next);window.dispatchEvent(new Event("cm-account-updated"));}} />
-                <AccountMedia key={account.id} subject={account.id} dating={status.onboardingStatus==="completed"} friends={status.friends.completed} origin={mode} busy={busy||settingsBusy} onBusyChange={setSettingsBusy}/>
-              </>
-            )}{" "}
-          </>
+            )}
+            <button
+              className="you-pill"
+              disabled={settingsBusy}
+              onClick={() => {
+                action.invalidate();
+                setStatus(null);
+                setAccount(null);
+                setError(null);
+                setVersion((v) => v + 1);
+              }}
+            >
+              Refresh status
+            </button>
+            {signOut}
+          </div>
         )}
-        <p>
-          <button
-            disabled={settingsBusy}
-            className="rounded-full border border-(--sand-400) px-5 py-2 text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={() => {
-              action.invalidate();
-              setAccount(null);
-              setStatus(null);
-              setError(null);
-              setVersion((v) => v + 1);
-            }}
-          >
-            Refresh status
-          </button>
-        </p>
-        <p>
-          <button
-            disabled={settingsBusy}
-            className="rounded-full border border-(--border-subtle) px-5 py-2 text-(--paper-dim) focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={() => {
-              void (async () => {
+        {signOutOpen && (
+          <DialogFrame title="Sign out?" onClose={() => setSignOutOpen(false)}>
+            <p>Your matches and chats will be right here when you come back.</p>
+            <button
+              className="you-pill mt-5"
+              onClick={async () => {
                 action.invalidate();
                 await logout();
-                if (!mounted.current) return;
-                setAccount(null);
-                setStatus(null);
-                setSubject(null);
-                router.push("/login");
-              })();
-            }}
-          >
-            Sign out
-          </button>
-        </p>
+                if (mounted.current) router.replace("/login");
+              }}
+            >
+              Sign out
+            </button>
+          </DialogFrame>
+        )}
       </div>
     </main>
   );

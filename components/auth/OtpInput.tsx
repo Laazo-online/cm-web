@@ -53,6 +53,7 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
             inputRefs.current[index] = el;
           }}
           type="text"
+          aria-label={`Code digit ${index + 1}`}
           inputMode="numeric"
           maxLength={1}
           value={digit}
@@ -60,7 +61,7 @@ export function OtpInput({ length, value, onChange, disabled }: OtpInputProps) {
           onChange={(event) => handleChange(index, event.target.value)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
-          className="h-14 w-11 rounded-xl border border-(--border-subtle) bg-(--fern-800) text-center text-[22px] text-(--sand-300) outline-none focus:border-(--sand-500)"
+          className="h-14 min-w-0 w-full max-w-14 rounded-xl border border-(--border-subtle) bg-(--fern-800) text-center text-[22px] text-(--sand-300) outline-none focus:border-(--sand-500)"
           style={{ fontFamily: "var(--font-lz-heading)" }}
         />
       ))}

@@ -56,11 +56,7 @@ export default async function WeeklyLayout({
         : status.friends.completed
           ? "/friends/account"
           : "/onboarding",
-      backHref: dating
-        ? "/matches"
-        : status.friends.completed
-          ? "/friends"
-          : "/onboarding",
+      friendsCompleted: status.friends.completed,
     };
   return (
     <WeeklyShell key={me.id} viewer={viewer}>

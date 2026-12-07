@@ -1,24 +1,24 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { AuthCard } from "../AuthCard";
+import { ErrorBanner } from "../ErrorBanner";
 import { FormButton } from "../FormButton";
 import { FormInput } from "../FormInput";
 import { useAuth } from "@/hooks/useAuth";
 import type { StepProps } from "../AuthFlow";
 
-export function EntryStep({ state, update, setError, finish }: StepProps) {
+export function EntryStep({ state, update, error, setError, finish }: StepProps) {
   const { checkEmail, login, requestPasswordReset } = useAuth();
   const [email, setEmail] = useState(state.email);
   const [password, setPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [existingEmailNote, setExistingEmailNote] = useState(false);
 
   const handleSignupSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
-    setExistingEmailNote(false);
     setSubmitting(true);
     const { exists, blocked, error } = await checkEmail(email);
     setSubmitting(false);
@@ -31,7 +31,6 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
       return;
     }
     if (exists) {
-      setExistingEmailNote(true);
       update({ mode: "login", email: email.trim() });
       return;
     }
@@ -68,45 +67,31 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex gap-2 rounded-full bg-(--fern-800) p-1">
-        <button
-          type="button"
-          onClick={() => update({ mode: "signup" })}
-          className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "signup"
-              ? "bg-(--sand-500) text-(--accent-text)"
-              : "text-(--paper-dim)"
-          }`}
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          Sign up
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ mode: "login" })}
-          className={`h-10 flex-1 rounded-full text-[14px] font-medium transition-colors ${
-            state.mode === "login"
-              ? "bg-(--sand-500) text-(--accent-text)"
-              : "text-(--paper-dim)"
-          }`}
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          Log in
-        </button>
-      </div>
-
-      {existingEmailNote && state.mode === "login" && (
-        <p
-          className="text-[13px] text-(--sand-400)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          That email&rsquo;s already registered — enter your password to log in.
-        </p>
-      )}
-
+    <AuthCard
+      backHref="/"
+      title={state.mode === "signup" ? "Your campus email." : "Log back in."}
+      eyebrow={state.mode === "login" ? "Welcome back" : undefined}
+      subtitle={state.mode === "signup" ? "Only verified students get in. Your email is never shown to other users." : undefined}
+      actions={
+        <div role="group" aria-label="Account access" className="inline-flex rounded-full bg-(--surface-inset) p-1">
+          {(["login", "signup"] as const).map(mode => (
+            <button key={mode} type="button" aria-pressed={state.mode === mode}
+              disabled={submitting || resetting}
+              className="min-h-10 rounded-full px-4 text-sm font-semibold text-(--text-muted) transition-colors aria-pressed:bg-(--accent) aria-pressed:text-(--accent-text)"
+              onClick={() => {
+                if (mode === state.mode) return;
+                setPassword("");
+                update({ mode, email });
+              }}>
+              {mode === "login" ? "Log in" : "Sign up"}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {state.mode === "signup" ? (
-        <form className="flex flex-col gap-5" onSubmit={handleSignupSubmit}>
+        <form className="flex flex-col gap-5 sm:gap-6" onSubmit={handleSignupSubmit}>
           <FormInput
             label="University email"
             type="email"
@@ -118,18 +103,19 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
             disabled={submitting}
             required
           />
-          <label
-            className="flex items-start gap-2 text-[13px] text-(--paper-dim)"
-            style={{ fontFamily: "var(--font-lz-sans)" }}
-          >
-            <input
-              type="checkbox"
-              checked={termsAccepted}
-              onChange={(event) => setTermsAccepted(event.target.checked)}
-              className="mt-0.5"
-            />
-            I agree to the Terms and Privacy Policy.
-          </label>
+          <div className="space-y-2 rounded-2xl border border-(--hairline) bg-(--bg) px-5 py-5 text-[15px] leading-6 text-(--text-muted)">
+            <p>We send a one-time 6-digit code to confirm you&apos;re a student.</p>
+            <p>Nothing else. No profile, no photos, no socials - until you decide.</p>
+          </div>
+          <div className="flex items-start gap-3 text-sm leading-6 text-(--text-muted)">
+            <input type="checkbox" aria-labelledby="signup-consent" checked={termsAccepted}
+              onChange={event => setTermsAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-(--accent)" />
+            <span id="signup-consent">By continuing, I agree to the{" "}
+              <a className="text-(--accent) underline" href="/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>{" "}
+              and acknowledge the{" "}
+              <a className="text-(--accent) underline" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+            </span>
+          </div>
           <FormButton
             disabled={submitting || email.length < 5 || !termsAccepted}
           >
@@ -137,7 +123,7 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           </FormButton>
         </form>
       ) : (
-        <form className="flex flex-col gap-5" onSubmit={handleLoginSubmit}>
+        <form className="flex flex-col gap-5 sm:gap-6" onSubmit={handleLoginSubmit}>
           <FormInput
             label="University email"
             type="email"
@@ -161,19 +147,19 @@ export function EntryStep({ state, update, setError, finish }: StepProps) {
           <button
             type="button"
             onClick={handleForgotPassword}
-            disabled={resetting}
+            disabled={resetting || submitting}
             className="self-start text-[13px] font-medium text-(--sand-400) hover:text-(--sand-300) disabled:opacity-40"
             style={{ fontFamily: "var(--font-lz-sans)" }}
           >
             {resetting ? "Sending code…" : "Forgot password?"}
           </button>
           <FormButton
-            disabled={submitting || email.length < 5 || password.length < 1}
+            disabled={resetting || submitting || email.length < 5 || password.length < 1}
           >
             {submitting ? "Logging in…" : "Log in"}
           </FormButton>
         </form>
       )}
-    </div>
+    </AuthCard>
   );
 }

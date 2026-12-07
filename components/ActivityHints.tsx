@@ -7,15 +7,18 @@ export function ActivityHints({
   subject,
   available = true,
   full = false,
+  hideEmpty = false,
 }: {
   subject: string;
   available?: boolean;
   full?: boolean;
+  hideEmpty?: boolean;
 }) {
   const activity = useActivity(subject, available);
   useEffect(() => {
     if (full && available && !activity.restricted) return enterDatingSocket();
   }, [available, full, activity.restricted]);
+  if (hideEmpty && !full && !activity.rows.length) return null;
   return (
     <section
       aria-label="In-page updates"

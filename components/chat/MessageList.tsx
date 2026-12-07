@@ -107,7 +107,7 @@ export function MessageList({
           el.scrollHeight - el.scrollTop - el.clientHeight < 100;
         reportRef.current();
       }}
-      className="lz-scrollbar h-full overflow-y-auto px-[clamp(22px,7vw,120px)] py-6.5"
+      className="lz-scrollbar h-full overflow-y-auto px-4 py-5 sm:px-6 xl:px-[max(24px,calc((100%-800px)/2))]"
     >
       {nextCursor && (
         <button
