@@ -10,7 +10,7 @@ export function WelcomeActions({ available }: { available: boolean }) {
       {available && (
         <Link
           className="rounded-full bg-(--sand-500) px-8 py-3 text-(--accent-text)"
-          href="/matches"
+          replace href="/matches"
         >
           Continue
         </Link>
@@ -23,7 +23,7 @@ export function WelcomeActions({ available }: { available: boolean }) {
       </button>
       <button
         className="rounded-full border px-6 py-3"
-        onClick={() => void logout().then(() => router.push("/login"))}
+        onClick={() => void logout().then(() => router.replace("/login"))}
       >
         Sign out
       </button>

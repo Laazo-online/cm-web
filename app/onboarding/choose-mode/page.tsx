@@ -51,7 +51,10 @@ export default function ChooseMode() {
       }
       if (
         status.data.onboardingStatus === "completed" ||
-        status.data.friends.completed
+        status.data.friends.completed ||
+        status.data.dating.started ||
+        status.data.friends.started ||
+        status.data.onboardingStep !== "not_started"
       ) {
         router.replace(resolveOnboardingRoute(status.data));
         return;
@@ -76,15 +79,15 @@ export default function ChooseMode() {
       setError(result.error);
       return;
     }
-    router.push(
+    router.replace(
       mode === "dating"
         ? "/onboarding/profile-basics"
         : "/onboarding/friends/questions",
     );
   }
   return (
-    <main className="min-h-screen bg-(--fern-800) p-6 text-(--paper-dim)">
-      <div className="mx-auto max-w-xl space-y-6 rounded-3xl bg-(--fern-700) p-8">
+    <main className="grid min-h-dvh place-items-center bg-(--fern-800) p-6 text-(--paper-dim)">
+      <div className="w-full max-w-xl space-y-6 rounded-3xl bg-(--fern-700) p-8 text-center">
         <h1 className="text-3xl text-(--sand-300)">Choose how to connect</h1>
         <p>You can enable the other mode later.</p>
         {(["dating", "friends"] as const).map((m) => (

@@ -1,4 +1,6 @@
 "use client";
+import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
+import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
@@ -6,7 +8,7 @@ import { authGeneration } from "@/lib/authLifecycle";
 import {
   getFriendsQuestions,
   getOnboardingStatus,
-  startMode,
+  resolveOnboardingRoute,
   verifyAvailableAccount,
   submitFriendsAnswers,
   type OpenQuestion,
@@ -16,6 +18,7 @@ import { FormButton } from "@/components/auth/FormButton";
 export default function FriendsQuestions() {
   const router = useRouter(),
     journey = useOnboardingJourney();
+  const {step, advance, back, leave} = useWizardSteps();
   const mounted = useRef(false);
   const submitting = useRef(false);
   useEffect(() => {
@@ -27,7 +30,6 @@ export default function FriendsQuestions() {
   const [catalog, setCatalog] = useState<OpenQuestion[]>([]),
     [selected, setSelected] = useState(journey.friendsSelected),
     [answers, setAnswers] = useState(journey.friendsAnswers),
-    [step, setStep] = useState(-1),
     [error, setError] = useState<string | null>(null),
     [busy, setBusy] = useState(true),
     [version, setVersion] = useState(0),
@@ -76,12 +78,14 @@ export default function FriendsQuestions() {
         router.replace("/onboarding/friends/done");
         return;
       }
-      const start = status.data.friends.started
-        ? { error: await verifyAvailableAccount(status.subject) }
-        : await startMode(status.subject, "friends");
+      if (!status.data.friends.started) {
+        router.replace(resolveOnboardingRoute(status.data));
+        return;
+      }
+      const unavailable = await verifyAvailableAccount(status.subject);
       if (!current()) return;
-      if (start.error) {
-        setError(start.error);
+      if (unavailable) {
+        setError(unavailable);
         setBusy(false);
         return;
       }
@@ -141,7 +145,7 @@ export default function FriendsQuestions() {
     ) {
       submitting.current = false;
       setBusy(false);
-      setStep(-1);
+      leave(() => {});
       setError("Choose three available questions.");
       return;
     }
@@ -174,7 +178,7 @@ export default function FriendsQuestions() {
     }
     if (result.kind === "ambiguous")
       journey.setFriendsPending(result.error ?? null);
-    router.push("/onboarding/friends/done");
+    leave(() => router.replace("/onboarding/friends/done"));
   }
   const current = catalog.find((q) => q.key === selected[step]);
   return (
@@ -196,6 +200,7 @@ export default function FriendsQuestions() {
           </button>
         ) : step < 0 ? (
           <>
+            <SecondaryReturn />
             <p>Choose three questions ({selected.length}/3).</p>
             {catalog.map((q) => (
               <label key={q.key} className="block rounded-xl border p-3">
@@ -210,7 +215,7 @@ export default function FriendsQuestions() {
             <FormButton
               type="button"
               disabled={selected.length !== 3}
-              onClick={() => setStep(0)}
+              onClick={advance}
             >
               Continue
             </FormButton>
@@ -230,13 +235,13 @@ export default function FriendsQuestions() {
                 onChange={(e) => answer(e.target.value)}
               />
               <p>{(answers[current.key] ?? "").length}/2000</p>
-              <button type="button" onClick={() => setStep(step - 1)}>
+              <button type="button" onClick={back}>
                 Back
               </button>
               <FormButton
                 type="button"
                 disabled={!(answers[current.key] ?? "").trim()}
-                onClick={() => (step === 2 ? void finish() : setStep(step + 1))}
+                onClick={() => (step === 2 ? void finish() : advance())}
               >
                 {step === 2 ? "Finish" : "Continue"}
               </FormButton>

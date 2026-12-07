@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
+import { onboardingStepHref } from "@/lib/onboardingStepHref";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
@@ -38,7 +40,7 @@ export default function TraitQuestionsPage() {
       if (failedIndex >= 0) { setQuestions(journey.catalog); setIndex(failedIndex); setChoice(priorFailure.choice); chosen.current = true; setLoading(false); return; }
     }
     const route = resolveDatingStepRoute(status.data);
-    if (!journey.queue.failure && (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics"].includes(status.data.onboardingStep))) { router.replace(route); return; }
+    if (!journey.queue.failure && (status.data.onboardingStatus === "completed" || ["not_started", "profile_basics"].includes(status.data.onboardingStep))) { router.replace(onboardingStepHref(route)); return; }
     const catalog = await getTraitQuestions(status.subject);
     if (generation !== alive.current) return;
     const data = catalog.data;
@@ -46,7 +48,7 @@ export default function TraitQuestionsPage() {
     const ordered = [...data.questions].sort((a,b) => a.position-b.position);
     const failed = journey.queue.failure;
     const next = failed?.questionId ?? data.nextTraitQuestionId;
-    if (next === null) { router.replace("/onboarding/photos"); return; }
+    if (next === null) { router.replace(onboardingStepHref("/onboarding/photos")); return; }
     const nextIndex = ordered.findIndex(q => q.id === next);
     if (nextIndex < 0) { setError("The next question is unavailable. Please try again."); setLoading(false); return; }
     journey.setCatalog(ordered);
@@ -65,9 +67,9 @@ export default function TraitQuestionsPage() {
   const advanceAfterReveal = () => {
     timer.current = setTimeout(() => {
       if (journey.queue.failure) return;
-      if (index + 1 >= questions.length) router.push("/onboarding/photos");
+      if (index + 1 >= questions.length) router.replace(onboardingStepHref("/onboarding/photos"));
       else { setIndex(index + 1); setChoice(null); chosen.current = false; }
-    }, 500);
+    }, 3000);
   };
   const select = (value: TraitChoice) => {
     if (chosen.current || journey.queue.failure) return;
@@ -81,6 +83,7 @@ export default function TraitQuestionsPage() {
   };
   const q = questions[index];
   return <OnboardingCard step="trait-questions" title={loading ? "Loading…" : error ? "Couldn’t load questions." : q?.prompt ?? "Quick questions"}>
+    {!loading && <SecondaryReturn />}
     {loading ? <p>Loading questions…</p> : error ? <div role="alert"><p>{error}</p><FormButton type="button" onClick={() => error.includes("session changed") ? window.location.assign("/onboarding") : setVersion(v => v + 1)}>{error.includes("session changed") ? "Restart onboarding" : "Try again"}</FormButton></div> : q && <div className="flex flex-col gap-4">
       <p className="text-(--paper-dim)">Question {index + 1} of {questions.length}</p>
       {(["a", "b"] as const).map(value => <button key={value} type="button" aria-pressed={choice === value} disabled={!!choice} onClick={() => select(value)} className={`rounded-xl border p-4 text-left text-(--sand-300) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sand-400) ${choice === value ? "border-(--sand-400) bg-(--fern-600)" : "border-(--border-strong)"}`}>{value === "a" ? q.optionA : q.optionB}</button>)}

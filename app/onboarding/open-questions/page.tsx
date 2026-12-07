@@ -1,11 +1,14 @@
 "use client";
+import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
+import { useWizardSteps } from "@/hooks/useWizardSteps";
+import { onboardingStepHref } from "@/lib/onboardingStepHref";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
-import { Chip } from "@/components/onboarding/Chip";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
 import {
@@ -31,12 +34,12 @@ export default function OpenQuestionsPage() {
   }, []);
 
   const [version, setVersion] = useState(0);
-  const [phase, setPhase] = useState<"picking" | "answering">("picking");
+
   const [catalog, setCatalog] = useState<OpenQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [step, setStep] = useState(0);
+  const {step, advance, back, leave} = useWizardSteps();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export default function OpenQuestionsPage() {
         status.data.onboardingStatus === "completed" ||
         status.data.onboardingStep !== "profile_basics"
       ) {
-        router.replace(resolveDatingStepRoute(status.data));
+        router.replace(onboardingStepHref(resolveDatingStepRoute(status.data)));
         return;
       }
       const unavailable = await verifyAvailableAccount(status.subject);
@@ -120,26 +123,13 @@ export default function OpenQuestionsPage() {
 
   const startAnswering = () => {
     if (selectedKeys.length !== PICK_COUNT) return;
-    setStep(0);
-    setPhase("answering");
-  };
-
-  // Steps back one answered question, then drops from "answering" back to
-  // "picking" — picking has no destination further back (reached only once
-  // profile-basics is already submitted), so OnboardingCard gets no onBack
-  // there at all.
-  const handleBack = () => {
-    if (step > 0) {
-      setStep(step - 1);
-      return;
-    }
-    setPhase("picking");
+    advance();
   };
 
   const handleNext = async () => {
     const isLast = step === selectedQuestions.length - 1;
     if (!isLast) {
-      setStep(step + 1);
+      advance();
       return;
     }
 
@@ -163,7 +153,7 @@ export default function OpenQuestionsPage() {
       setError(submitError);
       return;
     }
-    router.push("/onboarding/trait-questions");
+    leave(() => router.replace(onboardingStepHref("/onboarding/trait-questions")));
   };
 
   if (loading) {
@@ -195,26 +185,33 @@ export default function OpenQuestionsPage() {
     );
   }
 
-  if (phase === "picking") {
+  if (step < 0 || selectedQuestions.length !== PICK_COUNT) {
     return (
       <OnboardingCard
         step="open-questions"
         title={`Pick ${PICK_COUNT} to answer.`}
+        subtitle={<span role="status">{selectedKeys.length} of {PICK_COUNT} selected</span>}
       >
+        <SecondaryReturn />
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap gap-2">
+          <div className="divide-y divide-(--border-subtle)">
             {catalog.map((q) => {
               const selected = selectedKeys.includes(q.key);
               const disabled = !selected && selectedKeys.length >= PICK_COUNT;
               return (
-                <Chip
+                <button
                   key={q.key}
-                  selected={selected}
+                  type="button"
+                  aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => toggleSelected(q.key)}
+                  className="flex min-h-14 w-full items-center justify-between gap-5 px-2 py-4 text-left text-base leading-6 text-(--text) enabled:hover:bg-(--surface-muted) aria-pressed:bg-(--surface-inset) disabled:text-(--text-faint)"
                 >
-                  {q.text}
-                </Chip>
+                  <span>{q.text}</span>
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-md border ${selected ? "border-(--accent) bg-(--accent) text-(--accent-text)" : "border-(--text-faint)"}`}>
+                    {selected && <CheckIcon size={14} weight="bold" />}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -239,7 +236,7 @@ export default function OpenQuestionsPage() {
     <OnboardingCard
       step="open-questions"
       title={question.text}
-      onBack={handleBack}
+      onBack={submitting ? undefined : back}
     >
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {needsResume && (
@@ -254,7 +251,7 @@ export default function OpenQuestionsPage() {
                 setError(status.error ?? "Could not verify your session.");
                 return;
               }
-              router.replace(resolveDatingStepRoute(status.data));
+              router.replace(onboardingStepHref(resolveDatingStepRoute(status.data)));
             })();
           }}
         >

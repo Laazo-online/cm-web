@@ -1,4 +1,4 @@
-import { WelcomeActions } from "@/components/onboarding/WelcomeActions";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
 import { AccountError } from "@/components/onboarding/AccountError";
@@ -42,17 +42,19 @@ export default async function WelcomePage() {
     );
   if (status.onboardingStatus !== "completed")
     redirect(resolveOnboardingRoute(status));
+  if (account.status === "suspended" || account.status === "deleted")
+    return <AccountError message={accountMessage(account, true) ?? "Your account is unavailable."} />;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-(--fern-800) p-6 text-center text-(--paper-dim)">
-      <div>
-        <h1 className="text-4xl text-(--sand-300)">Dating profile</h1>
-        <p className="mt-3">
-          {accountMessage(account, true) ?? "Your Dating profile is ready."}
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div className="flex flex-1 flex-col items-center justify-center px-2 text-center">
+        <h1 className="mt-4 text-[40px] leading-[44px] tracking-[-1px] text-(--text) [font-family:var(--font-lz-heading)]">You&apos;re in.</h1>
+        <p className="mt-3 max-w-[300px] text-[15px] leading-[22px] text-(--text-muted)">
+          We&apos;re finding people who think like you. You&apos;ll see them as matches become available.
         </p>
-        <WelcomeActions
-          available={!["suspended", "deleted"].includes(account.status)}
-        />
       </div>
+      <Link replace href="/matches" className="rounded-full bg-(--accent) px-6 py-4 text-center font-semibold text-(--accent-text)">
+        Start exploring
+      </Link>
     </main>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
+import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
+import { onboardingStepHref } from "@/lib/onboardingStepHref";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { YouConfirmSheet } from "@/components/onboarding/YouSheet";
 import { useRouter } from "next/navigation";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
@@ -11,7 +14,7 @@ import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
 import {
   getOnboardingStatus,
-  startMode,
+  resolveOnboardingRoute,
   verifyAvailableAccount,
   resolveDatingStepRoute,
   submitProfileBasics,
@@ -61,15 +64,17 @@ export default function ProfileBasicsPage() {
         (status.data.onboardingStep !== "not_started" &&
           resolveDatingStepRoute(status.data) !== "/onboarding/profile-basics")
       ) {
-        router.replace(resolveDatingStepRoute(status.data));
+        router.replace(onboardingStepHref(resolveDatingStepRoute(status.data)));
         return;
       }
-      const started = status.data.dating.started
-        ? { error: await verifyAvailableAccount(status.subject) }
-        : await startMode(status.subject, "dating");
+      if (!status.data.dating.started) {
+        router.replace(resolveOnboardingRoute(status.data));
+        return;
+      }
+      const unavailable = await verifyAvailableAccount(status.subject);
       if (!current()) return;
-      if (started.error) {
-        setError(started.error);
+      if (unavailable) {
+        setError(unavailable);
         return;
       }
       setReady(true);
@@ -80,6 +85,7 @@ export default function ProfileBasicsPage() {
   }, [journey, router, version]);
 
   const [gender, setGender] = useState<Gender | null>(null);
+  const [confirmingGender, setConfirmingGender] = useState(false);
   const [lookingFor, setLookingFor] = useState<Gender[]>([]);
   const [agePreferenceMin, setAgePreferenceMin] = useState(20);
   const [agePreferenceMax, setAgePreferenceMax] = useState(30);
@@ -93,13 +99,12 @@ export default function ProfileBasicsPage() {
 
   const canSubmit = !!gender && lookingFor.length > 0;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!canSubmit || !gender || submitting) return;
+  const confirmAndSave = async () => {
+    if (!confirmingGender || !canSubmit || !gender || submitting || !journey.subject) return;
+    setConfirmingGender(false);
     setSubmitting(true);
     setError(null);
     const generation = authGeneration();
-    if (!journey.subject) return;
     const { error: submitError } = await submitProfileBasics(journey.subject, {
       gender,
       lookingFor,
@@ -108,16 +113,17 @@ export default function ProfileBasicsPage() {
     });
     if (!mounted.current || !journey.active || generation !== authGeneration())
       return;
-    setSubmitting(false);
     if (submitError) {
+      setSubmitting(false);
       setError(submitError);
       return;
     }
-    router.push("/onboarding/open-questions");
+    router.replace(onboardingStepHref("/onboarding/open-questions"));
   };
 
   return (
     <OnboardingCard step="profile-basics" title="A few basics about you.">
+      {ready && !submitting && <SecondaryReturn />}
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {!ready ? (
         <button
@@ -130,7 +136,10 @@ export default function ProfileBasicsPage() {
           Try again
         </button>
       ) : (
-        <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-8" onSubmit={(event) => {
+          event.preventDefault();
+          if (canSubmit && !submitting) setConfirmingGender(true);
+        }}>
           <div className="flex flex-col gap-3">
             <span
               className="text-[13px] font-medium text-(--paper-dim)"
@@ -189,9 +198,19 @@ export default function ProfileBasicsPage() {
           </div>
 
           <FormButton disabled={!canSubmit || submitting}>
-            {submitting ? "Continuing…" : "Continue"}
+            {submitting ? "Saving…" : "Next"}
           </FormButton>
         </form>
+      )}
+      {confirmingGender && (
+        <YouConfirmSheet
+          title="Confirm your dating identity"
+          body={`You selected ${GENDER_OPTIONS.find(option => option.value === gender)?.label}. This cannot be changed later in the app, so please make sure it is correct.`}
+          cancelLabel="Back and edit"
+          confirmLabel="Confirm"
+          onClose={() => setConfirmingGender(false)}
+          onConfirm={confirmAndSave}
+        />
       )}
     </OnboardingCard>
   );

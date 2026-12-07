@@ -60,7 +60,7 @@ export default function FriendsDone() {
         ) : ready ? (
           <>
             <p>Your Friends profile is ready.</p>
-            <Link href="/friends">Continue to Friends</Link>
+            <Link replace href="/friends">Continue to Friends</Link>
           </>
         ) : (
           <>

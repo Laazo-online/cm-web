@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IconChevronLeft } from "@/components/icons";
 
 export type OnboardingStepName = "profile-basics" | "open-questions" | "trait-questions" | "photos";
 
@@ -70,9 +71,9 @@ export function OnboardingCard({
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="mb-4 text-2xl leading-none text-(--paper-dim) transition-colors hover:text-(--sand-300)"
+            className="mb-4 grid size-11 place-items-center rounded-full border border-(--border-subtle) text-(--text) transition-colors hover:bg-(--surface-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus)"
           >
-            &#8249;
+            <IconChevronLeft size={22} />
           </button>
         )}
 
