@@ -87,7 +87,7 @@ export function RetakeTile({
           onClose={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);
-            open();
+            if (owner.reset()) open();
           }}
         />
       )}
@@ -223,7 +223,7 @@ export function OwnPhotos({
         </div>
         <button
           className={button + " shrink-0"}
-          disabled={busy}
+          disabled={busy || photos === null}
           aria-pressed={editing}
           aria-label={editing ? "Done changing photos" : "Change photos"}
           onClick={() => {
@@ -234,10 +234,8 @@ export function OwnPhotos({
           {editing ? "Done" : "Change"}
         </button>
       </div>
-      {photos === null && !error ? (
-        <p role="status">Loading photos…</p>
-      ) : (
-        <div className="grid grid-cols-3 gap-2.5">
+      {photos === null && !error && <p role="status" className="sr-only">Loading photos…</p>}
+        <div className="grid grid-cols-3 gap-2.5" aria-busy={photos === null && !error}>
           {([1, 2, 3] as const).map((position) => {
             const photo = photos?.find((p) => p.position === position);
             return (
@@ -245,7 +243,7 @@ export function OwnPhotos({
                 key={position}
                 type="button"
                 aria-label={`Photo ${position}`}
-                disabled={!editing || busy}
+                disabled={!editing || busy || photos === null}
                 className={`flex aspect-3/4 items-center justify-center overflow-hidden rounded-2xl border bg-(--surface-muted) disabled:opacity-100! ${photo ? "border-(--focus)" : editing ? "border-dashed border-(--border-strong)" : "border-(--border-subtle)"}`}
                 onClick={() => {
                   picked.current = position;
@@ -271,7 +269,7 @@ export function OwnPhotos({
                       }
                     }}
                   />
-                ) : editing ? (
+                ) : photos === null ? null : editing ? (
                   "+"
                 ) : (
                   <LockIcon size={16} aria-hidden />
@@ -280,7 +278,6 @@ export function OwnPhotos({
             );
           })}
         </div>
-      )}
       {/* Signed own-photo URLs come from the authenticated server. */}
       <input
         ref={picker}

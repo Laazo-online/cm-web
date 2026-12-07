@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ModeDone } from "@/components/onboarding/ModeDone";
 import Link from "next/link";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
@@ -52,18 +53,9 @@ export default function FriendsDone() {
     ? friendsOwner(journey.subject, authGeneration()).snapshot()
     : null;
   return (
-    <main className="min-h-screen bg-(--fern-800) p-8 text-(--paper-dim)">
-      <div className="mx-auto max-w-xl space-y-5">
-        <h1 className="text-3xl text-(--sand-300)">Friends profile</h1>
-        {checking ? (
-          <p role="status">Checking your profile...</p>
-        ) : ready ? (
-          <>
-            <p>Your Friends profile is ready.</p>
-            <Link replace href="/friends">Continue to Friends</Link>
-          </>
-        ) : (
-          <>
+    <ModeDone mode="friends" ready={ready}>
+      {!checking && !ready && (
+        <div className="mt-6 space-y-4">
             <p role="alert">
               {journey.friendsError && <>{journey.friendsError} </>}
               {error}
@@ -87,9 +79,8 @@ export default function FriendsDone() {
                 </Link>
               </p>
             )}
-          </>
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </ModeDone>
   );
 }
