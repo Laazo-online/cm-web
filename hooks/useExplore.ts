@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { exploreOwner } from "@/lib/exploreStore";
 import { initialExploreState } from "@/lib/exploreOwner";
 import { authGeneration } from "@/lib/authLifecycle";
-import { enterFriendsSocket, getChatSocket } from "@/lib/socket";
+import { getChatSocket } from "@/lib/socket";
 import { isFriendId } from "@/lib/friendsContracts";
 import { useAccountGeneration } from "./useAccountGeneration";
 export function useExplore(subject: string) {
@@ -60,8 +60,5 @@ export function useExplore(subject: string) {
       window.removeEventListener("cm-account-updated", refresh);
     };
   }, [owner, generation]);
-  useEffect(() => {
-    if (!state.restricted) return enterFriendsSocket();
-  }, [state.restricted]);
   return { ...state, owner };
 }

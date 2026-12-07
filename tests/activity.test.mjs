@@ -5,7 +5,6 @@ import {
   notificationFromEvent,
   ActivityStore,
 } from "../lib/activity";
-import { SocketEligibility } from "../lib/socketEligibility";
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   M = "11111111-1111-4111-8111-111111111111";
@@ -124,21 +123,6 @@ test("activity store deduplicates, bounds, expires and removes without read time
   store.clear();
   expect(store.snapshot()).toHaveLength(0);
 });
-test("visibility suppresses transport ownership until visible and never revives released owners", () => {
-  const e = new SocketEligibility(),
-    one = e.enter(),
-    two = e.enter();
-  e.setVisible(false);
-  expect(e.allowed()).toBe(false);
-  one();
-  e.setVisible(true);
-  expect(e.allowed()).toBe(true);
-  e.setVisible(false);
-  two();
-  e.setVisible(true);
-  expect(e.allowed()).toBe(false);
-});
-
 test("activity stores strip unexpected content and isolate subject/auth lifetimes", async () => {
   const { activityStore, clearActivityData } = await import("../lib/activity");
   const one = activityStore(A, 50),

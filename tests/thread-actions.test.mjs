@@ -17,6 +17,8 @@ const deferred = () => {
 };
 class Socket {
   connected = true;
+  volatile = this;
+  sendBuffer = [];
   listeners = new Map();
   sent = [];
   on(name, fn) {
@@ -358,4 +360,20 @@ test("consent verification stops after its bounded reads and never replays autom
   expect(reads).toBe(count);
   expect(f.socket.sent).toHaveLength(1);
   f.dispose();
+});
+
+test("safety commands cannot survive a heartbeat expiry in the send buffer", () => {
+  for (const [kind, reason] of [["unmatch", "inactive"], ["block"], ["report", "other"]]) {
+    const f = fixture();
+    const previous = { data: ["unrelated"] };
+    f.socket.sendBuffer.push(previous);
+    f.socket.volatile = {
+      emit(name, payload) { f.socket.sendBuffer.push({ data: [name, payload] }); },
+    };
+    expect(f.owner.submit(kind, reason)).toBe(true);
+    expect(f.socket.sent).toEqual([]);
+    expect(f.socket.sendBuffer).toEqual([previous]);
+    expect(f.owner.snapshot().uncertain).toBe(kind);
+    f.dispose();
+  }
 });

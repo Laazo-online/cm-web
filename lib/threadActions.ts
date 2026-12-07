@@ -29,6 +29,8 @@ export interface ThreadActionState {
   ended: boolean;
 }
 interface SocketPort {
+  volatile: { emit(name: string, payload: unknown): unknown };
+  sendBuffer: unknown[];
   connected: boolean;
   on(name: string, fn: (...args: unknown[]) => void): unknown;
   off(name: string, fn: (...args: unknown[]) => void): unknown;
@@ -429,7 +431,19 @@ export class ThreadActions {
           }, delay),
         );
     try {
-      this.socket.emit(payload.event, payload.body);
+      if (kind === "consent") {
+        this.socket.emit(payload.event, payload.body);
+      } else {
+        const buffer = this.socket.sendBuffer;
+        const before = buffer.length;
+        this.socket.volatile.emit(payload.event, payload.body);
+        // Socket.IO can still enqueue a volatile packet when a writable
+        // transport has an expired heartbeat. Never replay a safety action.
+        if (buffer.length > before) {
+          buffer.splice(before, 1);
+          this.markUncertain();
+        }
+      }
     } catch {
       this.markUncertain();
     }

@@ -11,7 +11,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
-import { reconnectChatSocket, stopChatSocket, syncChatVisibility, suspendChatSocket } from "@/lib/socket";
+import { reconnectChatSocket, startChatSession, stopChatSocket, syncChatVisibility, suspendChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 import {clearExploreData} from '@/lib/exploreStore';
 import {clearYouCache} from '@/lib/youCache';
@@ -103,12 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionError, setSessionError] = useState(false);
   const [socketError, setSocketError] = useState(false);
   useEffect(() => {
+    const restore = (event: Event) => {
+      if ((event as CustomEvent).detail?.generation === authGeneration()) startChatSession();
+    };
+    window.addEventListener("cm-account-session-restored", restore);
     syncChatVisibility();
     document.addEventListener("visibilitychange", syncChatVisibility);
     window.addEventListener("online", syncChatVisibility);
     window.addEventListener("pageshow", syncChatVisibility);
     window.addEventListener("pagehide", suspendChatSocket);
-    return () => { document.removeEventListener("visibilitychange", syncChatVisibility); window.removeEventListener("online", syncChatVisibility); window.removeEventListener("pageshow", syncChatVisibility); window.removeEventListener("pagehide", suspendChatSocket); };
+    return () => { stopChatSocket(); window.removeEventListener("cm-account-session-restored", restore); document.removeEventListener("visibilitychange", syncChatVisibility); window.removeEventListener("online", syncChatVisibility); window.removeEventListener("pageshow", syncChatVisibility); window.removeEventListener("pagehide", suspendChatSocket); };
   }, []);
   useEffect(() => {
     const unavailable = () => setSocketError(true);
@@ -123,8 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { response, json } = await sessionJson("/api/auth/session");
       if (generation !== authGeneration()) return;
-      if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); clearYouCache(); clearPageCaches(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
-      else if (response.ok && typeof json?.authenticated === "boolean") setIsAuthenticated(json.authenticated);
+      if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); clearYouCache(); clearPageCaches(); stopChatSocket(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
+      else if (response.ok && typeof json?.authenticated === "boolean") {
+        if (json.authenticated) startChatSession(); else stopChatSocket();
+        setIsAuthenticated(json.authenticated);
+      }
       else setSessionError(true);
     } catch { if (generation === authGeneration()) setSessionError(true); }
     finally { if (generation === authGeneration()) setLoading(false); }
@@ -217,10 +224,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabaseToken,
     );
     endAuthTransition(ticket); setLoading(false);
-    if (error && isAuthenticated) reconnectChatSocket();
+    if (error && isAuthenticated) startChatSession();
     if (!error) {
       clearExploreData();
-      setIsAuthenticated(true);
+      startChatSession(); setIsAuthenticated(true);
       supabase.auth.signOut().catch(() => {});
     }
     return error;
@@ -238,8 +245,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
     endAuthTransition(ticket); setLoading(false);
-    if (error && isAuthenticated) reconnectChatSocket();
-    if (!error) {clearExploreData();setIsAuthenticated(true);}
+    if (error && isAuthenticated) startChatSession();
+    if (!error) {clearExploreData();startChatSession(); setIsAuthenticated(true);}
     return error;
   };
 
@@ -260,10 +267,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabaseToken,
     );
     endAuthTransition(ticket); setLoading(false);
-    if (error && isAuthenticated) reconnectChatSocket();
+    if (error && isAuthenticated) startChatSession();
     if (!error) {
       clearExploreData();
-      setIsAuthenticated(true);
+      startChatSession(); setIsAuthenticated(true);
       await supabase.auth.signOut();
     }
     return error;

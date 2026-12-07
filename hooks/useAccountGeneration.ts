@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { authGeneration } from "@/lib/authLifecycle";
-import { reconnectChatSocket } from "@/lib/socket";
 
 // Only a revalidated same-account failure may resume a retained private view.
 export function useAccountGeneration(subject: string) {
@@ -16,7 +15,6 @@ export function useAccountGeneration(subject: string) {
         detail.generation === authGeneration()
       ) {
         setGeneration(detail.generation);
-        if (detail.generation !== generation) reconnectChatSocket();
       }
     };
     window.addEventListener("cm-account-session-restored", restored);

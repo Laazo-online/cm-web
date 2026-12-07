@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { authGeneration } from "@/lib/authLifecycle";
-import { enterFriendsSocket, getChatSocket } from "@/lib/socket";
+import { getChatSocket } from "@/lib/socket";
 import { getFriends, changeFriendship } from "@/lib/friendsApi";
 import { FriendsBoardOwner } from "@/lib/friendsBoard";
 import { isFriendId } from "@/lib/friendsContracts";
@@ -96,9 +96,6 @@ export function useFriendsBoard(subject: string, joinRooms = true) {
       window.removeEventListener("cm-account-updated", reload);
     };
   }, [owner, generation]);
-  useEffect(() => {
-    if (!state.restricted) return enterFriendsSocket();
-  }, [state.restricted]);
   const roomIds =
     joinRooms && state.verified
       ? (state.data?.matches

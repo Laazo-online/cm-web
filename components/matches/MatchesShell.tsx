@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { enterDatingSocket } from "@/lib/socket";
 import { CurrentUserProvider } from "./CurrentUserContext";
 import { ConversationLayout } from "../chat/ConversationLayout";
 import { MatchesListPane } from "./MatchesListPane";
@@ -20,7 +19,6 @@ export function MatchesShell({
   initialMatches: MatchListItem[];
   children: ReactNode;
 }) {
-  useEffect(() => enterDatingSocket(), []);
   const pathname = usePathname();
   const from = useSearchParams().get("from");
   const showingList = pathname === "/matches";

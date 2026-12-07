@@ -4,6 +4,8 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
+- **Local socket parity (2026-12-08)** on `feature/web-explore-follow-up`. The visible signed-in session owns the socket across routes. Dating refreshes active matches before rejoining rooms. Restart notices trigger a jittered reconnect, and moderation commands cannot remain queued for replay. A headless Chromium run against a loopback Socket.IO server with fixture HTTP responses verified route continuity, transport loss, token renewal, active-room joins, duplicate restart notices, heartbeat expiry during a block, page hide/show, and logout during a pending restart.
+
 - **Local chat presentation follow-up (2026-12-08)** on `feature/web-match-pitch` from `feature/web-explore-follow-up`. Dating shows the saved shared answer with the pitch. Friends pairs the original pitch with the opening reply and keeps questionnaire answers in expandable profile details.
 
 - **Merged into `dev`:** WEB-000 workflow setup and all 14 implementation tasks WEB-001 through WEB-014 (PRs #9 through #23). GitHub confirms the latest merge, [PR #23](https://github.com/Laazo-online/cm-web/pull/23), at `9fb8194bebe55a913f6b4035ce9a3b0e3639789b` on 2026-12-04T16:16:39Z.

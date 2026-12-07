@@ -67,8 +67,7 @@ export function useFriendChat(
       stop = owner.start(adapter, current);
     const refresh = () => {
       if (!current() || document.visibilityState !== "visible") return;
-      if (!getChatSocket().connected) reconnectChatSocket();
-      else if (!owner.snapshot().canSend) owner.join();
+      if (getChatSocket().connected && !owner.snapshot().canSend) owner.join();
       void owner.sync();
     };
     window.addEventListener("focus", refresh);

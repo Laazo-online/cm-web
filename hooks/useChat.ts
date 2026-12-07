@@ -42,8 +42,7 @@ export function useChat(
     const stop = owner.start(getChatSocket(), current);
     const refresh = () => {
       if (current() && document.visibilityState === "visible") {
-        if (!getChatSocket().connected) reconnectChatSocket();
-        else if (!owner.snapshot().canSend) owner.join();
+        if (getChatSocket().connected && !owner.snapshot().canSend) owner.join();
         void owner.sync();
       }
     };

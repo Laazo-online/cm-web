@@ -1,8 +1,6 @@
 ﻿"use client";
 import Link from "next/link";
-import { useEffect } from "react";
 import { useActivity } from "@/hooks/useActivity";
-import { enterDatingSocket } from "@/lib/socket";
 export function ActivityHints({
   subject,
   available = true,
@@ -15,9 +13,6 @@ export function ActivityHints({
   hideEmpty?: boolean;
 }) {
   const activity = useActivity(subject, available);
-  useEffect(() => {
-    if (full && available && !activity.restricted) return enterDatingSocket();
-  }, [available, full, activity.restricted]);
   if (hideEmpty && !full && !activity.rows.length) return null;
   return (
     <section

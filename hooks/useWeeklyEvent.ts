@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { authGeneration } from "@/lib/authLifecycle";
-import { enterDatingSocket, getChatSocket } from "@/lib/socket";
+import { getChatSocket } from "@/lib/socket";
 import {
   getWeeklyStatus,
   getWeeklyMatches,
@@ -14,7 +14,6 @@ import { rememberWeeklyStatus, weeklyStatusCache } from "@/lib/pageCache";
 export function useWeeklyEvent(
   subject: string,
   resultsEnabled = false,
-  transport = false,
 ) {
   const generation = useAccountGeneration(subject),
     owner = useMemo(
@@ -92,8 +91,5 @@ export function useWeeklyEvent(
       window.removeEventListener("cm-account-updated", refresh);
     };
   }, [generation, owner, subject]);
-  useEffect(() => {
-    if (transport && !state.restricted) return enterDatingSocket();
-  }, [transport, state.restricted]);
   return { ...state, owner };
 }

@@ -56,11 +56,12 @@ export function useMatches(
   useEffect(() => {
     previewRef.current = previews;
   }, [previews]);
+  const joinedRooms = useRef(new Set<string>());
   const joinRooms = useCallback(() => {
     const socket = getChatSocket();
     if (!socket.connected || !lifetime.current?.current()) return;
     for (const matchId of matchIds.current)
-      socket.emit("room:join", { matchId });
+      if (!joinedRooms.current.has(matchId)) socket.emit("room:join", { matchId });
   }, []);
   const load = useCallback(async () => {
     const owner = lifetime.current;
@@ -172,11 +173,13 @@ export function useMatches(
     };
     const connected = () => {
       if (owner.current()) {
-        joinRooms();
+        owner.revision++;
         void load();
       }
     };
     const disconnected = () => {
+      joinedRooms.current.clear();
+      owner.revision++;
       if (owner.current()) clearTyping();
     };
     const found = () => {
@@ -279,6 +282,11 @@ export function useMatches(
     const catchUp = window.setInterval(() => {
       if (navigator.onLine && !owner.flight) refresh();
     }, 60_000);
+    const joined = (p: { matchId?: string }) => {
+      if (owner.current() && p?.matchId && matchIds.current.includes(p.matchId)) joinedRooms.current.add(p.matchId);
+    };
+    joinedRooms.current.clear();
+    socket.on("room:joined", joined);
     socket.on("connect", connected);
     socket.on("disconnect", disconnected);
     socket.on("match:found", found);
@@ -299,6 +307,7 @@ export function useMatches(
       active = false;
       window.clearInterval(catchUp);
       owner.again = false;
+      socket.off("room:joined", joined);
       socket.off("connect", connected);
       socket.off("disconnect", disconnected);
       socket.off("match:found", found);

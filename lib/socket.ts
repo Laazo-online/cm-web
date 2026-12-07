@@ -5,31 +5,83 @@ import { authGeneration, sessionJson } from "./authLifecycle";
 import { clearFriendThread, friendHistoryCache, friendsListCache, matchPreviewCache, weeklyStatusCache } from "./pageCache";
 const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 const eligibility = new SocketEligibility();
-function enterSocket() { if (typeof document !== "undefined") eligibility.setVisible(document.visibilityState !== "hidden"); const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
+let socket: Socket | null = null;
+let epoch = 0;
+let retryUsed = false;
+let forceNext = false;
+let restartTimer: ReturnType<typeof setTimeout> | undefined;
+
+function cancelRestart() {
+  clearTimeout(restartTimer);
+  restartTimer = undefined;
+}
+
+function disconnectTransport() {
+  epoch++;
+  cancelRestart();
+  retryUsed = false;
+  forceNext = false;
+  socket?.disconnect();
+}
+
+export function stopChatSocket() {
+  eligibility.setSession(null);
+  disconnectTransport();
+  if (socket) socket.sendBuffer.length = 0;
+}
+
+export function startChatSession() {
+  eligibility.setSession(authGeneration());
+  syncChatVisibility();
+}
+
 export function syncChatVisibility() {
   eligibility.setVisible(document.visibilityState !== "hidden");
-  if (!eligibility.allowed()) stopChatSocket(); else reconnectChatSocket();
+  if (eligibility.allowed(authGeneration())) reconnectChatSocket();
+  else disconnectTransport();
 }
-export function suspendChatSocket() { eligibility.setVisible(false); stopChatSocket(); }
-export function enterDatingSocket() { return enterSocket(); }
-export function enterFriendsSocket() { return enterSocket(); }
-let socket: Socket | null = null, epoch = 0, retryUsed = false, forceNext = false, tokenFailed = false;
-function unavailable() { window.dispatchEvent(new Event("cm-socket-unavailable")); }
-export function reconnectChatSocket() { if (!eligibility.allowed()) return; retryUsed = false; forceNext = false; tokenFailed = false; getChatSocket().connect(); }
-export function stopChatSocket() { epoch++; retryUsed = false; forceNext = false; socket?.disconnect(); if (typeof window !== "undefined") window.dispatchEvent(new Event("cm-socket-connected")); }
+
+export function suspendChatSocket() {
+  eligibility.setVisible(false);
+  disconnectTransport();
+}
+
+function unavailable() {
+  window.dispatchEvent(new Event("cm-socket-unavailable"));
+}
+
+export function reconnectChatSocket() {
+  if (!eligibility.allowed(authGeneration())) return;
+  const client = getChatSocket();
+  if (client.active) return;
+  retryUsed = false;
+  forceNext = false;
+  client.connect();
+}
 export function getChatSocket(): Socket {
   if (!socket) {
-    socket = io(REALTIME_URL, { autoConnect: false, auth: async cb => {
-      if (!eligibility.allowed()) { socket?.disconnect(); return; }
+    socket = io(REALTIME_URL, { autoConnect: false, transports: ["polling", "websocket"], timeout: 10000, reconnectionDelayMax: 10000, auth: async cb => {
+      if (!eligibility.allowed(authGeneration())) { socket?.disconnect(); return; }
       const captured = epoch, generation = authGeneration(), force = forceNext; forceNext = false;
       try {
         const { response, json } = await sessionJson(`/api/auth/socket-token${force ? "?force=1" : ""}`);
         if (captured !== epoch || generation !== authGeneration()) return;
         if (!response.ok || !json?.success || typeof json.data?.accessToken !== "string") throw new Error("Token unavailable");
-        tokenFailed = false; cb({ token: json.data.accessToken });
-      } catch { if (captured === epoch && generation === authGeneration()) { tokenFailed = true; socket?.disconnect(); unavailable(); } }
+        cb({ token: json.data.accessToken });
+      } catch { if (captured === epoch && generation === authGeneration()) { socket?.disconnect(); unavailable(); } }
     } });
     socket.on("connect", () => { retryUsed = false; window.dispatchEvent(new Event("cm-socket-connected")); });
+    socket.on("disconnect", cancelRestart);
+    socket.on("system:reconnect-soon", () => {
+      if (restartTimer !== undefined || !eligibility.allowed(authGeneration())) return;
+      const generation = authGeneration();
+      restartTimer = setTimeout(() => {
+        restartTimer = undefined;
+        if (generation !== authGeneration() || !eligibility.allowed(generation)) return;
+        disconnectTransport();
+        reconnectChatSocket();
+      }, Math.random() * 3000);
+    });
     socket.on("friend_request:received", () => friendsListCache.clear());
     socket.on("friend_match:updated", (payload: { friendMatchId?: string } | null) => {
       friendsListCache.clear();
@@ -47,8 +99,8 @@ export function getChatSocket(): Socket {
     socket.on("event:match_found", () => weeklyStatusCache.clear());
     socket.on("event:no_match", () => weeklyStatusCache.clear());
     socket.on("connect_error", (err: Error & { data?: { code?: string } }) => {
-      if (!eligibility.allowed()) { socket?.disconnect(); return; }
-      if (err.data?.code === "AUTH_ERROR" && !tokenFailed && !retryUsed) { retryUsed = true; forceNext = true; socket?.connect(); }
+      if (!eligibility.allowed(authGeneration())) { socket?.disconnect(); return; }
+      if (err.data?.code === "AUTH_ERROR" && !retryUsed) { retryUsed = true; forceNext = true; socket?.connect(); }
       else if (err.data?.code === "AUTH_ERROR") unavailable();
     });
   }

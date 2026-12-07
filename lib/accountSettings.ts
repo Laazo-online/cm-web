@@ -1,6 +1,6 @@
 import {authGeneration, beginAuthTransition, endAuthTransition, sessionJson} from "./authLifecycle";
 import {clearExploreData} from './exploreStore';
-import {stopChatSocket, reconnectChatSocket} from "./socket";
+import {stopChatSocket} from "./socket";
 import {validatePassword} from "./passwordValidation";
 import type {Gender} from "./onboarding";
 
@@ -82,7 +82,6 @@ export async function deleteOwnAccount(subject: string): Promise<{generation: nu
         const {response,json}=await sessionJson("/api/cm/users/me");
         if(authGeneration()===ticket && response.ok && json?.success===true && json.data?.id===subject && ["active","paused"].includes(json.data?.status)) {
           if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("cm-account-session-restored",{detail:{subject,generation:ticket}}));
-          reconnectChatSocket();
         }
       } catch {/* Retain the original failure; an unverified session stays paused. */}
     }
