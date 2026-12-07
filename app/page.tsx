@@ -10,7 +10,7 @@ import { ValueSection } from "@/components/landing/ValueSection";
 import { VerifiedVisual } from "@/components/landing/VerifiedVisual";
 
 export const metadata: Metadata = {
-  title: "laazo. — be raw. be real.",
+  title: "laazo. be raw. be real.",
   description:
     "Connect with people from your college — no profiles, no performance, no pretence.",
 };
