@@ -142,7 +142,7 @@ export function ThreadActionDialog({
           {state.uncertain
             ? "Send action again"
             : kind === "report"
-              ? "Submit report"
+              ? "Report & block"
               : kind === "block"
                 ? "Block person"
                 : "Confirm unmatch"}

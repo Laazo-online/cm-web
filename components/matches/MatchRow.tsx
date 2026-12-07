@@ -33,7 +33,7 @@ export function MatchRow({
       time={time}
       isUnread={isUnread}
       onOpen={onOpen}
-      label={match.source === "event" ? "Weekly event" : undefined}
+      weeklyEvent={match.source === "event"}
     />
   );
 }

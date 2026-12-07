@@ -1,4 +1,5 @@
 "use client";
+import { ReturnLink } from "@/components/ReturnLink";
 import Link from "next/link";
 import Image from "next/image";
 import { avatarForHandle } from "@/lib/avatars";
@@ -7,7 +8,7 @@ import { useFriendsViewer } from "./FriendsShell";
 import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendChat } from "@/hooks/useFriendChat";
 import { MessageList } from "@/components/chat/MessageList";
-import { PitchPanel } from "@/components/chat/PitchCard";
+import { PitchExchange } from "./PitchExchange";
 import { Composer } from "@/components/chat/Composer";
 import type { Friendship } from "@/lib/friendsContracts";
 export function FriendChat({ id }: { id: string }) {
@@ -44,9 +45,9 @@ function AvailableChat({ subject, id }: { subject: string; id: string }) {
           Refresh friendship
         </button>
         <p>
-          <Link href="/friends" className="underline">
+          <ReturnLink href="/friends" className="underline">
             Return to Friends
-          </Link>{" "}
+          </ReturnLink>{" "}
           ·{" "}
           <Link href="/friends/account" className="underline">
             Your account
@@ -88,86 +89,50 @@ function Thread({
     handle = match.otherParticipant?.displayHandle ?? "Anonymous friend";
   const opening = chat.pitch?.openingMessage,
     openedByMe = opening?.senderUserId === subject,
-    card = opening
-      ? openedByMe
-        ? chat.pitch?.card
-        : chat.pitch?.ownCard
-      : chat.pitch?.card;
+    card = openedByMe ? chat.pitch?.card : chat.pitch?.ownCard;
   const intro = (
     <section
       aria-label="How this friendship started"
-      className="my-3.5 flex flex-col items-start [overflow-wrap:anywhere]"
+      className="my-3.5"
     >
       {chat.pitchLoading && <p role="status">Loading Friends profile…</p>}
       {chat.pitchError && <p role="alert">{chat.pitchError}</p>}
-      {card ? (
-        <PitchPanel title={opening && !openedByMe ? "Your pitch" : "Their pitch"} pitch={card.pitch}>
-          {(Boolean(card.questions?.length) || card.funFact) && (
-            <details className="text-sm text-(--text-muted)">
-              <summary className="cursor-pointer">Profile details</summary>
-              {card.questions?.map((q) => (
-                <div key={q.questionKey} className="mt-3">
-                  <p>{q.questionText}</p>
-                  <p className="whitespace-pre-wrap text-(--text)">{q.answerText}</p>
-                </div>
-              ))}
-              {card.funFact && <p className="mt-3">{card.funFact}</p>}
-            </details>
-          )}
-        </PitchPanel>
-      ) : (
-        !chat.pitchLoading && <p>This profile card is unavailable.</p>
-      )}
-      {opening && (
-        <div className={`relative max-w-[86%] self-end rounded-2xl rounded-br-sm border border-(--accent)/30 bg-[color-mix(in_srgb,var(--accent)_15%,var(--bg))] px-4 py-3 ${card ? "-mt-2" : ""}`}>
-          <h3 className="font-mono text-[10px] uppercase tracking-widest text-(--focus)">
-            {openedByMe ? "You replied" : "They replied"}
-          </h3>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-(--text)">{opening.content}</p>
-          <button
-            className="mt-2 text-xs underline"
-            onClick={() =>
-              chat.setReplyTo({ ...opening, matchId: match.id, status: "sent" })
-            }
-          >
-            Reply to opening message
-          </button>
-        </div>
-      )}
-      <button
-        className="mt-3 text-xs underline disabled:opacity-40"
-        disabled={chat.pitchLoading || !enabled}
-        onClick={chat.refreshPitch}
-      >
-        Refresh Friends profile
-      </button>
+      <PitchExchange
+        pitchTitle={openedByMe ? "Their pitch" : "Your pitch"}
+        pitch={card?.pitch ?? null}
+        replyLabel={openedByMe ? "You replied" : "They replied"}
+        reply={opening?.content ?? null}
+        onReply={opening ? () => chat.setReplyTo({ ...opening, matchId: match.id, status: "sent" }) : undefined}
+      />
     </section>
   );
   return (
     <main className="flex h-full w-full min-w-0 flex-col bg-(--bg) text-(--paper-dim) [overflow-wrap:anywhere]">
       <header className="flex items-center gap-2 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 sm:gap-3.5 lg:px-5.5">
-        <Link
+        <ReturnLink
           href="/friends"
           aria-label="Back to Friends"
           className="flex size-10 flex-none items-center justify-center rounded-full text-(--sand-300) lg:hidden"
         >
           <IconChevronLeft size={20} />
-        </Link>
-        <Image
-          src={avatarForHandle(handle)}
-          alt=""
-          width={40}
-          height={40}
-          className="flex-none rounded-full object-cover"
-        />
-        <h1 className="min-w-0 flex-1 truncate font-sans text-base font-semibold text-(--sand-300)">
-          {handle}
+        </ReturnLink>
+        <h1 className="min-w-0 flex-1">
+          <Link
+            href={`/friends/${match.id}?profile=1`}
+            scroll={false}
+            aria-label={`View profile for ${handle}`}
+            className="flex w-fit max-w-full items-center gap-3 rounded-lg font-sans text-base font-semibold text-(--sand-300)"
+          >
+            <Image src={avatarForHandle(handle)} alt="" width={40} height={40} className="flex-none rounded-full object-cover" />
+            <span className="truncate">{handle}</span>
+          </Link>
         </h1>
         <Link
           aria-label="Manage friendship"
           title="Manage friendship"
           className="flex size-10 flex-none items-center justify-center rounded-lg hover:bg-(--surface)"
-          href={`/friends?friendshipId=${match.id}`}
+          href={`/friends/${match.id}?profile=1`}
+          scroll={false}
         >
           <IconDotsVertical size={20} />
         </Link>
@@ -236,7 +201,7 @@ function Thread({
         onSend={chat.sendMessage}
         onTyping={chat.notifyTyping}
         onStopTyping={chat.stopTyping}
-        disabled={!chat.canSend}
+        disabled={!enabled || chat.ended}
         footer="Friends chat · messages are encrypted"
       />
     </main>

@@ -1,6 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { createPortal } from "react-dom";
+import { avatarForHandle } from "@/lib/avatars";
 import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendsReadState } from "@/hooks/useFriendsReadState";
 import { parseMessageContent } from "@/lib/chatReply";
@@ -12,6 +15,7 @@ import {
 } from "@/components/chat/ConversationList";
 import { ConversationEmptyState } from "@/components/chat/ConversationEmptyState";
 import { IconDotsVertical } from "@/components/icons";
+import { PitchExchange } from "./PitchExchange";
 import { DialogFrame } from "@/components/chat/DialogFrame";
 import { LocalTime } from "@/components/chat/LocalTime";
 import { reportReasons } from "@/lib/threadActionContracts";
@@ -146,6 +150,11 @@ function AvailableBoard({
     );
   };
   const close = () => {
+    const url = new URL(window.location.href);
+    if (friendshipId && url.pathname === `/friends/${friendshipId}` && url.searchParams.has("profile")) {
+      url.searchParams.delete("profile");
+      window.history.replaceState(null, "", url);
+    }
     setSelected(null);
     setConfirm(null);
   };
@@ -325,7 +334,7 @@ function AvailableBoard({
         !state.data?.matches.some((m) => m.id === friendshipId) && (
           <p role="status">That friendship is no longer available.</p>
         )}
-      {item && selected && (
+      {item && selected && typeof document !== "undefined" && createPortal(
         <DialogFrame
           fallbackFocus={root}
           title={
@@ -341,12 +350,18 @@ function AvailableBoard({
                       ? "Friend request"
                       : "Friendship details"
           }
+          hideTitle={Boolean(friendship && !confirm)}
           onClose={close}
         >
           <div className="space-y-4">
-            <p className="font-semibold text-(--sand-300)">
-              {person?.displayHandle ?? "Anonymous friend"}
-            </p>
+            {friendship && !confirm ? (
+              <div className="flex flex-col items-center gap-2.5 text-center">
+                <Image src={avatarForHandle(person?.displayHandle ?? "Anonymous friend")} alt="" width={64} height={64} className="rounded-full" />
+                <h3 className="text-[22px] tracking-tight text-(--text)">{person?.displayHandle ?? "Anonymous friend"}</h3>
+              </div>
+            ) : (
+              <p className="font-semibold text-(--sand-300)">{person?.displayHandle ?? "Anonymous friend"}</p>
+            )}
             {confirm ? (
               <>
                 <p>
@@ -424,9 +439,9 @@ function AvailableBoard({
                       : action.kind === "uncertain"
                         ? "Send action again"
                         : confirm === "report"
-                          ? "Submit report"
+                          ? (request ? "Report" : "Report & block")
                           : confirm === "block"
-                            ? "Block person"
+                            ? "Block them"
                             : confirm === "reject"
                               ? "Decline request"
                               : "End friendship"}
@@ -435,43 +450,33 @@ function AvailableBoard({
               </>
             ) : (
               <>
-                {request && (
+                {request ? (
                   <>
-                    <Card
-                      title="The profile they replied to"
-                      card={state.data?.ownPitch}
+                    <PitchExchange
+                      pitchTitle="Your pitch"
+                      pitch={state.data?.ownPitch?.pitch ??
+                        state.data?.ownPitch?.questions?.map(q => `${q.questionText}\n${q.answerText}`).join("\n\n") ??
+                        "Your card isn’t available right now."}
+                      replyLabel="They replied"
+                      reply={request.messageText ?? "No message."}
                     />
-                    <section className="rounded-2xl border border-(--border-subtle) p-4">
-                      <h3 className="mb-2 font-semibold text-(--sand-300)">
-                        Their opening message
-                      </h3>
-                      <p className="whitespace-pre-wrap break-words">
-                        {request.messageText ?? "No opening message available."}
-                      </p>
-                      <p className="mt-3 text-sm">
-                        Incoming requests expire after 48 hours.
-                      </p>
-                    </section>
+                    {person?.card && (
+                      <details className="group">
+                        <summary className="cursor-pointer list-none py-2 text-[13px] font-medium text-(--focus)">
+                          <span className="group-open:hidden">Open their card ▼</span>
+                          <span className="hidden group-open:inline">Hide their card ▲</span>
+                        </summary>
+                        <Card title="Their card" card={person.card} />
+                      </details>
+                    )}
                   </>
+                ) : (
+                  <section className="space-y-2 rounded-2xl border border-(--hairline) bg-(--bg) p-4">
+                    <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-(--text-muted)">Their pitch</h4>
+                    <p className="whitespace-pre-wrap text-[15px] leading-[23px] text-(--text)">{person?.card?.pitch ?? "Their pitch isn’t available right now."}</p>
+                  </section>
                 )}
-                <Card
-                  title={request ? "About them" : "Their Friends profile"}
-                  card={person?.card}
-                />
-                {friendship?.latestMessage && (
-                  <p className="whitespace-pre-wrap break-words">
-                    {friendship.latestMessage.content}
-                  </p>
-                )}
-                {friendship && (
-                  <Link
-                    href={`/friends/${friendship.id}`}
-                    className="inline-block underline"
-                  >
-                    Open chat
-                  </Link>
-                )}
-                <div className="flex flex-wrap gap-3">
+                <div className={request ? "flex flex-wrap gap-3" : "flex flex-wrap justify-center gap-x-5 gap-y-2"}>
                   {request ? (
                     <>
                       <button
@@ -491,26 +496,26 @@ function AvailableBoard({
                     </>
                   ) : (
                     <button
-                      className={button}
+                      className={`${button} w-full text-(--text)`}
                       disabled={disabled("unmatch")}
                       onClick={() => setConfirm("unmatch")}
                     >
-                      End friendship
+                      Unmatch
                     </button>
                   )}
                   <button
-                    className={button}
-                    disabled={disabled("block")}
-                    onClick={() => setConfirm("block")}
-                  >
-                    Block
-                  </button>
-                  <button
-                    className={button}
+                    className={request ? button : "px-2 py-3 text-sm disabled:opacity-40"}
                     disabled={disabled("report")}
                     onClick={() => setConfirm("report")}
                   >
                     Report
+                  </button>
+                  <button
+                    className={request ? button : "px-2 py-3 text-sm text-(--danger) disabled:opacity-40"}
+                    disabled={disabled("block")}
+                    onClick={() => setConfirm("block")}
+                  >
+                    Block
                   </button>
                 </div>
                 {action.kind === "uncertain" && action.id === selected.id && (
@@ -528,7 +533,8 @@ function AvailableBoard({
               </>
             )}
           </div>
-        </DialogFrame>
+        </DialogFrame>,
+        document.body,
       )}
     </main>
   );

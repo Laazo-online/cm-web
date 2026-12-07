@@ -6,8 +6,10 @@ export function DialogFrame({
   children,
   onClose,
   fallbackFocus,
+  hideTitle = false,
 }: {
   title: string;
+  hideTitle?: boolean;
   children: ReactNode;
   onClose: () => void;
   fallbackFocus?: RefObject<HTMLElement | null>;
@@ -84,13 +86,13 @@ export function DialogFrame({
         className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-(--border-subtle) bg-(--fern-700) p-5 text-(--paper-dim)"
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id={id} className="text-xl text-(--sand-300)">
+          <h2 id={id} className={hideTitle ? "sr-only" : "text-xl text-(--sand-300)"}>
             {title}
           </h2>
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg px-3 py-2"
+            className="ml-auto rounded-lg px-3 py-2"
           >
             Close
           </button>

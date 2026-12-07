@@ -48,6 +48,7 @@ export default async function MatchesLayout({
       friendsCompleted={status.friends.completed}
       me={me}
       initialMatches={matchesPage.matches}
+      initialNextCursor={matchesPage.nextCursor}
     >
       {children}
     </MatchesShell>

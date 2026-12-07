@@ -14,6 +14,7 @@
   --text-muted: #c9ccd3;
   --text-faint: #abb3c1;
   --accent: #f2b33d;
+  --gold-500: #c9a24b;
   --accent-text: var(--surface-inset);
   --focus: #fae3aa;
   --hairline: rgb(from var(--text) r g b / 0.12);

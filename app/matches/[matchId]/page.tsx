@@ -15,13 +15,10 @@ import Link from "next/link";
 
 export default async function ChatThreadPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ matchId: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
 }) {
-  const [{ matchId }, { from }] = await Promise.all([params, searchParams]);
-  const backHref = from === "event" ? "/weekly-event" : "/matches";
+  const { matchId } = await params;
   const accessToken = await getValidAccessToken();
   if (!accessToken) redirect("/login");
 
@@ -66,8 +63,8 @@ export default async function ChatThreadPage({
             Conversation unavailable
           </h1>
           <p>This conversation is no longer available to your account.</p>
-          <Link href={backHref} className="underline">
-            Return to {backHref === "/weekly-event" ? "Event" : "matches"}
+          <Link href="/matches" className="underline">
+            Return to matches
           </Link>
         </main>
       );
@@ -79,7 +76,7 @@ export default async function ChatThreadPage({
     <ChatThread
       key={matchId}
       matchId={matchId}
-      backHref={backHref}
+      backHref="/matches"
       initialMessages={messagePage.messages}
       initialNextCursor={messagePage.nextCursor ?? null}
       initialPitchCard={pitchCard}

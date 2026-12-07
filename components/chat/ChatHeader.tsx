@@ -1,90 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { BackToMatchesLink } from "@/components/matches/BackToMatchesLink";
+import { ReturnLink } from "@/components/ReturnLink";
+import Image from "next/image";
+import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
+import { IconChevronLeft } from "@/components/icons";
 import { avatarForHandle } from "@/lib/avatars";
-import {
-  IconDotsVertical,
-  IconEyeClosed,
-  IconSparkle,
-} from "@/components/icons";
-import { OverflowMenu } from "./OverflowMenu";
-import type { ModerationAction } from "@/lib/threadActions";
+import type { RevealStatus } from "@/lib/chatApi";
 
-export function ChatHeader({
-  displayHandle,
-  backHref,
-  revealed,
-  onOpenReveal,
-  onChooseAction,
-  actionBusy,
-}: {
+export function ChatHeader({ displayHandle, name, backHref = "/matches", status, onOpenReveal }: {
   displayHandle: string;
+  name: string;
   backHref?: "/matches" | "/weekly-event";
-  revealed: boolean;
+  status: RevealStatus | null;
   onOpenReveal: () => void;
-  onChooseAction: (kind: ModerationAction) => void;
-  actionBusy: boolean;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
+  const invited = status?.otherReady && !status.selfReady;
   return (
-    <div className="flex items-center gap-2 sm:gap-3.5 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 lg:px-5.5">
-      <BackToMatchesLink href={backHref} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={avatarForHandle(displayHandle)}
-        alt=""
-        className="h-10 w-10 flex-none rounded-full object-cover"
-      />
-      <div className="min-w-0 flex-1">
-        <div
-          className="truncate text-base font-semibold text-(--sand-300)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
-        >
-          {displayHandle}
-        </div>
-        {!revealed && (
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <IconEyeClosed size={13} className="text-(--period)" />
-            <span
-              className="text-xs text-(--smoke)"
-              style={{ fontFamily: "var(--font-lz-sans)" }}
-            >
-              still anonymous
-            </span>
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onOpenReveal}
-        className="flex h-10 flex-none items-center justify-center gap-2 rounded-full border border-(--border-strong) bg-transparent px-3 text-[13px] font-semibold text-(--sand-300) transition-colors hover:bg-(--fern-600) hover:border-(--sand-400)"
-        style={{ fontFamily: "var(--font-lz-sans)" }}
-      >
-        <IconSparkle size={16} className="text-(--period)" />
-        <span className="sr-only sm:not-sr-only">Reveal</span>
+    <header className="flex min-h-14 items-center gap-3 border-b border-(--hairline) px-3 py-2 sm:px-5">
+      <ReturnLink href={backHref} aria-label="Back to matches" className="grid size-10 shrink-0 place-items-center rounded-full text-(--text-muted) hover:bg-(--surface)">
+        <IconChevronLeft size={24} />
+      </ReturnLink>
+      <button type="button" aria-label={`About ${name}`} onClick={onOpenReveal} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+        <Image src={avatarForHandle(displayHandle)} width={36} height={36} alt="" className="rounded-full" />
+        <span className="truncate text-[15px] font-semibold text-(--text)">{name}</span>
       </button>
-      <div className="relative flex-none">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="More options"
-          className="flex h-10.5 w-10.5 items-center justify-center rounded-full text-(--smoke) transition-colors hover:bg-(--fern-600) hover:text-(--sand-300)"
-        >
-          <IconDotsVertical size={18} />
-        </button>
-        {menuOpen && (
-          <OverflowMenu
-            disabled={actionBusy}
-            onChoose={(kind) => {
-              onChooseAction(kind);
-              setMenuOpen(false);
-            }}
-            onClose={() => setMenuOpen(false)}
-          />
-        )}
-      </div>
-    </div>
+      <button type="button" aria-label="Photo reveal" onClick={onOpenReveal}
+        className={`grid size-10 shrink-0 place-items-center rounded-full border hover:bg-(--surface) ${invited || status?.revealed ? "border-(--accent)/50 text-(--focus)" : "border-(--hairline-strong) text-(--text-muted)"} ${status?.revealed ? "bg-(--accent)/15" : ""} ${invited ? "motion-safe:animate-pulse" : ""}`}>
+        <EyeIcon size={18} weight={status?.revealed ? "fill" : "regular"} />
+      </button>
+    </header>
   );
 }

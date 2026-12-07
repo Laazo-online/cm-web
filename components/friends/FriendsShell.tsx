@@ -76,7 +76,8 @@ function FriendsConversations({
   const showingList = path === "/friends";
   const showingAccount = path === "/friends/account";
   const requestedId = showingList ? query.get("requestId") : null;
-  const requestedFriendship = showingList ? query.get("friendshipId") : null;
+  const threadProfile = query.get("profile") === "1" ? path.match(/^\/friends\/([^/]+)$/)?.[1] : undefined;
+  const requestedFriendship = showingList ? query.get("friendshipId") : threadProfile ?? null;
   const requestId = isFriendId(requestedId) ? requestedId : undefined;
   const friendshipId = isFriendId(requestedFriendship)
     ? requestedFriendship

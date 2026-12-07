@@ -5,7 +5,7 @@ import { useChat } from "@/hooks/useChat";
 import { useThreadActions } from "@/hooks/useThreadActions";
 import type { ModerationAction } from "@/lib/threadActions";
 import { ThreadActionDialog } from "./ThreadActionDialog";
-import Link from "next/link";
+import { ReturnLink } from "@/components/ReturnLink";
 import { useCurrentUser } from "@/components/matches/CurrentUserContext";
 import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
@@ -24,12 +24,12 @@ function EndedThread({ backHref }: { backHref: "/matches" | "/weekly-event" }) {
         This match has ended
       </h1>
       <p>This conversation is no longer available.</p>
-      <Link
+      <ReturnLink
         className="rounded-full border border-(--border-subtle) px-5 py-3"
         href={backHref}
       >
         Return to {backHref === "/weekly-event" ? "Event" : "matches"}
-      </Link>
+      </ReturnLink>
     </main>
   );
 }
@@ -93,7 +93,31 @@ export function ChatThread({
   );
   const [dialog, setDialog] = useState<ModerationAction | null>(null);
 
+  const owner = reveal.owner;
+  useEffect(() => {
+    function restore() {
+      if (history.state?.cmReveal === matchId) owner.open();
+      else if (owner.snapshot().open) owner.close();
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [matchId, owner]);
+  function openReveal() {
+    if (history.state?.cmReveal !== matchId)
+      history.pushState({ ...history.state, cmReveal: matchId }, "");
+    owner.open();
+  }
+  function closeReveal() {
+    owner.close();
+    if (history.state?.cmReveal === matchId) history.back();
+  }
+
   const displayHandle = pitchCard?.displayHandle ?? "…";
+
+  const name = displayHandle === "…" ? "Someone new" : displayHandle.split("-")
+    .filter((part) => part && !/^\d+$/.test(part))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ") || "Someone new";
 
   if (ended || reveal.ended) return <EndedThread backHref={backHref} />;
 
@@ -102,10 +126,9 @@ export function ChatThread({
       <ChatHeader
         backHref={backHref}
         displayHandle={displayHandle}
-        revealed={!!reveal.status?.revealed}
-        onOpenReveal={reveal.owner.open}
-        actionBusy={!!reveal.busy || !!reveal.uncertain}
-        onChooseAction={setDialog}
+        name={name}
+        status={reveal.status}
+        onOpenReveal={openReveal}
       />
       {(reveal.busy || reveal.uncertain) && (
         <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
@@ -121,7 +144,7 @@ export function ChatThread({
             className="mt-2 underline"
             onClick={() =>
               reveal.busy === "consent" || reveal.uncertain === "consent"
-                ? reveal.owner.open()
+                ? openReveal()
                 : setDialog(
                     (reveal.busy || reveal.uncertain) as ModerationAction,
                   )
@@ -179,17 +202,22 @@ export function ChatThread({
         onSend={sendMessage}
         onTyping={notifyTyping}
         onStopTyping={stopTyping}
-        disabled={!canSend}
       />
       {reveal.open && (
         <RevealModal
           state={reveal}
+          name={name}
+          handle={displayHandle}
+          onModerate={(kind) => {
+            closeReveal();
+            setDialog(kind);
+          }}
           canSend={canSend}
           onConsent={() => reveal.owner.submit("consent")}
           onRefresh={() => void reveal.owner.refreshStatus()}
           onRefreshPhotos={() => void reveal.owner.refreshPhotos(true)}
           onImageError={reveal.owner.imageFailed}
-          onClose={reveal.owner.close}
+          onClose={closeReveal}
         />
       )}
       <ThreadActionDialog

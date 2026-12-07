@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { CurrentUserProvider } from "./CurrentUserContext";
 import { ConversationLayout } from "../chat/ConversationLayout";
 import { MatchesListPane } from "./MatchesListPane";
@@ -11,37 +11,33 @@ import type { Me, MatchListItem } from "@/lib/matchesApi";
 export function MatchesShell({
   me,
   initialMatches,
+  initialNextCursor,
   children,
   friendsCompleted,
 }: {
   friendsCompleted: boolean;
   me: Me;
   initialMatches: MatchListItem[];
+  initialNextCursor: string | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const from = useSearchParams().get("from");
   const showingList = pathname === "/matches";
 
   const showingProfile = pathname === "/matches/profile";
-  const eventConversation =
-    /^\/matches\/[^/]+$/.test(pathname) && !showingProfile && from === "event";
-
   return (
     <CurrentUserProvider me={me}>
       <ConversationLayout
         dating
         friends={friendsCompleted}
         account="/matches/profile"
-        activePath={eventConversation ? "/weekly-event" : undefined}
         showingList={showingList}
         showTabs={showingList || showingProfile}
-        hideList={showingProfile || eventConversation}
+        hideList={showingProfile}
         list={
           <MatchesListPane
             initialMatches={initialMatches}
-            initialWaitlisted={me.waitlisted}
-            initialAdmissionStatus={me.admissionStatus}
+            initialNextCursor={initialNextCursor}
           />
         }
       >

@@ -12,7 +12,7 @@ export function ConversationRow({
   time,
   isUnread,
   onOpen,
-  label,
+  weeklyEvent = false,
 }: {
   href: string;
   handle: string;
@@ -20,7 +20,7 @@ export function ConversationRow({
   time: string;
   isUnread: boolean;
   onOpen?: () => void;
-  label?: string;
+  weeklyEvent?: boolean;
 }) {
   const isActive = usePathname() === href;
   return (
@@ -30,7 +30,7 @@ export function ConversationRow({
       aria-current={isActive ? "page" : undefined}
       className={`mx-[10px] mb-0.5 flex min-w-0 flex-1 items-center gap-3 rounded-[14px] px-3 py-[11px] transition-colors ${
         isActive ? "bg-(--fern-700)" : "hover:bg-(--fern-700)/60"
-      }`}
+      } ${weeklyEvent ? "border-[1.5px] border-(--gold-500) bg-(--surface-inset)" : ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -39,14 +39,20 @@ export function ConversationRow({
         className="h-[50px] w-[50px] flex-none rounded-full object-cover"
       />
       <div className="min-w-0 flex-1">
-        {label && <span className="text-xs text-(--sand-400)">{label}</span>}
         <div className="flex items-baseline justify-between gap-2">
-          <span
-            className="truncate text-[15px] font-bold text-(--sand-300)"
-            style={{ fontFamily: "var(--font-lz-mono)" }}
-          >
-            {handle}
-          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="truncate text-[15px] font-bold text-(--sand-300)"
+              style={{ fontFamily: "var(--font-lz-mono)" }}
+            >
+              {handle}
+            </span>
+            {weeklyEvent && (
+              <span className="shrink-0 rounded-md border border-(--gold-500) px-[5px] py-px font-mono text-[9px] tracking-[0.8px] text-(--gold-500)">
+                WEEKLY
+              </span>
+            )}
+          </div>
           <span
             className="flex-none text-[11px] text-(--smoke-dim)"
             style={{ fontFamily: "var(--font-lz-mono)" }}

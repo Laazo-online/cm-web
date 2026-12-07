@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import { IconLock, IconSend } from "@/components/icons";
 import { ReplyPreviewBar } from "./ReplyPreviewBar";
@@ -20,18 +20,27 @@ export function Composer({
   currentUserId: string;
   otherDisplayHandle: string;
   onCancelReply: () => void;
-  onSend: (text: string) => boolean;
+  onSend: (text: string) => Promise<boolean>;
   onTyping: () => void;
   onStopTyping: () => void;
   disabled?: boolean;
   footer?: string;
 }) {
   const [text, setText] = useState("");
-  const canSend = !disabled && text.trim().length > 0 && text.length <= 2000;
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const canSend = !submitting && !disabled && text.trim().length > 0 && text.length <= 2000;
 
-  const submit = () => {
-    if (!canSend) return;
-    if (onSend(text)) setText("");
+  const submit = async () => {
+    if (!canSend || inFlight.current) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      if (await onSend(text)) setText("");
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -42,7 +51,7 @@ export function Composer({
       event.keyCode !== 229
     ) {
       event.preventDefault();
-      submit();
+      if (!event.repeat) event.currentTarget.form?.requestSubmit();
     }
   };
 
@@ -59,10 +68,15 @@ export function Composer({
           onDismiss={onCancelReply}
         />
       )}
-      <div className="flex items-end gap-3">
+      <form className="flex items-end gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}>
         <div className="flex min-w-0 flex-1 items-end gap-2.5 rounded-[28px] border border-(--border-strong) bg-(--surface-muted) py-1 pl-4.5 pr-1.5">
           <textarea
             aria-label="Message"
+            enterKeyHint="send"
+            readOnly={submitting}
             maxLength={2000}
             onBlur={onStopTyping}
             value={text}
@@ -78,20 +92,20 @@ export function Composer({
             style={{ fontFamily: "var(--font-lz-sans)" }}
           />
           <button
-            type="button"
-            onClick={submit}
+            type="submit"
+            aria-busy={submitting}
             disabled={!canSend}
             aria-label="Send message"
             className={`flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors ${
               canSend
-                ? "bg-(--sand-500) text-(--fern-800)"
+                ? "cursor-pointer bg-(--sand-500) text-(--fern-800)"
                 : "bg-(--fern-600) text-(--smoke-dim)"
             }`}
           >
             <IconSend size={18} />
           </button>
         </div>
-      </div>
+      </form>
       <div className="mt-1 flex items-center justify-center gap-2">
         <IconLock size={13} className="text-(--smoke-dim)" />
         <span
