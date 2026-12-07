@@ -43,3 +43,14 @@ export function buildContactMailto(
     : `${email ? `Reply email: ${email}\n\n` : ""}${body}`;
   return `mailto:${topic.email}?subject=${encodeURIComponent(topic.subject)}&body=${encodeURIComponent(content)}`;
 }
+
+export function feedbackGmailDraft(message = "", replyEmail = "") {
+  const feedback = contactTopics[0];
+  const body = replyEmail.trim()
+    ? `Reply email: ${replyEmail.trim()}\n\n${message.trim()}`
+    : message.trim();
+  const params = new URLSearchParams({
+    view: "cm", fs: "1", to: feedback.email, su: feedback.subject, body,
+  });
+  return `https://mail.google.com/mail/?${params}`;
+}

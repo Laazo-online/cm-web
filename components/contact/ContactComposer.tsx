@@ -2,6 +2,7 @@
 import { useState, type MouseEvent } from "react";
 import {
   buildContactMailto,
+  feedbackGmailDraft,
   contactTopics,
   CONTACT_MESSAGE_LIMIT,
   type ContactTopic,
@@ -125,7 +126,9 @@ export function ContactComposer() {
         <a
           role="link"
           data-email-draft
-          href={mailto ?? undefined}
+          href={mailto ? (topic === "feedback" ? feedbackGmailDraft(message, email) : mailto) : undefined}
+          target={topic === "feedback" ? "_blank" : undefined}
+          rel={topic === "feedback" ? "noopener noreferrer" : undefined}
           aria-disabled={!mailto}
           tabIndex={mailto ? 0 : -1}
           onClick={launch}
@@ -133,7 +136,7 @@ export function ContactComposer() {
             button + " bg-(--fern-700)" + (!mailto ? " opacity-40" : "")
           }
         >
-          Open email draft
+          {topic === "feedback" ? "Open Gmail draft" : "Open email draft"}
         </a>
         <button
           type="button"
@@ -155,7 +158,7 @@ export function ContactComposer() {
         {notice}
       </p>
       <p className="text-sm">
-        This opens a draft in your configured email app. You decide when to send
+        This opens a draft {topic === "feedback" ? "in Gmail in a new tab" : "in your configured email app"}. You decide when to send
         it. This page cannot confirm delivery; your message stays here until you
         leave or reload.
       </p>
