@@ -27,6 +27,7 @@ export function useMatches(
     me: Me;
   },
 ) {
+  const [justMatched, setJustMatched] = useState(false);
   const generation = useAccountGeneration(currentUserId);
   const retainedPreviews = useSyncExternalStore(
     subscribeToNothing,
@@ -192,6 +193,11 @@ export function useMatches(
         void load();
       }
     };
+    const datingMatchFound = () => {
+      if (!owner.current()) return;
+      setJustMatched(true);
+      found();
+    };
     const message = (payload: unknown) => {
       if (!owner.current() || !payload || typeof payload !== "object") return;
       const matchId = (payload as { matchId: string }).matchId;
@@ -293,7 +299,7 @@ export function useMatches(
     socket.on("room:joined", joined);
     socket.on("connect", connected);
     socket.on("disconnect", disconnected);
-    socket.on("match:found", found);
+    socket.on("match:found", datingMatchFound);
     socket.on("event:match_found", found);
     socket.on("message:new", message);
     socket.on("typing:start", startTyping);
@@ -315,7 +321,7 @@ export function useMatches(
       socket.off("room:joined", joined);
       socket.off("connect", connected);
       socket.off("disconnect", disconnected);
-      socket.off("match:found", found);
+      socket.off("match:found", datingMatchFound);
       socket.off("event:match_found", found);
       socket.off("message:new", message);
       socket.off("typing:start", startTyping);
@@ -353,6 +359,8 @@ export function useMatches(
     ready,
     error,
     previewError,
+    justMatched,
+    dismissNewMatchBanner: () => setJustMatched(false),
     waitlisted: account.waitlisted,
     admissionStatus: account.admissionStatus,
     previews,

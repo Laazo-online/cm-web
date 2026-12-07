@@ -34,6 +34,8 @@ export function MatchesListPane({
     previewError,
     reload,
     admissionStatus,
+    justMatched,
+    dismissNewMatchBanner,
   } = useMatches(me.id, {
     me,
     matches: initialMatches,
@@ -52,6 +54,14 @@ export function MatchesListPane({
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <ConversationListHeading>Dating.</ConversationListHeading>
+      {justMatched && (
+        <div role="status" className="px-4 pt-3">
+          <button type="button" onClick={dismissNewMatchBanner}
+            className="w-full rounded-xl border border-(--accent)/30 bg-(--accent)/10 px-4 py-3 text-left text-sm font-medium">
+            Someone new just landed here ↓<span className="sr-only">. Dismiss</span>
+          </button>
+        </div>
+      )}
       {admissionStatus === "on_pause" && <PausedBanner />}
       {error && ready && (
         <p role="alert" className="px-5 py-3 text-sm text-(--paper-dim)">
