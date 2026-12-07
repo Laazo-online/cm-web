@@ -1,4 +1,5 @@
-import {sessionJson} from "./authLifecycle";
+import {authGeneration,sessionJson} from "./authLifecycle";
+import {invalidateYouPhotos,loadYouPhotos} from "./youCache";
 import {validFriendsCatalog, type OpenQuestion} from "./onboarding";
 import type {RetakeMode,RetakeOutcome} from "./retakeState";
 
@@ -11,7 +12,7 @@ async function request(subject: string,path: string,method: "GET"|"POST"|"PATCH"
   return sessionJson(`/api/${onboarding?"onboarding":"cm"}/${path}`,{method,headers:{"Content-Type":"application/json",[onboarding?"x-onboarding-subject":"x-account-subject"]:subject},...(body===undefined?{}:{body:JSON.stringify(body)})});
 }
 function dataFrom(response: Response,json: {success?: boolean;data?: unknown;error?: unknown}|null) {
-  if(!response.ok || json?.success!==true)throw new Error(typeof json?.error==="string"?json.error:"Could not complete the request. Please try again.");
+  if(!response.ok || json?.success!==true)throw Object.assign(new Error(typeof json?.error==="string"?json.error:"Could not complete the request. Please try again."),{status:response.status});
   return json.data;
 }
 export async function getRetakeQuestions(subject: string,mode: RetakeMode): Promise<OpenQuestion[]> {
@@ -38,7 +39,8 @@ export async function getOwnPhotos(subject: string): Promise<OwnPhoto[]> {
   return data.photos;
 }
 export async function replaceOwnPhoto(subject: string,position: number,blob: Blob,current: ()=>boolean,signal?: AbortSignal): Promise<{acknowledged: boolean;photos: OwnPhoto[]|null;error: string|null}> {
-  let acknowledged=false;
+  const generation=authGeneration();
+  let acknowledged=false, confirming=false;
   try {
     if(![1,2,3].includes(position) || blob.type!=="image/jpeg")throw new Error("Choose a JPEG crop for a valid photo slot.");
     if(!current())throw new Error("Your session changed.");
@@ -49,10 +51,16 @@ export async function replaceOwnPhoto(subject: string,position: number,blob: Blo
     const uploaded=await fetch(allocation.uploadUrl,{method:"PUT",body:blob,headers:{"Content-Type":"image/jpeg"},credentials:"omit",referrerPolicy:"no-referrer",signal});
     if(!uploaded.ok)throw new Error("Photo upload failed. Please try again.");
     if(!current())throw new Error("Your session changed.");
+    confirming=true;
     const saved=await request(subject,`users/me/photos/${position}`,"PATCH",{s3Key:allocation.s3Key});
     dataFrom(saved.response,saved.json);acknowledged=true;
+    if(generation===authGeneration())invalidateYouPhotos(subject,generation);
     if(!current())throw new Error("Your session changed.");
-    const photos=await getOwnPhotos(subject);
+    const photos=await loadYouPhotos(subject,generation,()=>getOwnPhotos(subject));
+    if(!photos)throw new Error("Your session changed.");
     return {acknowledged,photos,error:null};
-  } catch(e){return {acknowledged,photos:null,error:acknowledged?"Photo saved, but pictures could not be refreshed. Refresh photos to check.":e instanceof Error?e.message:"Photo update could not be confirmed. Refresh photos before retrying."};}
+  } catch(e){
+    if(confirming&&!acknowledged&&generation===authGeneration())invalidateYouPhotos(subject,generation);
+    return {acknowledged,photos:null,error:acknowledged?"Photo saved, but pictures could not be refreshed. Refresh photos to check.":e instanceof Error?e.message:"Photo update could not be confirmed. Refresh photos before retrying."};
+  }
 }

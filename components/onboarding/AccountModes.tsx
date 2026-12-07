@@ -1,15 +1,24 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ActivationGuard } from "@/lib/activationGuard";
 import { accountMessage } from "@/lib/accountPresentation";
 import { useAuth } from "@/hooks/useAuth";
+import { useAccountGeneration } from "@/hooks/useAccountGeneration";
 import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
 import {
   validAccountProfile,
   type AccountProfile,
 } from "@/lib/accountSettings";
+import {
+  clearYouCache,
+  getCachedYouProfile,
+  loadYouProfile,
+  subscribeYouCache,
+  updateCachedYouAccount,
+  YouAccessError,
+} from "@/lib/youCache";
 import { AccountSettings } from "./AccountSettings";
 import Image from "next/image";
 import { avatarForHandle } from "@/lib/avatars";
@@ -20,8 +29,29 @@ import {
   resolveDatingStepRoute,
   startMode,
   verifyAvailableAccount,
-  type OnboardingStatus,
 } from "@/lib/onboarding";
+import type { OnboardingStatus } from "@/lib/onboarding";
+
+function hasMode(status: OnboardingStatus, mode: "dating" | "friends") {
+  return mode === "friends" ? status.friends.completed : status.onboardingStatus === "completed";
+}
+
+async function readProfile(subject: string) {
+  const [s, account] = await Promise.all([
+    getOnboardingStatus(),
+    cmGet<AccountProfile>("users/me"),
+  ]);
+  if (s.error || !s.data) {
+    throw Object.assign(new Error(s.error ?? "Could not verify your account."), {
+      status: s.status,
+    });
+  }
+  if (!validAccountProfile(account) || account.id !== subject || s.subject !== subject)
+    throw new YouAccessError("Could not verify your account.");
+  if (account.status === "suspended" || account.status === "deleted")
+    throw new YouAccessError("Your account is unavailable. Refresh your status or sign out.");
+  return { status: s.data, account };
+}
 export function AccountModes({
   mode,
   initialSubject,
@@ -34,10 +64,16 @@ export function AccountModes({
   const [signOutOpen, setSignOutOpen] = useState(false);
   const mounted = useRef(false);
 
-  const [status, setStatus] = useState<OnboardingStatus | null>(null),
-    [account, setAccount] = useState<AccountProfile | null>(null),
-    [subject, setSubject] = useState<string | null>(initialSubject),
-    [error, setError] = useState<string | null>(null),
+  const generation = useAccountGeneration(initialSubject);
+  const profile = useSyncExternalStore(
+    subscribeYouCache,
+    () => getCachedYouProfile(initialSubject, generation),
+    () => null,
+  );
+  const account = profile?.account;
+  const status = profile?.status;
+  const modeComplete = status && hasMode(status, mode);
+  const [error, setError] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0);
   const [settingsBusy, setSettingsBusy] = useState(false);
@@ -50,63 +86,57 @@ export function AccountModes({
     };
   }, [action]);
   const refresh = useCallback(
-    async (current: () => boolean) => {
+    async (current: () => boolean, force: boolean) => {
       try {
-        const [s, me] = await Promise.all([
-          getOnboardingStatus(),
-          cmGet<AccountProfile>("users/me"),
-        ]);
         if (!current()) return;
-        if (
-          s.error ||
-          !s.data ||
-          !s.subject ||
-          !validAccountProfile(me) ||
-          me.id !== s.subject ||
-          s.subject !== initialSubject
-        )
-          throw new Error(s.error ?? "Could not verify your account.");
-        if (
-          (mode === "friends" && !s.data.friends.completed) ||
-          (mode === "dating" && s.data.onboardingStatus !== "completed")
-        )
+        const cached = getCachedYouProfile(initialSubject, generation);
+        const result = await loadYouProfile(
+          initialSubject,
+          generation,
+          () => readProfile(initialSubject),
+          force || Boolean(cached && !hasMode(cached.status, mode)),
+        );
+        if (!current() || !result) return;
+        if (!hasMode(result.status, mode))
           throw new Error(
             "Your mode is not complete. Refresh or resume onboarding.",
           );
-        setStatus(s.data);
-        setSubject(s.subject);
-        setAccount(me);
         setError(null);
-        if (["active", "paused"].includes(me.status))
-          window.dispatchEvent(
-            new CustomEvent("cm-account-session-restored", {
-              detail: { subject: s.subject, generation: authGeneration() },
-            }),
-          );
+        window.dispatchEvent(
+          new CustomEvent("cm-account-session-restored", {
+            detail: { subject: initialSubject, generation },
+          }),
+        );
       } catch (e) {
         if (current()) {
-          setAccount(null);
-          setStatus(null);
           setError(
             e instanceof Error ? e.message : "Could not load your account.",
           );
         }
       }
     },
-    [initialSubject, mode],
+    [generation, initialSubject, mode],
   );
   useEffect(() => {
     let active = true;
-    const gen = authGeneration();
-    void Promise.resolve().then(() =>
-      refresh(() => active && gen === authGeneration()),
-    );
+    const current = () => active && generation === authGeneration();
+    const visible = () => {
+      if (document.visibilityState === "visible") void refresh(current, false);
+    };
+    void Promise.resolve().then(() => refresh(current, version > 0));
+    window.addEventListener("focus", visible);
+    window.addEventListener("online", visible);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
+      window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [refresh, version]);
+  }, [generation, refresh, version]);
   async function activate() {
-    if (busy || settingsBusy || !subject) return;
+    if (busy || settingsBusy || !modeComplete) return;
+    const subject = initialSubject;
     setError(null);
     const gen = authGeneration();
     const ticket = action.begin();
@@ -115,8 +145,7 @@ export function AccountModes({
     const unavailable = await verifyAvailableAccount(subject);
     if (!current()) return;
     if (unavailable) {
-      setAccount(null);
-      setStatus(null);
+      clearYouCache();
       setError(unavailable);
       setBusy(false);
       return;
@@ -124,8 +153,7 @@ export function AccountModes({
     const s = await getOnboardingStatus();
     if (!current()) return;
     if (s.error || !s.data || s.subject !== subject) {
-      setAccount(null);
-      setStatus(null);
+      clearYouCache();
       setError(s.error ?? "Your session changed. Please try again.");
       setBusy(false);
       return;
@@ -134,8 +162,7 @@ export function AccountModes({
       (mode === "friends" && !s.data.friends.completed) ||
       (mode === "dating" && s.data.onboardingStatus !== "completed")
     ) {
-      setAccount(null);
-      setStatus(null);
+      clearYouCache();
       setError(
         "Your mode is no longer complete. Refresh or resume onboarding.",
       );
@@ -167,8 +194,6 @@ export function AccountModes({
         : "/onboarding/friends/questions",
     );
   }
-  const restricted =
-    account && ["suspended", "deleted"].includes(account.status);
   const name =
     account?.displayHandle
       ?.split("-")
@@ -226,7 +251,7 @@ export function AccountModes({
             </h1>
           </header>
         )}
-        {account && status && !restricted && (
+        {account && modeComplete && (
           <>
             {profileNotice && account.pausedReason !== "inactivity_flags" && (
               <p>{profileNotice}</p>
@@ -241,26 +266,19 @@ export function AccountModes({
               busy={busy || settingsBusy}
               onBusyChange={setSettingsBusy}
               onSaved={(next) => {
-                setAccount(next);
+                updateCachedYouAccount(next, generation);
                 window.dispatchEvent(new Event("cm-account-updated"));
               }}
             />
           </>
         )}
-        {(error || restricted) && (
+        {error && (
           <div className="mt-6 space-y-4">
-            {restricted && (
-              <p>
-                Your account is unavailable. Refresh your status or sign out.
-              </p>
-            )}
             <button
               className="you-pill"
               disabled={settingsBusy}
               onClick={() => {
                 action.invalidate();
-                setStatus(null);
-                setAccount(null);
                 setError(null);
                 setVersion((v) => v + 1);
               }}

@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { authGeneration } from "@/lib/authLifecycle";
+import { useAccountGeneration } from "@/hooks/useAccountGeneration";
+import { getOwnPhotos, replaceOwnPhoto } from "@/lib/profileMedia";
 import {
-  getOwnPhotos,
-  replaceOwnPhoto,
-  type OwnPhoto,
-} from "@/lib/profileMedia";
+  getCachedYouPhotos,
+  getYouPhotosRefreshTime,
+  loadYouPhotos,
+  subscribeYouCache,
+} from "@/lib/youCache";
 import {
   retakeOwner,
   type RetakeMode,
@@ -102,9 +105,13 @@ export function OwnPhotos({
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
 }) {
-  const [photos, setPhotos] = useState<OwnPhoto[]>([]),
-    [loading, setLoading] = useState(true),
-    [version, setVersion] = useState(0),
+  const generation = useAccountGeneration(subject);
+  const photos = useSyncExternalStore(
+    subscribeYouCache,
+    () => getCachedYouPhotos(subject, generation),
+    () => null,
+  );
+  const [version, setVersion] = useState(0),
     [error, setError] = useState<string | null>(null),
     [message, setMessage] = useState<string | null>(null);
   const [candidate, setCandidate] = useState<{
@@ -133,28 +140,45 @@ export function OwnPhotos({
   }, []);
   useEffect(() => {
     let active = true;
-    const generation = authGeneration();
-    void Promise.resolve().then(async () => {
-      if (!active || generation !== authGeneration()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const current = () => active && generation === authGeneration();
+    const refresh = async (force = false) => {
+      if (!current() || running.current) return;
+      clearTimeout(timer);
       try {
-        const rows = await getOwnPhotos(subject);
-        if (active && generation === authGeneration()) {
-          setPhotos(rows);
+        const before = getCachedYouPhotos(subject, generation);
+        const rows = await loadYouPhotos(subject, generation, () => getOwnPhotos(subject), force);
+        if (!current() || !rows) return;
+        if (rows !== before || force) {
           setBroken([]);
           setError(null);
-          setLoading(false);
+        }
+        if (rows.length) {
+          const refreshAt = getYouPhotosRefreshTime(subject, generation);
+          clearTimeout(timer);
+          timer = setTimeout(visible, Math.max(1000, refreshAt - Date.now()));
         }
       } catch (e) {
-        if (active && generation === authGeneration()) {
+        if (current()) {
           setError(e instanceof Error ? e.message : "Could not load photos.");
-          setLoading(false);
         }
       }
-    });
+    };
+    const visible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void Promise.resolve().then(() => refresh(version > 0));
+    window.addEventListener("focus", visible);
+    window.addEventListener("online", visible);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
+      clearTimeout(timer);
+      window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [subject, version]);
+  }, [generation, subject, version]);
   async function update(blob: Blob, position: number) {
     if (running.current) return;
     running.current = true;
@@ -177,7 +201,6 @@ export function OwnPhotos({
     );
     if (!current()) return;
     if (result.photos) {
-      setPhotos(result.photos);
       setBroken([]);
       recovery.current = false;
     }
@@ -210,12 +233,12 @@ export function OwnPhotos({
           {editing ? "Done" : "Change"}
         </button>
       </div>
-      {loading ? (
+      {photos === null && !error ? (
         <p role="status">Loading photos…</p>
       ) : (
         <div className="grid grid-cols-3 gap-2.5">
           {([1, 2, 3] as const).map((position) => {
-            const photo = photos.find((p) => p.position === position);
+            const photo = photos?.find((p) => p.position === position);
             return (
               <button
                 key={position}
@@ -312,7 +335,6 @@ export function OwnPhotos({
             disabled={busy}
             onClick={() => {
               recovery.current = false;
-              setLoading(true);
               setVersion((v) => v + 1);
             }}
           >

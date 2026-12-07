@@ -5,8 +5,9 @@ import { sessionJson } from "./authLifecycle";
 export async function cmGet<T>(path: string): Promise<T> {
   const { response, json } = await sessionJson(`/api/cm/${path}`);
   if (!response.ok || !json?.success) {
-    throw new Error(
-      typeof json?.error === "string" ? json.error : "Something went wrong.",
+    throw Object.assign(
+      new Error(typeof json?.error === "string" ? json.error : "Something went wrong."),
+      { status: response.status },
     );
   }
   return json.data as T;

@@ -14,6 +14,7 @@ import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
 import { reconnectChatSocket, stopChatSocket, syncChatVisibility, suspendChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
 import {clearExploreData} from '@/lib/exploreStore';
+import {clearYouCache} from '@/lib/youCache';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -121,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { response, json } = await sessionJson("/api/auth/session");
       if (generation !== authGeneration()) return;
-      if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
+      if (response.status === 401 && json?.code === "SESSION_INVALID") { clearExploreData(); clearYouCache(); setIsAuthenticated(false); if (isProtectedPath(window.location.pathname)) window.dispatchEvent(new Event("cm-session-invalid")); }
       else if (response.ok && typeof json?.authenticated === "boolean") setIsAuthenticated(json.authenticated);
       else setSessionError(true);
     } catch { if (generation === authGeneration()) setSessionError(true); }

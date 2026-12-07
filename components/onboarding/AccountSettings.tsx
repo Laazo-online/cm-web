@@ -59,10 +59,7 @@ export function AccountSettings({
   const [lookingFor, setLookingFor] = useState<Gender[]>(
     account.lookingFor ?? [],
   );
-  const [minimum, setMinimum] = useState(
-      String(account.agePreferenceMin ?? 18),
-    ),
-    [maximum, setMaximum] = useState(String(account.agePreferenceMax ?? 30));
+  const [ageDraft, setAgeDraft] = useState<{ min: number; max: number } | null>(null);
   const [passwordOpen, setPasswordOpen] = useState(false),
     [currentPassword, setCurrentPassword] = useState(""),
     [newPassword, setNewPassword] = useState(""),
@@ -105,8 +102,7 @@ export function AccountSettings({
       if (result) {
         onSaved(result);
         setLookingFor(result.lookingFor ?? []);
-        setMinimum(String(result.agePreferenceMin ?? 18));
-        setMaximum(String(result.agePreferenceMax ?? 30));
+        setAgeDraft(null);
       }
       if (password) {
         clearSecrets();
@@ -153,16 +149,18 @@ export function AccountSettings({
     )
       router.replace("/login");
   }
+  const savedLooking = account.lookingFor ?? [];
+  const minimum = ageDraft?.min ?? account.agePreferenceMin ?? 18;
+  const maximum = ageDraft?.max ?? account.agePreferenceMax ?? 30;
   const draft = {
-    lookingFor,
-    agePreferenceMin: minimum.trim() ? Number(minimum) : NaN,
-    agePreferenceMax: maximum.trim() ? Number(maximum) : NaN,
+    lookingFor: lookingOpen ? lookingFor : savedLooking,
+    agePreferenceMin: minimum,
+    agePreferenceMax: maximum,
   };
   const invalidPreferences = preferencesError(draft);
   const dirty =
-    JSON.stringify(lookingFor) !== JSON.stringify(account.lookingFor ?? []) ||
-    Number(minimum) !== (account.agePreferenceMin ?? 18) ||
-    Number(maximum) !== (account.agePreferenceMax ?? 30);
+    minimum !== (account.agePreferenceMin ?? 18) ||
+    maximum !== (account.agePreferenceMax ?? 30);
   const notices = (
     <>
       {error && (
@@ -182,7 +180,6 @@ export function AccountSettings({
       )}
     </>
   );
-  const savedLooking = account.lookingFor ?? [];
   return (
     <>
       {!passwordOpen && !deleteOpen && !lookingOpen && notices}
@@ -254,14 +251,11 @@ export function AccountSettings({
                 <legend className="mb-4">Age range</legend>
                 <AgeRangeSlider
                   disabled={busy}
-                  min={Number(minimum)}
-                  max={Number(maximum)}
+                  min={minimum}
+                  max={maximum}
                   floor={Math.min(18, account.agePreferenceMin ?? 18)}
                   ceiling={Math.max(35, account.agePreferenceMax ?? 30)}
-                  onChange={(min, max) => {
-                    setMinimum(String(min));
-                    setMaximum(String(max));
-                  }}
+                  onChange={(min, max) => setAgeDraft({ min, max })}
                 />
                 {dirty && (
                   <button
