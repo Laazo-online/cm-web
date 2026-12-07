@@ -127,8 +127,8 @@ export function MessageList({
           {historyError}
         </p>
       )}
-      {pitchCard && <PitchCard pitch={pitchCard} />}
-      {intro}
+      {!nextCursor && pitchCard && <PitchCard pitch={pitchCard} />}
+      {!nextCursor && intro}
       <div className="flex flex-col gap-2.5">
         {messages
           .filter((m) => m.id !== hiddenMessageId)

@@ -16,7 +16,12 @@ export interface MessagePage {
 }
 
 export interface PitchCardData {
-  displayHandle: string;
+  displayHandle: string | null;
+  sharedHighlight?: {
+    question: string;
+    answer: string;
+    campusPercent: number | null;
+  } | null;
   pitch: string;
   funFact: string | null;
 }

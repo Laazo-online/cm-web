@@ -7,6 +7,7 @@ import { useFriendsViewer } from "./FriendsShell";
 import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendChat } from "@/hooks/useFriendChat";
 import { MessageList } from "@/components/chat/MessageList";
+import { PitchPanel } from "@/components/chat/PitchCard";
 import { Composer } from "@/components/chat/Composer";
 import type { Friendship } from "@/lib/friendsContracts";
 export function FriendChat({ id }: { id: string }) {
@@ -95,38 +96,36 @@ function Thread({
   const intro = (
     <section
       aria-label="How this friendship started"
-      className="mb-6 space-y-3 rounded-2xl border border-(--border-subtle) bg-(--fern-800) p-5 [overflow-wrap:anywhere]"
+      className="my-3.5 flex flex-col items-start [overflow-wrap:anywhere]"
     >
-      <h2 className="text-lg text-(--sand-300)">How this friendship started</h2>
-      {chat.pitchLoading && <p role="status">Loading Friends profileâ€¦</p>}
+      {chat.pitchLoading && <p role="status">Loading Friends profile…</p>}
       {chat.pitchError && <p role="alert">{chat.pitchError}</p>}
       {card ? (
-        <>
-          <h3 className="font-semibold">
-            {opening && !openedByMe
-              ? "Your Friends profile"
-              : "Their Friends profile"}
-          </h3>
-          <p className="whitespace-pre-wrap">{card.pitch}</p>
-          {card.questions?.map((q) => (
-            <div key={q.questionKey}>
-              <p className="text-sm text-(--smoke)">{q.questionText}</p>
-              <p className="whitespace-pre-wrap">{q.answerText}</p>
-            </div>
-          ))}
-          {card.funFact && <p>{card.funFact}</p>}
-        </>
+        <PitchPanel title={opening && !openedByMe ? "Your pitch" : "Their pitch"} pitch={card.pitch}>
+          {(Boolean(card.questions?.length) || card.funFact) && (
+            <details className="text-sm text-(--text-muted)">
+              <summary className="cursor-pointer">Profile details</summary>
+              {card.questions?.map((q) => (
+                <div key={q.questionKey} className="mt-3">
+                  <p>{q.questionText}</p>
+                  <p className="whitespace-pre-wrap text-(--text)">{q.answerText}</p>
+                </div>
+              ))}
+              {card.funFact && <p className="mt-3">{card.funFact}</p>}
+            </details>
+          )}
+        </PitchPanel>
       ) : (
         !chat.pitchLoading && <p>This profile card is unavailable.</p>
       )}
       {opening && (
-        <div className="rounded-xl border border-(--border-subtle) p-3">
-          <h3 className="font-semibold">
+        <div className={`relative max-w-[86%] self-end rounded-2xl rounded-br-sm border border-(--accent)/30 bg-[color-mix(in_srgb,var(--accent)_15%,var(--bg))] px-4 py-3 ${card ? "-mt-2" : ""}`}>
+          <h3 className="font-mono text-[10px] uppercase tracking-widest text-(--focus)">
             {openedByMe ? "You replied" : "They replied"}
           </h3>
-          <p className="whitespace-pre-wrap">{opening.content}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm text-(--text)">{opening.content}</p>
           <button
-            className="mt-2 underline"
+            className="mt-2 text-xs underline"
             onClick={() =>
               chat.setReplyTo({ ...opening, matchId: match.id, status: "sent" })
             }
@@ -136,7 +135,7 @@ function Thread({
         </div>
       )}
       <button
-        className="underline disabled:opacity-40"
+        className="mt-3 text-xs underline disabled:opacity-40"
         disabled={chat.pitchLoading || !enabled}
         onClick={chat.refreshPitch}
       >

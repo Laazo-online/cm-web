@@ -4,6 +4,8 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
+- **Local chat presentation follow-up (2026-12-08)** on `feature/web-match-pitch` from `feature/web-explore-follow-up`. Dating shows the saved shared answer with the pitch. Friends pairs the original pitch with the opening reply and keeps questionnaire answers in expandable profile details.
+
 - **Merged into `dev`:** WEB-000 workflow setup and all 14 implementation tasks WEB-001 through WEB-014 (PRs #9 through #23). GitHub confirms the latest merge, [PR #23](https://github.com/Laazo-online/cm-web/pull/23), at `9fb8194bebe55a913f6b4035ce9a3b0e3639789b` on 2026-12-04T16:16:39Z.
 - **Current delivery:** WEB-015 integration and parity QA is complete locally. [PR #24](https://github.com/Laazo-online/cm-web/pull/24) is open against `dev`.
 - **Next action:** Review and merge PR #24, then confirm the provider merge and record it in this ledger.
