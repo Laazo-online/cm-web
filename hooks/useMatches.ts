@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getChatSocket } from "@/lib/socket";
 import { authGeneration } from "@/lib/authLifecycle";
 import {
@@ -15,6 +15,10 @@ import { validMessage } from "@/lib/chatRecovery";
 import { newerPreview } from "@/lib/matchRecovery";
 import { getReadState, clearMatchRead } from "@/lib/readState";
 import { useAccountGeneration } from "./useAccountGeneration";
+import { matchPreviewCache } from "@/lib/pageCache";
+
+const NO_PREVIEWS: Record<string, MatchPreview> = {};
+const subscribeToNothing = () => () => {};
 
 export function useMatches(
   currentUserId: string,
@@ -26,12 +30,17 @@ export function useMatches(
   },
 ) {
   const generation = useAccountGeneration(currentUserId);
+  const retainedPreviews = useSyncExternalStore(
+    subscribeToNothing,
+    () => matchPreviewCache.read(currentUserId, generation),
+    () => undefined,
+  );
   const [account, setAccount] = useState(initial.me),
     [matches, setMatches] = useState(initial.matches);
   const [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null),
     [previewError, setPreviewError] = useState<string | null>(null);
-  const [previews, setPreviews] = useState<Record<string, MatchPreview>>({}),
+  const [livePreviews, setPreviews] = useState<Record<string, MatchPreview> | null>(null),
     [typing, setTyping] = useState<Record<string, boolean>>({}),
     [lastReadAt, setLastReadAt] = useState<Record<string, string>>({});
   const matchIds = useRef(initial.matches.map((m) => m.id)),
@@ -42,6 +51,11 @@ export function useMatches(
     again: boolean;
     revision: number;
   } | null>(null);
+  const previews = livePreviews ?? retainedPreviews ?? NO_PREVIEWS;
+  const previewRef = useRef(previews);
+  useEffect(() => {
+    previewRef.current = previews;
+  }, [previews]);
   const joinRooms = useCallback(() => {
     const socket = getChatSocket();
     if (!socket.connected || !lifetime.current?.current()) return;
@@ -69,17 +83,18 @@ export function useMatches(
             getMe(),
           ]);
           if (!owner.current()) return;
-          if (me.id !== currentUserId)
-            throw Error("Your session changed. Refresh your account.");
           if (revision !== owner.revision) {
             owner.again = true;
             continue;
           }
+          if (me.id !== currentUserId || !["active", "paused"].includes(me.status))
+            throw Object.assign(Error("Your account is unavailable. Refresh your account."), { status: 403 });
           setAccount(me);
           setMatches(page.matches);
           matchIds.current = page.matches.map((m) => m.id);
           joinRooms();
           setLastReadAt(getReadState(currentUserId));
+          const before = previewRef.current;
           const latest = await Promise.all(
             page.matches.map(async (match) => {
               try {
@@ -105,20 +120,33 @@ export function useMatches(
             setPreviewError(
               "Some message previews could not be refreshed. Unread indicators may be out of date.",
             );
-          setPreviews((previous) => {
+          setPreviews((live) => {
+            const previous = live ?? before;
             const next = { ...previous };
-            for (const row of latest)
-              if (row.message && matchIds.current.includes(row.id))
+            for (const row of latest) {
+              if (!matchIds.current.includes(row.id)) continue;
+              if (row.message)
                 next[row.id] = newerPreview(next[row.id], row.message);
+              else if (!row.failed && next[row.id] === before[row.id])
+                delete next[row.id];
+            }
             for (const id of Object.keys(next))
               if (!matchIds.current.includes(id)) delete next[id];
             return next;
           });
         } catch (err) {
-          if (owner.current())
+          if (owner.current() && revision === owner.revision) {
+            if (err instanceof Error && "status" in err &&
+              [401, 403, 404, 409].includes(Number(err.status))) {
+              matchPreviewCache.clear();
+              matchIds.current = [];
+              setMatches([]);
+              setPreviews(NO_PREVIEWS);
+            }
             setError(
               err instanceof Error ? err.message : "Could not load matches.",
             );
+          }
         }
       } while (owner.current() && owner.again);
     } finally {
@@ -165,10 +193,13 @@ export function useMatches(
         !validMessage(payload, matchId)
       )
         return;
-      setPreviews((prev) => ({
-        ...prev,
-        [matchId]: newerPreview(prev[matchId], payload),
-      }));
+      setPreviews((live) => {
+        const prev = live ?? previewRef.current;
+        return {
+          ...prev,
+          [matchId]: newerPreview(prev[matchId], payload),
+        };
+      });
       if (payload.senderUserId !== currentUserId) {
         const timer = timers.get(matchId);
         if (timer) clearTimeout(timer);
@@ -221,7 +252,8 @@ export function useMatches(
         (id) => id !== payload.matchId,
       );
       setMatches((prev) => prev.filter((m) => m.id !== payload.matchId));
-      setPreviews((prev) => {
+      setPreviews((live) => {
+        const prev = live ?? previewRef.current;
         const next = { ...prev };
         delete next[payload.matchId];
         return next;
@@ -244,6 +276,9 @@ export function useMatches(
     const read = () => {
       if (owner.current()) setLastReadAt(getReadState(currentUserId));
     };
+    const catchUp = window.setInterval(() => {
+      if (navigator.onLine && !owner.flight) refresh();
+    }, 60_000);
     socket.on("connect", connected);
     socket.on("disconnect", disconnected);
     socket.on("match:found", found);
@@ -254,6 +289,7 @@ export function useMatches(
     socket.on("match:ended", ended);
     window.addEventListener("cm-account-updated", refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("cm-chat-seen", read);
     window.addEventListener("storage", read);
@@ -261,6 +297,7 @@ export function useMatches(
     void load();
     return () => {
       active = false;
+      window.clearInterval(catchUp);
       owner.again = false;
       socket.off("connect", connected);
       socket.off("disconnect", disconnected);
@@ -272,6 +309,7 @@ export function useMatches(
       socket.off("match:ended", ended);
       window.removeEventListener("cm-account-updated", refresh);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("cm-chat-seen", read);
       window.removeEventListener("storage", read);
@@ -279,6 +317,10 @@ export function useMatches(
       timers.clear();
     };
   }, [currentUserId, generation, joinRooms, load]);
+  useEffect(() => {
+    if (!livePreviews || generation !== authGeneration()) return;
+    matchPreviewCache.write(currentUserId, generation, livePreviews);
+  }, [currentUserId, generation, livePreviews]);
   const unread = useMemo(() => {
     const result: Record<string, boolean> = {};
     for (const match of matches) {

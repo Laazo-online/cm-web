@@ -32,17 +32,20 @@ interface Dependencies {
   now?: () => number;
   schedule?: (fn: () => void, delay: number) => Timer;
   cancel?: (timer: Timer) => void;
+  remember?: (data: FriendsList) => void;
+  forget?: () => void;
 }
+const initialFriendsBoard: FriendsBoardState = {
+  data: null,
+  loading: false,
+  error: null,
+  verified: false,
+  restricted: false,
+  action: { kind: "idle" },
+  retryAllowed: false,
+};
 export class FriendsBoardOwner {
-  private state: FriendsBoardState = {
-    data: null,
-    loading: false,
-    error: null,
-    verified: false,
-    restricted: false,
-    action: { kind: "idle" },
-    retryAllowed: false,
-  };
+  private state = initialFriendsBoard;
   private listeners = new Set<() => void>();
   private current = () => false;
   private lifetime = 0;
@@ -57,12 +60,15 @@ export class FriendsBoardOwner {
   constructor(
     private subject: string,
     private deps: Dependencies,
+    cached?: FriendsList,
   ) {
     this.now = deps.now ?? (() => Date.now());
     this.schedule = deps.schedule ?? ((fn, delay) => setTimeout(fn, delay));
     this.cancel = deps.cancel ?? ((timer) => clearTimeout(timer));
+    if (cached) this.state = { ...this.state, data: this.prepare(cached) };
   }
   snapshot = () => this.state;
+  serverSnapshot = () => initialFriendsBoard;
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
     return () => {
@@ -80,7 +86,11 @@ export class FriendsBoardOwner {
   start(current: () => boolean) {
     const life = ++this.lifetime;
     this.current = current;
-    this.update({ verified: false });
+    this.update({
+      verified: false,
+      data: this.state.data && this.prepare(this.state.data),
+    });
+    this.scheduleExpiry();
     return () => {
       if (this.lifetime !== life) return;
       ++this.lifetime;
@@ -206,6 +216,8 @@ export class FriendsBoardOwner {
             action,
             retryAllowed,
           });
+          if (action.kind !== "pending" && action.kind !== "uncertain")
+            this.deps.remember?.(data);
           this.scheduleExpiry();
         } catch (error) {
           if (alive()) {
@@ -216,6 +228,7 @@ export class FriendsBoardOwner {
             }
             const status = (error as { status?: number })?.status,
               restricted = [401, 403, 409].includes(status ?? 0);
+            if (restricted) this.deps.forget?.();
             this.update({
               error:
                 error instanceof Error
@@ -240,11 +253,27 @@ export class FriendsBoardOwner {
   };
   invalidate = () => {
     if (!this.current()) return;
+    this.deps.forget?.();
     ++this.revision;
     void this.refresh(false);
   };
+  remove = (id: string) => {
+    if (!this.current()) return;
+    const data = this.state.data;
+    if (data) {
+      this.update({
+        data: {
+          ...data,
+          matches: data.matches.filter((row) => row.id !== id),
+          pendingRequests: data.pendingRequests.filter((row) => row.id !== id),
+        },
+      });
+    }
+    this.invalidate();
+  };
   revoke = () => {
     if (!this.current()) return;
+    this.deps.forget?.();
     ++this.revision;
     this.update({data:null,verified:false,restricted:true,error:'Your Friends data is unavailable. Refresh to verify your account.',retryAllowed:false});
   };
@@ -283,6 +312,7 @@ export class FriendsBoardOwner {
       return;
     }
     const alive = this.capture();
+    this.deps.forget?.();
     ++this.revision;
     this.update({
       action: { kind: "pending", id, operation },

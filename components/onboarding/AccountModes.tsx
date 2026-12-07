@@ -123,12 +123,16 @@ export function AccountModes({
     const visible = () => {
       if (document.visibilityState === "visible") void refresh(current, false);
     };
+    const catchUp = window.setInterval(() => {
+      if (navigator.onLine) visible();
+    }, 60_000);
     void Promise.resolve().then(() => refresh(current, version > 0));
     window.addEventListener("focus", visible);
     window.addEventListener("online", visible);
     document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
+      window.clearInterval(catchUp);
       window.removeEventListener("focus", visible);
       window.removeEventListener("online", visible);
       document.removeEventListener("visibilitychange", visible);

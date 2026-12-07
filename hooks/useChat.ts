@@ -44,15 +44,22 @@ export function useChat(
       if (current() && document.visibilityState === "visible") {
         if (!getChatSocket().connected) reconnectChatSocket();
         else if (!owner.snapshot().canSend) owner.join();
-        else void owner.sync();
+        void owner.sync();
       }
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
+    const catchUp = window.setInterval(() => {
+      if (navigator.onLine && !owner.snapshot().syncing && !getChatSocket().connected)
+        refresh();
+    }, 60_000);
     return () => {
       stop();
       active = false;
+      window.clearInterval(catchUp);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [owner, generation]);

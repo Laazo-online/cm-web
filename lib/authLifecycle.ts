@@ -1,5 +1,6 @@
 import { clearActivityData } from "./activity";
 import { clearYouCache } from "./youCache";
+import { clearPageCaches } from "./pageCache";
 let generation = 0;
 let owner: number | null = null;
 const active = new Map<AbortController, Promise<void>>();
@@ -7,7 +8,7 @@ export function isProtectedPath(pathname: string) { return pathname === "/welcom
 export function authGeneration() { return generation; }
 export async function beginAuthTransition(): Promise<number | null> {
   if (owner !== null) return null;
-  const ticket = ++generation; owner = ticket; clearActivityData(); clearYouCache();
+  const ticket = ++generation; owner = ticket; clearActivityData(); clearYouCache(); clearPageCaches();
   const pending = [...active.values()]; for (const controller of active.keys()) controller.abort();
   await Promise.allSettled(pending); return owner === ticket ? ticket : null;
 }

@@ -26,6 +26,9 @@ export function useExplore(subject: string) {
     const visible = () => {
       if (document.visibilityState === "visible") refresh();
     };
+    const catchUp = window.setInterval(() => {
+      if (navigator.onLine && !owner.snapshot().checking) visible();
+    }, 60_000);
     const event = (p: unknown) => {
       if (
         p &&
@@ -38,6 +41,7 @@ export function useExplore(subject: string) {
     socket.on("friend_match:updated", event);
     socket.on("friend_request:received", event);
     window.addEventListener("focus", visible);
+    window.addEventListener("online", visible);
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("cm-account-updated", refresh);
     void Promise.resolve().then(() => {
@@ -46,10 +50,12 @@ export function useExplore(subject: string) {
     return () => {
       stop();
       active = false;
+      window.clearInterval(catchUp);
       socket.off("connect", refresh);
       socket.off("friend_match:updated", event);
       socket.off("friend_request:received", event);
       window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible);
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("cm-account-updated", refresh);
     };

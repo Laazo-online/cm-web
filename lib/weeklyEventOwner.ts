@@ -39,21 +39,24 @@ interface Dependencies {
   now?: () => number;
   schedule?: (fn: () => void, delay: number) => Timer;
   cancel?: (timer: Timer) => void;
+  remember?: (data: WeeklyStatus) => void;
+  forget?: () => void;
 }
+const initialWeeklySnapshot: WeeklySnapshot = {
+  data: null,
+  verified: false,
+  loading: false,
+  error: null,
+  restricted: false,
+  action: { kind: "idle" },
+  retryAllowed: false,
+  results: [],
+  resultsLoading: false,
+  resultsVerified: false,
+  resultsError: null,
+};
 export class WeeklyEventOwner {
-  private state: WeeklySnapshot = {
-    data: null,
-    verified: false,
-    loading: false,
-    error: null,
-    restricted: false,
-    action: { kind: "idle" },
-    retryAllowed: false,
-    results: [],
-    resultsLoading: false,
-    resultsVerified: false,
-    resultsError: null,
-  };
+  private state = initialWeeklySnapshot;
   private listeners = new Set<() => void>();
   private current = () => false;
   private life = 0;
@@ -68,12 +71,14 @@ export class WeeklyEventOwner {
   private now: () => number;
   private schedule: NonNullable<Dependencies["schedule"]>;
   private cancel: NonNullable<Dependencies["cancel"]>;
-  constructor(private deps: Dependencies) {
+  constructor(private deps: Dependencies, cached?: WeeklyStatus) {
     this.now = deps.now ?? (() => Date.now());
     this.schedule = deps.schedule ?? ((fn, delay) => setTimeout(fn, delay));
     this.cancel = deps.cancel ?? ((timer) => clearTimeout(timer));
+    if (cached) this.state = { ...this.state, data: cached };
   }
   snapshot = () => this.state;
+  serverSnapshot = () => initialWeeklySnapshot;
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
     return () => {
@@ -88,10 +93,11 @@ export class WeeklyEventOwner {
     const life = this.life;
     return () => life === this.life && this.current();
   }
-  start(current: () => boolean) {
+  start(current: () => boolean, cached?: WeeklyStatus) {
     const life = ++this.life;
     this.current = current;
-    this.update({ verified: false });
+    this.update({ data: cached ?? this.state.data, verified: false });
+    this.clock();
     return () => {
       if (this.life !== life) return;
       ++this.life;
@@ -117,6 +123,7 @@ export class WeeklyEventOwner {
   }
   private deny(error: unknown) {
     if ([401, 403, 409].includes((error as { status?: number })?.status ?? 0)) {
+      this.deps.forget?.();
       ++this.revision;
       ++this.resultRevision;
       if (this.timer) this.cancel(this.timer);
@@ -139,7 +146,7 @@ export class WeeklyEventOwner {
     this.timer = undefined;
     const w = this.state.data?.week;
     if (!w) return;
-    const at = [w.closesAt, w.revealAt]
+    const at = [w.opensAt, w.closesAt, w.revealAt]
       .map(Date.parse)
       .filter((t) => t > this.now());
     if (!at.length) return;
@@ -148,6 +155,7 @@ export class WeeklyEventOwner {
       () => {
         if (!alive()) return;
         this.timer = undefined;
+        this.update({ data: null, results: [] });
         this.invalidate();
       },
       Math.max(25, Math.min(Math.min(...at) - this.now() + 25, 2147483647)),
@@ -226,6 +234,8 @@ export class WeeklyEventOwner {
             } else retryAllowed = true;
           }
           this.apply(value);
+          if (action.kind !== "pending" && action.kind !== "uncertain")
+            this.deps.remember?.(this.state.data!);
           this.update({ action, retryAllowed });
         } catch (error) {
           if (alive()) {
@@ -257,6 +267,7 @@ export class WeeklyEventOwner {
   };
   invalidate = () => {
     if (!this.current()) return;
+    this.deps.forget?.();
     ++this.revision;
     ++this.resultRevision;
     this.update({ verified: false, resultsVerified: false });
@@ -353,6 +364,7 @@ export class WeeklyEventOwner {
       return;
     const weekId = s.data!.week!.id,
       alive = this.capture();
+    this.deps.forget?.();
     ++this.revision;
     this.update({
       action: {

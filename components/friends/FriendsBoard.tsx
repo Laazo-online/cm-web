@@ -128,7 +128,7 @@ function AvailableBoard({
       selected && !selected.request
         ? state.data?.matches.find((m) => m.id === selected.id)
         : undefined;
-  const item = request ?? friendship,
+  const item = state.verified ? (request ?? friendship) : undefined,
     person = request?.sender ?? friendship?.otherParticipant,
     action = state.action;
   const disabled = (operation: FriendAction) =>

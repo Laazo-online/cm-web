@@ -72,6 +72,7 @@ export interface ChatSocket {
 type Timer = ReturnType<typeof setTimeout>;
 interface Dependencies {
   onReadError?: (error: unknown) => void;
+  rememberPage?: (page: { messages: Message[]; nextCursor: string | null }) => void;
   fetchPage: (options: {
     since?: string;
     cursor?: string;
@@ -104,14 +105,14 @@ export class ChatController {
   constructor(
     private matchId: string,
     private userId: string,
-    initial: { messages: Message[]; nextCursor: string | null },
+    initial: { messages: Message[]; nextCursor: string | null; verified?: boolean },
     private deps: Dependencies,
   ) {
     const messages = mergeMessages(
       [],
       initial.messages.filter((m) => validMessage(m, matchId)),
     );
-    this.baseline = messages.at(-1) ?? null;
+    this.baseline = initial.verified === false ? null : (messages.at(-1) ?? null);
     this.state = {
       messages,
       nextCursor: initial.nextCursor,
@@ -366,6 +367,10 @@ export class ChatController {
               ),
               nextCursor: page.nextCursor ?? null,
               historyError: null,
+            });
+            this.deps.rememberPage?.({
+              messages: page.messages,
+              nextCursor: page.nextCursor ?? null,
             });
           } else
             this.update({

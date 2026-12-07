@@ -1,7 +1,8 @@
 import { AccountModes } from "@/components/onboarding/AccountModes";
 import { getValidAccessToken } from "@/lib/server/session";
 import { AccountError } from "@/components/onboarding/AccountError";
-import { CmServerError, cmServerAuthedRequest } from "@/lib/server/cmServer";
+import { CmServerError } from "@/lib/server/cmServer";
+import { getDatingViewer } from "@/lib/server/datingGate";
 import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import { redirect } from "next/navigation";
 export default async function ProfilePage() {
@@ -9,10 +10,7 @@ export default async function ProfilePage() {
   if (!accessToken) redirect("/login");
   let me: { id: string };
   try {
-    me = await cmServerAuthedRequest("/users/me", {
-      method: "GET",
-      accessToken,
-    });
+    me = await getDatingViewer(accessToken);
   } catch (err) {
     if (err instanceof CmServerError && err.status !== 401)
       return <AccountError message={err.message} />;

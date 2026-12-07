@@ -49,7 +49,10 @@ export function ActivityHints({
           {activity.error}
         </p>
       )}
-      {full && !activity.rows.length && (
+      {full && available && !activity.verified && !activity.error && (
+        <p role="status" className="mt-3">Checking recent updates…</p>
+      )}
+      {full && activity.verified && !activity.rows.length && (
         <p className="mt-3">
           No recent in-page updates. Open your lists below to check current
           activity.

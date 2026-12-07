@@ -8,7 +8,7 @@ import {
   resolveOnboardingRoute,
   type OnboardingStatus,
 } from "@/lib/onboarding";
-import { getDatingGateStatus } from "@/lib/server/datingGate";
+import { getDatingGateStatus, getDatingViewer } from "@/lib/server/datingGate";
 import type { Me, MatchListItem } from "@/lib/matchesApi";
 
 export default async function MatchesLayout({
@@ -32,7 +32,7 @@ export default async function MatchesLayout({
   let matchesPage: { matches: MatchListItem[]; nextCursor: string | null };
   try {
     [me, matchesPage] = await Promise.all([
-      cmServerAuthedRequest<Me>("/users/me", { method: "GET", accessToken }),
+      getDatingViewer(accessToken),
       cmServerAuthedRequest<{
         matches: MatchListItem[];
         nextCursor: string | null;

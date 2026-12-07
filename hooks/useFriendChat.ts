@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { authGeneration } from "@/lib/authLifecycle";
 import { getChatSocket, reconnectChatSocket } from "@/lib/socket";
 import { ChatController, type ChatMessage } from "@/lib/chatRecovery";
@@ -12,6 +12,11 @@ import {
 import { buildReplyContent } from "@/lib/chatReply";
 import { markRead } from "@/lib/readState";
 import { useAccountGeneration } from "./useAccountGeneration";
+import { clearFriendThread, friendHistoryCache, friendPitchCache } from "@/lib/pageCache";
+
+function isThreadDenied(status: number | undefined) {
+  return [401, 403, 404, 409].includes(status ?? 0);
+}
 export function useFriendChat(
   subject: string,
   id: string,
@@ -20,21 +25,26 @@ export function useFriendChat(
   invalidate: () => void,
 ) {
   const generation = useAccountGeneration(subject);
-  const [owner] = useState(
-    () =>
-      new ChatController(
+  const owner = useMemo(
+    () => {
+      const saved = typeof window === "undefined" ? undefined : friendHistoryCache.read(subject, generation, id);
+      return new ChatController(
         id,
         subject,
-        { messages: [], nextCursor: null },
+        saved ? { ...saved, verified: false } : { messages: [], nextCursor: null },
         {
           fetchPage: (opts) => getFriendMessages(subject, id, opts),
+          rememberPage: (page) => friendHistoryCache.write(subject, generation, page, id),
           onReadError: (e) => {
             const status = (e as { status?: number })?.status;
+            if (isThreadDenied(status)) clearFriendThread(id);
             if ([401, 403, 409].includes(status ?? 0)) revoke();
             else if (status === 404) invalidate();
           },
         },
-      ),
+      );
+    },
+    [subject, generation, id, revoke, invalidate],
   );
   const state = useSyncExternalStore(
     owner.subscribe,
@@ -43,7 +53,9 @@ export function useFriendChat(
   );
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null),
     [sendError, setSendError] = useState<string | null>(null);
-  const [pitch, setPitch] = useState<FriendPitch | null>(null),
+  const [pitch, setPitch] = useState<FriendPitch | null>(
+    () => typeof window === "undefined" ? null : friendPitchCache.read(subject, generation, id) ?? null,
+  ),
     [pitchError, setPitchError] = useState<string | null>(null),
     [pitchLoading, setPitchLoading] = useState(false),
     [pitchVersion, setPitchVersion] = useState(0);
@@ -60,32 +72,48 @@ export function useFriendChat(
       void owner.sync();
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
+    const catchUp = window.setInterval(() => {
+      if (navigator.onLine && !owner.snapshot().syncing && !getChatSocket().connected)
+        refresh();
+    }, 60_000);
     void Promise.resolve().then(() => {
       if (current()) void owner.sync();
     });
     return () => {
       stop();
       active = false;
+      window.clearInterval(catchUp);
       adapter.dispose();
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [enabled, generation, id, subject, owner]);
   useEffect(() => {
     if (!enabled || generation !== authGeneration()) return;
     let active = true;
+    let pending = false;
     const current = () => active && generation === authGeneration();
-    void Promise.resolve().then(async () => {
-      if (!current()) return;
-      setPitchLoading(true);
+    const read = async () => {
+      if (!current() || pending) return;
+      pending = true;
+      setPitchLoading(friendPitchCache.read(subject, generation, id) === undefined);
       setPitchError(null);
       try {
         const value = await getFriendPitch(subject, id);
-        if (current()) setPitch(value);
+        if (current()) {
+          friendPitchCache.write(subject, generation, value, id);
+          setPitch(value);
+        }
       } catch (e) {
         if (current()) {
           const status = (e as { status?: number })?.status;
+          if (isThreadDenied(status)) {
+            clearFriendThread(id);
+            setPitch(null);
+          }
           if ([401, 403, 409].includes(status ?? 0)) revoke();
           else if (status === 404) invalidate();
           setPitchError(
@@ -95,11 +123,23 @@ export function useFriendChat(
           );
         }
       } finally {
+        pending = false;
         if (current()) setPitchLoading(false);
       }
-    });
+    };
+    const visible = () => {
+      if (document.visibilityState === "visible" &&
+        friendPitchCache.read(subject, generation, id) === undefined) void read();
+    };
+    void Promise.resolve().then(read);
+    window.addEventListener("focus", visible);
+    window.addEventListener("online", visible);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
+      window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, [enabled, generation, id, subject, pitchVersion, revoke, invalidate]);
   const sendMessage = (text: string) => {
@@ -142,8 +182,9 @@ export function useFriendChat(
   };
   return {
     ...state,
+    messages: enabled ? state.messages : [],
     canSend: enabled && state.canSend,
-    pitch,
+    pitch: enabled ? pitch : null,
     pitchError,
     pitchLoading,
     refreshPitch: () => setPitchVersion((v) => v + 1),

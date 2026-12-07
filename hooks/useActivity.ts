@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { usePathname } from "next/navigation";
-import { activityStore, notificationFromEvent } from "@/lib/activity";
+import { activityStore, notificationFromEvent, type ActivityRow } from "@/lib/activity";
 import { authGeneration } from "@/lib/authLifecycle";
 import { cmGet } from "@/lib/cmClient";
 import { getChatSocket } from "@/lib/socket";
@@ -22,6 +22,7 @@ const events = [
   "event:match_found",
   "event:no_match",
 ];
+const emptyRows: ActivityRow[] = [];
 export function useActivity(subject: string, available = true) {
   const generation = useAccountGeneration(subject),
     pathname = usePathname(),
@@ -32,7 +33,7 @@ export function useActivity(subject: string, available = true) {
   const rows = useSyncExternalStore(
       store.subscribe,
       store.snapshot,
-      store.snapshot,
+      () => emptyRows,
     ),
     [access, setAccess] = useState({
       verified: false,
@@ -61,7 +62,6 @@ export function useActivity(subject: string, available = true) {
         return;
       const version = ++revision;
       allowed = false;
-      setAccess({ verified: false, error: null });
       try {
         const me = await cmGet<{ id: string; status: string }>("users/me");
         if (!current() || version !== revision) return;
@@ -151,6 +151,7 @@ export function useActivity(subject: string, available = true) {
     socket.on("match:ended", ended);
     socket.on("connect", verify);
     window.addEventListener("focus", visible);
+    window.addEventListener("online", visible);
     window.addEventListener("pageshow", visible);
     window.addEventListener("pagehide", pageHidden);
     document.addEventListener("visibilitychange", visible);
@@ -167,6 +168,7 @@ export function useActivity(subject: string, available = true) {
       socket.off("disconnect", disconnected);
       socket.off("match:ended", ended);
       window.removeEventListener("focus", visible);
+      window.removeEventListener("online", visible);
       window.removeEventListener("pageshow", visible);
       window.removeEventListener("pagehide", pageHidden);
       document.removeEventListener("visibilitychange", visible);

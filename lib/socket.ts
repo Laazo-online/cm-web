@@ -2,6 +2,7 @@
 import { io, type Socket } from "socket.io-client";
 import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
+import { clearFriendThread, friendHistoryCache, friendsListCache, matchPreviewCache, weeklyStatusCache } from "./pageCache";
 const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 const eligibility = new SocketEligibility();
 function enterSocket() { if (typeof document !== "undefined") eligibility.setVisible(document.visibilityState !== "hidden"); const release = eligibility.enter(); reconnectChatSocket(); return () => { release(); if (!eligibility.allowed()) stopChatSocket(); }; }
@@ -29,6 +30,22 @@ export function getChatSocket(): Socket {
       } catch { if (captured === epoch && generation === authGeneration()) { tokenFailed = true; socket?.disconnect(); unavailable(); } }
     } });
     socket.on("connect", () => { retryUsed = false; window.dispatchEvent(new Event("cm-socket-connected")); });
+    socket.on("friend_request:received", () => friendsListCache.clear());
+    socket.on("friend_match:updated", (payload: { friendMatchId?: string } | null) => {
+      friendsListCache.clear();
+      if (payload?.friendMatchId) clearFriendThread(payload.friendMatchId);
+    });
+    socket.on("friend_message:new", (payload: { friendMatchId?: string } | null) => {
+      friendsListCache.clear();
+      if (payload?.friendMatchId) friendHistoryCache.delete(payload.friendMatchId);
+    });
+    socket.on("match:ended", () => {
+      matchPreviewCache.clear();
+      weeklyStatusCache.clear();
+    });
+    socket.on("message:new", () => matchPreviewCache.clear());
+    socket.on("event:match_found", () => weeklyStatusCache.clear());
+    socket.on("event:no_match", () => weeklyStatusCache.clear());
     socket.on("connect_error", (err: Error & { data?: { code?: string } }) => {
       if (!eligibility.allowed()) { socket?.disconnect(); return; }
       if (err.data?.code === "AUTH_ERROR" && !tokenFailed && !retryUsed) { retryUsed = true; forceNext = true; socket?.connect(); }
