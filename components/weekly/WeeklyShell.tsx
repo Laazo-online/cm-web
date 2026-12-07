@@ -81,7 +81,7 @@ function AvailableWeekly({
   viewer: WeeklyViewer;
   children: ReactNode;
 }) {
-  const state = useWeeklyEvent(viewer.id, true);
+  const state = useWeeklyEvent(viewer.id);
   return (
     <Context.Provider value={{ ...state, viewer }}>{children}</Context.Provider>
   );

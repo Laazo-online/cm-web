@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { authGeneration } from "@/lib/authLifecycle";
+import { usePathname } from "next/navigation";
 import { getChatSocket } from "@/lib/socket";
 import {
   getWeeklyStatus,
@@ -15,6 +16,7 @@ export function useWeeklyEvent(
   subject: string,
   resultsEnabled = false,
 ) {
+  const questionsOpen = usePathname() === "/weekly-event/questions";
   const generation = useAccountGeneration(subject),
     owner = useMemo(
       () =>
@@ -44,8 +46,11 @@ export function useWeeklyEvent(
     const refresh = () => {
         if (current()) owner.invalidate();
       },
+      revalidate = () => {
+        if (current() && !owner.snapshot().loading) void owner.refresh(false);
+      },
       visible = () => {
-        if (document.visibilityState === "visible") refresh();
+        if (document.visibilityState === "visible") revalidate();
       };
     const catchUp = window.setInterval(() => {
       if (navigator.onLine && !owner.snapshot().loading) visible();
@@ -66,7 +71,7 @@ export function useWeeklyEvent(
       )
         refresh();
     };
-    socket.on("connect", refresh);
+    socket.on("connect", revalidate);
     socket.on("event:match_found", event);
     socket.on("event:no_match", event);
     socket.on("match:ended", ended);
@@ -75,13 +80,13 @@ export function useWeeklyEvent(
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("cm-account-updated", refresh);
     void Promise.resolve().then(() => {
-      if (current()) void owner.refresh(false);
+      if (current() && !weeklyStatusCache.read(subject, generation)) revalidate();
     });
     return () => {
       stop();
       active = false;
       window.clearInterval(catchUp);
-      socket.off("connect", refresh);
+      socket.off("connect", revalidate);
       socket.off("event:match_found", event);
       socket.off("event:no_match", event);
       socket.off("match:ended", ended);
@@ -91,5 +96,10 @@ export function useWeeklyEvent(
       window.removeEventListener("cm-account-updated", refresh);
     };
   }, [generation, owner, subject]);
+  useEffect(() => {
+    if (questionsOpen && !owner.snapshot().verified && !owner.snapshot().loading) {
+      void owner.refresh(false);
+    }
+  }, [questionsOpen, owner]);
   return { ...state, owner };
 }

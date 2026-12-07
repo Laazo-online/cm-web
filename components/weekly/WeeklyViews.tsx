@@ -1,32 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ReturnLink } from "@/components/ReturnLink";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useWeeklyContext } from "./WeeklyShell";
 import { canAnswerWeek, type WeeklyState } from "@/lib/weeklyEventContracts";
-import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 const button =
   "rounded-full border border-(--border-subtle) px-5 py-3 disabled:opacity-40 focus-visible:outline-2";
 const page =
   "mx-auto w-full max-w-[600px] px-6 pt-3 pb-8 text-(--text) [overflow-wrap:anywhere]";
 const primary =
   "mt-8 flex min-h-14 w-full items-center justify-center rounded-full bg-(--accent) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-50";
-
-function EventHeader({ progress }: { progress?: string }) {
-  return (
-    <header className="flex items-center justify-between">
-      <span className="font-mono text-[11px] tracking-wider text-(--text-muted)">
-        {progress}
-      </span>
-      <Link
-        href="/matches"
-        aria-label="Close weekly event"
-        className="grid size-11 place-items-center rounded-full text-(--text-muted) hover:bg-(--surface)"
-      >
-        <XIcon size={26} />
-      </Link>
-    </header>
-  );
-}
 
 function revealDay(value: string | undefined) {
   return value
@@ -105,8 +89,6 @@ function AccountNote() {
 export function WeeklyOverview() {
   const s = useWeeklyContext(),
     data = s.data;
-  const activeMatch =
-    s.verified && s.resultsVerified ? s.results[0] : undefined;
   const day = revealDay(data?.week?.revealAt);
   const labels: Record<WeeklyState, string> = {
     not_started: "Start",
@@ -121,14 +103,13 @@ export function WeeklyOverview() {
   };
   return (
     <main className={page}>
-      <EventHeader />
       <div className="pt-10">
         <h1 className="text-[44px] leading-[48px] tracking-[-1px]">
           Weekly Event
         </h1>
         {data?.week && (
-          <p className="mt-3 font-mono text-sm tracking-[1.6px] text-(--accent) uppercase">
-            {data.week.theme}
+          <p className="mt-3 font-mono text-sm tracking-[1.6px] text-(--text-muted) uppercase">
+            <span className="text-(--accent)">Theme</span> - {data.week.theme}
           </p>
         )}
         <Feedback />
@@ -162,20 +143,12 @@ export function WeeklyOverview() {
                 join again.
               </p>
             )}
-            {canAnswerWeek(data) && s.verified ? (
-              <Link className={primary} href="/weekly-event/questions">
+            {canAnswerWeek(data) ? (
+              <Link replace className={primary} href="/weekly-event/questions">
                 {labels[data.state]}
               </Link>
-            ) : activeMatch ? (
-              <Link
-                className={primary}
-                href={`/matches/${activeMatch.id}?from=event`}
-              >
-                {data.state === "matched" ||
-                data.state === "has_active_event_match"
-                  ? labels[data.state]
-                  : "Open event chat"}
-              </Link>
+            ) : data.state === "matched" || data.state === "has_active_event_match" ? (
+              <Link className={primary} href="/matches">View in Dating</Link>
             ) : (
               <button className={primary} disabled>
                 {labels[data.state]}
@@ -191,6 +164,13 @@ export function WeeklyOverview() {
 export function WeeklyQuestions() {
   const s = useWeeklyContext(),
     data = s.data;
+  const router = useRouter();
+  const answeredWeek = useRef<string | null>(null);
+  useEffect(() => {
+    if (!s.verified || !data || canAnswerWeek(data)) return;
+    if (data.state === "awaiting_reveal" && data.week?.id === answeredWeek.current) return;
+    router.replace("/matches");
+  }, [data, s.verified, router]);
   const [selected, setSelected] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const saved =
@@ -216,13 +196,12 @@ export function WeeklyQuestions() {
     revealing?.userChoice && revealing.percentages?.[revealing.userChoice];
   return (
     <main className={page}>
-      <EventHeader
-        progress={
-          data?.questions.length
-            ? `${data.answeredCount} of ${data.questions.length}`
-            : undefined
-        }
-      />
+      <header className="flex items-center justify-between gap-4 text-sm text-(--text-muted)">
+        <ReturnLink href="/matches" className="py-2 underline">Back to Dating</ReturnLink>
+        {data && data.questions.length > 0 && (
+          <span className="font-mono">{data.answeredCount} of {data.questions.length}</span>
+        )}
+      </header>
       <div className="pt-9">
         <Feedback />
         <AccountNote />
@@ -255,7 +234,10 @@ export function WeeklyQuestions() {
                     disabled={disabled}
                     aria-pressed={chosen}
                     className={`rounded-[22px] border bg-(--surface) p-5 text-left text-base leading-[22px] ${chosen ? "border-(--accent) font-semibold" : "border-(--hairline) disabled:opacity-50"}`}
-                    onClick={() => void s.owner.answer(question.id, choice)}
+                    onClick={() => {
+                      answeredWeek.current = data?.week?.id ?? null;
+                      void s.owner.answer(question.id, choice);
+                    }}
                   >
                     {choice === "a" ? question.optionA : question.optionB}
                   </button>
@@ -316,12 +298,12 @@ export function WeeklyQuestions() {
                   ? `Matches reveal on ${revealDay(data.week?.revealAt)}. We’ll let you know either way.`
                   : "There are no answerable questions right now."}
               </p>
-              <Link
+              <ReturnLink
                 className={primary}
-                href={completed ? "/matches" : "/weekly-event"}
+                href="/matches"
               >
-                {completed ? "Done" : "Event overview"}
-              </Link>
+                {completed ? "Done" : "Back to Dating"}
+              </ReturnLink>
             </div>
           )
         )}
