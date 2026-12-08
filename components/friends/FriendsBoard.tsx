@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { createPortal } from "react-dom";
-import { avatarForHandle } from "@/lib/avatars";
+import { avatarForHandle, formatHandle } from "@/lib/avatars";
 import { useFriendsBoardState } from "./FriendsBoardContext";
 import { useFriendsReadState } from "@/hooks/useFriendsReadState";
 import { parseMessageContent } from "@/lib/chatReply";
@@ -17,7 +17,8 @@ import { ConversationEmptyState } from "@/components/chat/ConversationEmptyState
 import { IconDotsVertical } from "@/components/icons";
 import { PitchExchange } from "./PitchExchange";
 import { DialogFrame } from "@/components/chat/DialogFrame";
-import { LocalTime } from "@/components/chat/LocalTime";
+import { usePeerTyping } from "@/lib/peerTyping";
+import { useLocalCalendar } from "@/components/chat/LocalTime";
 import { reportReasons } from "@/lib/threadActionContracts";
 import {
   type FriendsCard,
@@ -26,6 +27,39 @@ import {
 } from "@/lib/friendsContracts";
 const button =
   "rounded-full border border-(--border-subtle) px-5 py-3 disabled:opacity-40 focus-visible:outline-2";
+function requestAge(iso: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`;
+}
+function FriendConversationRow({ id, viewer, ...props }: Omit<React.ComponentProps<typeof ConversationRow>, "href"> & { id: string; viewer: string }) {
+  const typing = usePeerTyping("friends", id, viewer);
+  return <ConversationRow {...props} href={`/friends/${id}`} typing={typing} />;
+}
+function RequestRow({ handle, createdAt, onOpen }: {
+  handle?: string | null;
+  createdAt: string;
+  onOpen: () => void;
+}) {
+  const local = useLocalCalendar();
+  const name = formatHandle(handle);
+  return (
+    <button type="button" onClick={onOpen} aria-label={`Open the friend request from ${name}`}
+      className="flex w-full items-center gap-3 rounded-2xl border border-(--hairline-strong) bg-(--fern-900) p-4 text-left">
+      <Image src={avatarForHandle(handle)} width={46} height={46} alt="" className="size-[46px] shrink-0 rounded-full" />
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="truncate text-base font-semibold tracking-[-0.2px] text-(--text)">{name}</span>
+        <span className="text-[13px] text-(--text-muted)">Wants to be friends &middot; <time dateTime={createdAt}>{local ? requestAge(createdAt) : "..."}</time></span>
+      </span>
+      <span className="shrink-0 rounded-full bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-text)">Open DM</span>
+    </button>
+  );
+}
 function Card({
   card,
   title,
@@ -244,26 +278,9 @@ function AvailableBoard({
                 count={state.data.pendingRequests.length}
               >
                 <div className="space-y-2 px-5">
-              {state.data.pendingRequests.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="block w-full rounded-xl border border-(--border-subtle) px-4 py-3 text-left hover:bg-(--surface)"
-                  onClick={() => choose(r.id, true)}
-                  aria-label={
-                    "Open request from " +
-                    (r.sender?.displayHandle ?? "Anonymous friend")
-                  }
-                >
-                  <span className="block truncate font-semibold text-(--sand-300)">
-                    {r.sender?.displayHandle ?? "Anonymous friend"}
-                  </span>
-                  <span className="text-xs text-(--smoke)">
-                    Wants to be friends ·{" "}
-                    <LocalTime value={r.createdAt} kind="row" />
-                  </span>
-                </button>
-              ))}
+                  {state.data.pendingRequests.map((request) => (
+                    <RequestRow key={request.id} handle={request.sender?.displayHandle} createdAt={request.createdAt} onOpen={() => choose(request.id, true)} />
+                  ))}
                 </div>
               </ConversationListSection>
             </div>
@@ -286,8 +303,8 @@ function AvailableBoard({
                   );
                   return (
                     <article key={m.id} className="flex min-w-0 items-center">
-                      <ConversationRow
-                        href={`/friends/${m.id}`}
+                      <FriendConversationRow
+                        id={m.id} viewer={subject}
                         handle={handle}
                         snippet={
                           preview
@@ -303,7 +320,7 @@ function AvailableBoard({
                         type="button"
                         className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface)"
                         onClick={() => choose(m.id, false)}
-                        aria-label={`View friendship with ${handle}`}
+                        aria-label={`View friendship with ${formatHandle(handle)}`}
                       >
                         <IconDotsVertical />
                       </button>
@@ -350,18 +367,24 @@ function AvailableBoard({
                       ? "Friend request"
                       : "Friendship details"
           }
-          hideTitle={Boolean(friendship && !confirm)}
+          hideTitle={!confirm}
+          footer={request && !confirm ? (
+            <div className="flex justify-end gap-5 text-[13px] font-medium">
+              <button className="py-1 text-(--text-muted) disabled:opacity-40" disabled={disabled("report")} onClick={() => setConfirm("report")}>Report</button>
+              <button className="py-1 text-(--danger) disabled:opacity-40" disabled={disabled("block")} onClick={() => setConfirm("block")}>Block</button>
+            </div>
+          ) : undefined}
           onClose={close}
         >
           <div className="space-y-4">
             {friendship && !confirm ? (
               <div className="flex flex-col items-center gap-2.5 text-center">
                 <Image src={avatarForHandle(person?.displayHandle ?? "Anonymous friend")} alt="" width={64} height={64} className="rounded-full" />
-                <h3 className="text-[22px] tracking-tight text-(--text)">{person?.displayHandle ?? "Anonymous friend"}</h3>
+                <h3 className="text-[22px] tracking-tight text-(--text)">{formatHandle(person?.displayHandle)}</h3>
               </div>
-            ) : (
-              <p className="font-semibold text-(--sand-300)">{person?.displayHandle ?? "Anonymous friend"}</p>
-            )}
+            ) : confirm ? (
+              <p className="font-semibold text-(--sand-300)">{formatHandle(person?.displayHandle)}</p>
+            ) : null}
             {confirm ? (
               <>
                 <p>
@@ -476,22 +499,22 @@ function AvailableBoard({
                     <p className="whitespace-pre-wrap text-[15px] leading-[23px] text-(--text)">{person?.card?.pitch ?? "Their pitch isn’t available right now."}</p>
                   </section>
                 )}
-                <div className={request ? "flex flex-wrap gap-3" : "flex flex-wrap justify-center gap-x-5 gap-y-2"}>
+                <div className={request ? "grid grid-cols-2 gap-2.5" : "flex flex-wrap justify-center gap-x-5 gap-y-2"}>
                   {request ? (
                     <>
                       <button
-                        className={button}
+                        className="rounded-full bg-(--accent) py-3 font-semibold text-(--accent-text) disabled:opacity-40"
                         disabled={disabled("accept") || requestExpired(request)}
                         onClick={() => void submit("accept")}
                       >
-                        Accept request
+                        Accept
                       </button>
                       <button
-                        className={button}
+                        className="rounded-full border border-(--danger)/30 bg-(--danger)/10 py-3 font-semibold text-(--danger) disabled:opacity-40"
                         disabled={disabled("reject")}
                         onClick={() => setConfirm("reject")}
                       >
-                        Decline request
+                        Decline
                       </button>
                     </>
                   ) : (
@@ -503,20 +526,22 @@ function AvailableBoard({
                       Unmatch
                     </button>
                   )}
+                  {!request && <>
                   <button
-                    className={request ? button : "px-2 py-3 text-sm disabled:opacity-40"}
+                    className="px-2 py-3 text-sm disabled:opacity-40"
                     disabled={disabled("report")}
                     onClick={() => setConfirm("report")}
                   >
                     Report
                   </button>
                   <button
-                    className={request ? button : "px-2 py-3 text-sm text-(--danger) disabled:opacity-40"}
+                    className="px-2 py-3 text-sm text-(--danger) disabled:opacity-40"
                     disabled={disabled("block")}
                     onClick={() => setConfirm("block")}
                   >
                     Block
                   </button>
+                  </>}
                 </div>
                 {action.kind === "uncertain" && action.id === selected.id && (
                   <>

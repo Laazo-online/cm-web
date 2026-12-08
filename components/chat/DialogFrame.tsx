@@ -7,8 +7,10 @@ export function DialogFrame({
   onClose,
   fallbackFocus,
   hideTitle = false,
+  footer,
 }: {
   title: string;
+  footer?: ReactNode;
   hideTitle?: boolean;
   children: ReactNode;
   onClose: () => void;
@@ -83,9 +85,9 @@ export function DialogFrame({
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-(--border-subtle) bg-(--fern-700) p-5 text-(--paper-dim)"
+        className={footer ? "relative flex max-h-[calc(100dvh-2rem)] min-h-[min(260px,80dvh)] w-full max-w-[420px] flex-col rounded-[32px] border border-(--hairline-strong) bg-(--surface-elevated) px-[26px] pt-[44px] pb-[26px] text-(--paper-dim) shadow-2xl" : "max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-(--border-subtle) bg-(--fern-700) p-5 text-(--paper-dim)"}
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
+        <div className={footer ? "absolute top-2 right-2" : "mb-4 flex items-center justify-between gap-4"}>
           <h2 id={id} className={hideTitle ? "sr-only" : "text-xl text-(--sand-300)"}>
             {title}
           </h2>
@@ -94,10 +96,13 @@ export function DialogFrame({
             aria-label="Close dialog"
             className="ml-auto rounded-lg px-3 py-2"
           >
-            Close
+            {footer ? <span aria-hidden="true" className="text-[22px] leading-none">&times;</span> : "Close"}
           </button>
         </div>
-        {children}
+        {footer ? <>
+          <div className="min-h-0 overflow-y-auto">{children}</div>
+          <div className="mt-1 shrink-0 border-t border-(--hairline) pt-2.5">{footer}</div>
+        </> : children}
       </div>
     </div>
   );

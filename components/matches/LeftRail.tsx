@@ -1,5 +1,6 @@
 "use client";
 
+import { formatHandle } from "@/lib/avatars";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,7 +44,7 @@ export function LeftRail({
           className="mb-4 truncate text-sm text-(--sand-300)"
           style={{ fontFamily: "var(--font-lz-heading)" }}
         >
-          {me.displayHandle}
+          {formatHandle(me.displayHandle)}
         </p>
         {friendsCompleted && <Link href="/friends" onClick={onClose} className="rounded-md px-3 py-2">Friends</Link>}
         <Link href="/explore" onClick={onClose} className="rounded-md px-3 py-2">Explore</Link>

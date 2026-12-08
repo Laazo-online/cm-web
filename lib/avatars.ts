@@ -21,3 +21,11 @@ export function avatarForHandle(handle: string | null | undefined): string {
   const index = hashHandle(handle ?? "laazo") % AVATAR_COUNT;
   return `/avatars/avatar-${String(index + 1).padStart(2, "0")}.png`;
 }
+
+/** Mobile display names omit numeric handle segments. */
+export function formatHandle(handle: string | null | undefined): string {
+  return handle?.split("-")
+    .filter(part => part && !/^\d+$/.test(part))
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ") || "Someone new";
+}

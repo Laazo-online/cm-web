@@ -1,4 +1,5 @@
 "use client";
+import { watchTyping } from "./peerTyping";
 import { io, type Socket } from "socket.io-client";
 import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
@@ -73,6 +74,7 @@ export function getChatSocket(): Socket {
         cb({ token: json.data.accessToken });
       } catch { if (captured === epoch && generation === authGeneration()) { socket?.disconnect(); unavailable(); } }
     } });
+    watchTyping(socket);
     socket.on("connect", () => { retryUsed = false; window.dispatchEvent(new Event("cm-socket-connected")); });
     socket.on("disconnect", cancelRestart);
     socket.on("system:reconnect-soon", () => {

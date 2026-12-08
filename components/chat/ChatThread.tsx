@@ -1,4 +1,6 @@
 "use client";
+import { formatHandle } from "@/lib/avatars";
+import { usePeerTyping } from "@/lib/peerTyping";
 
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@/hooks/useChat";
@@ -50,6 +52,7 @@ export function ChatThread({
   initialRevealStatus: RevealStatus | null;
 }) {
   const me = useCurrentUser();
+  const peerTyping = usePeerTyping("dating", matchId, me.id);
   const {
     messages,
     pitchCard,
@@ -115,9 +118,7 @@ export function ChatThread({
 
   const displayHandle = pitchCard?.displayHandle ?? "…";
 
-  const name = displayHandle === "…" ? "Someone new" : displayHandle.split("-")
-    .filter((part) => part && !/^\d+$/.test(part))
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ") || "Someone new";
+  const name = formatHandle(pitchCard?.displayHandle);
 
   if (ended || reveal.ended) return <EndedThread backHref={backHref} />;
 
@@ -183,10 +184,10 @@ export function ChatThread({
           messages={messages}
           pitchCard={pitchCard}
           currentUserId={me.id}
-          otherDisplayHandle={displayHandle}
+          otherDisplayHandle={name}
           nextCursor={nextCursor}
           loadingOlder={loadingOlder}
-          otherTyping={otherTyping}
+          otherTyping={otherTyping || peerTyping}
           onLoadOlder={loadOlder}
           onReply={setReplyTo}
           onRetry={retryMessage}
@@ -197,7 +198,7 @@ export function ChatThread({
       <Composer
         replyTo={replyTo}
         currentUserId={me.id}
-        otherDisplayHandle={displayHandle}
+        otherDisplayHandle={name}
         onCancelReply={() => setReplyTo(null)}
         onSend={sendMessage}
         onTyping={notifyTyping}

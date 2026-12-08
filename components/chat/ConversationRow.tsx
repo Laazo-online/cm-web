@@ -1,9 +1,10 @@
 "use client";
 
+import { TypingDots } from "./TypingDots";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LocalTime } from "./LocalTime";
-import { avatarForHandle } from "@/lib/avatars";
+import { avatarForHandle, formatHandle } from "@/lib/avatars";
 
 export function ConversationRow({
   href,
@@ -13,6 +14,7 @@ export function ConversationRow({
   isUnread,
   onOpen,
   weeklyEvent = false,
+  typing = false,
 }: {
   href: string;
   handle: string;
@@ -21,6 +23,7 @@ export function ConversationRow({
   isUnread: boolean;
   onOpen?: () => void;
   weeklyEvent?: boolean;
+  typing?: boolean;
 }) {
   const isActive = usePathname() === href;
   return (
@@ -45,7 +48,7 @@ export function ConversationRow({
               className="truncate text-[15px] font-bold text-(--sand-300)"
               style={{ fontFamily: "var(--font-lz-mono)" }}
             >
-              {handle}
+              {formatHandle(handle)}
             </span>
             {weeklyEvent && (
               <span className="shrink-0 rounded-md border border-(--gold-500) px-[5px] py-px font-mono text-[9px] tracking-[0.8px] text-(--gold-500)">
@@ -67,7 +70,7 @@ export function ConversationRow({
             }`}
             style={{ fontFamily: "var(--font-lz-sans)" }}
           >
-            {snippet}
+            {typing ? <span className="inline-flex items-center gap-[7px] font-medium text-(--focus)"><TypingDots preview />typing</span> : snippet}
           </span>
           {isUnread && (
             <span
