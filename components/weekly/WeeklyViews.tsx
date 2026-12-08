@@ -10,7 +10,7 @@ const button =
 const page =
   "mx-auto w-full max-w-[600px] px-6 pt-3 pb-8 text-(--text) [overflow-wrap:anywhere]";
 const primary =
-  "mt-8 flex min-h-14 w-full items-center justify-center rounded-full bg-(--accent) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-50";
+  "mt-8 flex min-h-14 w-full items-center justify-center rounded-full lz-primary px-6 py-3 font-semibold disabled:opacity-50";
 
 function Feedback() {
   const s = useWeeklyContext();

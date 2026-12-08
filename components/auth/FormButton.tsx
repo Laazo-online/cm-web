@@ -15,7 +15,7 @@ export function FormButton({
     <button
       type="submit"
       disabled={disabled || loading}
-      className={`h-13.5 w-full rounded-full bg-(--sand-500) text-[16px] font-semibold text-(--accent-text) transition-[transform,background-color] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-(--sand-400) enabled:active:scale-[0.98] ${className}`}
+      className={`h-13.5 w-full rounded-full lz-primary text-[16px] font-semibold transition-[transform,background-color] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
       style={{ fontFamily: "var(--font-lz-sans)" }}
       {...props}
     >

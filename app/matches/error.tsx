@@ -18,7 +18,7 @@ export default function MatchesError({
       <button
         type="button"
         onClick={() => { const url = new URL(window.location.href); url.searchParams.delete("__cm_retry"); window.location.assign(url.href); }}
-        className="rounded-full bg-(--sand-500) px-6 py-2 text-sm font-semibold text-(--fern-800)"
+        className="rounded-full lz-primary px-6 py-2 text-sm font-semibold"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
         Try again

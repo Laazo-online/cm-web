@@ -37,7 +37,7 @@ export function AgeConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={confirming}
-            className="h-12 rounded-full bg-(--sand-500) text-[15px] font-semibold text-(--accent-text) disabled:opacity-40"
+            className="h-12 rounded-full lz-primary text-[15px] font-semibold disabled:opacity-40"
             style={{ fontFamily: "var(--font-lz-sans)" }}
           >
             {confirming ? "Please wait…" : "Continue"}

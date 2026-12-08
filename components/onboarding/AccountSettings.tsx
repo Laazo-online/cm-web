@@ -160,7 +160,7 @@ export function AccountSettings({
               Your profile was paused due to inactivity, similar activity can lead to a ban
             </p>
             <button
-              className={button}
+              className={button + " lz-primary"}
               disabled={busy}
               onClick={() =>
                 void run(
@@ -296,7 +296,7 @@ export function AccountSettings({
           </fieldset>
           {notices}
           <button
-            className="you-pill you-primary"
+            className="you-pill lz-primary"
             disabled={busy || !!invalidPreferences}
             onClick={() =>
               void run(
@@ -401,7 +401,7 @@ export function AccountSettings({
                 {mismatch && <p id="change-password-mismatch" role="status" className="text-sm text-(--danger)">Passwords do not match.</p>}
                 <div>
                   <button
-                    className="you-pill you-primary"
+                    className="you-pill lz-primary"
                     type="submit"
                     disabled={!canSavePassword || busy}
                   >

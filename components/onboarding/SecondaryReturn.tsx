@@ -38,7 +38,7 @@ export function SecondaryReturn({ backStyle }: { backStyle?: string } = {}) {
   return (
     <div className="fixed right-4 top-4 z-10">
       <ReturnLink
-        className="rounded-full bg-(--sand-500) px-4 py-2 text-(--accent-text)"
+        className="rounded-full lz-primary px-4 py-2"
         href={destination.href}
       >
         Return to You

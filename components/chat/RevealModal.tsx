@@ -6,7 +6,7 @@ import { avatarForHandle } from "@/lib/avatars";
 import type { RevealedPhoto } from "@/lib/chatApi";
 import type { ModerationAction, ThreadActionState } from "@/lib/threadActions";
 
-const primary = "rounded-full bg-(--accent) px-5 py-3 font-semibold text-(--accent-text) disabled:opacity-40";
+const primary = "rounded-full lz-primary px-5 py-3 font-semibold disabled:opacity-40";
 const secondary = "rounded-full border border-(--hairline-strong) bg-(--surface) px-5 py-3 font-semibold disabled:opacity-40";
 
 function PhotoCarousel({ photos, onImageError }: { photos: RevealedPhoto[]; onImageError: (url: string) => void }) {

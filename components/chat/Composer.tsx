@@ -98,7 +98,7 @@ export function Composer({
             aria-label="Send message"
             className={`flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors ${
               canSend
-                ? "cursor-pointer bg-(--sand-500) text-(--fern-800)"
+                ? "cursor-pointer bg-(--accent) text-(--accent-text)"
                 : "bg-(--fern-600) text-(--smoke-dim)"
             }`}
           >

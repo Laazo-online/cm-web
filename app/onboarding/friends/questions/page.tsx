@@ -181,7 +181,7 @@ export default function FriendsQuestions() {
       journey.setFriendsPending(result.error ?? null);
     leave(() => router.replace("/onboarding/friends/done"));
   }
-  const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full bg-(--sand-500) px-5 text-base font-semibold text-(--accent-text) hover:bg-(--sand-400)";
+  const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full lz-primary px-5 text-base font-semibold";
   const current = catalog.find((q) => q.key === selected[step]);
   return (
     <main className="min-h-screen bg-(--fern-800) p-6 text-(--paper-dim)">

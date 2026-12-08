@@ -6,7 +6,7 @@ export function ModeDone({ mode, ready, children }: {
   ready: boolean;
   children?: ReactNode;
 }) {
-  const action = "rounded-full bg-(--accent) px-6 py-4 text-center font-semibold text-(--accent-text)";
+  const action = "rounded-full lz-primary px-6 py-4 text-center font-semibold";
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pb-[max(16px,env(safe-area-inset-bottom))]">
       <div className="flex flex-1 flex-col items-center justify-center px-2 text-center">

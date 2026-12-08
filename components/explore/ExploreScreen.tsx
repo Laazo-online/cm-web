@@ -143,7 +143,7 @@ function LockedExplore({
       </p>
       {error && <p role="alert">{error}</p>}
       <button
-        className="mt-2 rounded-full bg-(--accent) px-6 py-3 font-semibold text-(--accent-text)"
+        className="mt-2 rounded-full lz-primary px-6 py-3 font-semibold"
         disabled={busy}
         onClick={() => void activate()}
       >
@@ -679,7 +679,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                       </button>
                       {state.sendsRemainingToday !== 0 && (
                         <button
-                          className="rounded-full bg-(--accent) px-5 py-3 font-semibold text-(--accent-text) disabled:opacity-40"
+                          className="rounded-full lz-primary px-5 py-3 font-semibold disabled:opacity-40"
                           disabled={
                             disabled("send") ||
                             !draft.message.trim() ||

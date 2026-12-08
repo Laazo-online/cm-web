@@ -503,7 +503,7 @@ function AvailableBoard({
                   {request ? (
                     <>
                       <button
-                        className="rounded-full bg-(--accent) py-3 font-semibold text-(--accent-text) disabled:opacity-40"
+                        className="rounded-full lz-primary py-3 font-semibold disabled:opacity-40"
                         disabled={disabled("accept") || requestExpired(request)}
                         onClick={() => void submit("accept")}
                       >

@@ -1,4 +1,3 @@
-import { PillButton } from "./PillButton";
 import { ChatFlyoutButton } from "./ChatFlyoutButton";
 import { PeriodDot } from "./PeriodDot";
 import { PhonePreview } from "./PhonePreview";
@@ -9,7 +8,7 @@ export function Hero() {
   return (
     <header className="relative mx-auto max-w-7xl px-6 pt-[clamp(32px,6vh,80px)] pb-[clamp(48px,8vh,96px)] sm:px-[clamp(24px,5vw,72px)]">
 
-      <div className="grid items-center gap-[clamp(48px,6vw,88px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)]">
+      <div className="grid items-start gap-[clamp(48px,6vw,88px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)]">
         <div className="min-w-0">
           <Wordmark
             animated
@@ -52,16 +51,10 @@ export function Hero() {
 
         <div
           id="download"
-          className="lz-anim-rise flex min-w-0 flex-col items-center gap-7"
+          className="lz-anim-rise flex min-w-0 flex-col items-center gap-7 lg:pt-[10px]"
           style={{ animationDelay: "640ms" }}
         >
-      <nav
-        aria-label="Main navigation"
-        className="flex justify-center gap-2.5 text-(--sand-300)"
-      >
-        <PillButton href="/login?mode=login">Log in</PillButton>
-        <PillButton href="/login?mode=signup">Sign up</PillButton>
-      </nav>
+
           <PhonePreview />
           <div className="flex flex-col items-center gap-3">
             <ChatFlyoutButton variant="sand" size="md" />

@@ -9,7 +9,7 @@ export function WelcomeActions({ available }: { available: boolean }) {
     <div className="mt-8 flex flex-wrap justify-center gap-4">
       {available && (
         <Link
-          className="rounded-full bg-(--sand-500) px-8 py-3 text-(--accent-text)"
+          className="rounded-full lz-primary px-8 py-3"
           replace href="/matches"
         >
           Continue

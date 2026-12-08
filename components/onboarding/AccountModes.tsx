@@ -246,7 +246,7 @@ export function AccountModes({
           : "Answer a few basics and start matching for dating as well."}
       </p>
       <button
-        className="rounded-full bg-(--accent) px-5 py-2 text-(--accent-text)"
+        className="rounded-full lz-primary px-5 py-2"
         disabled={busy || settingsBusy}
         onClick={activate}
       >
