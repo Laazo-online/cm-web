@@ -1,5 +1,6 @@
 "use client";
 
+import { usePeerTyping } from "@/lib/peerTyping";
 import { ConversationRow } from "../chat/ConversationRow";
 import type { MatchListItem, MatchPreview } from "@/lib/matchesApi";
 import { parseMessageContent } from "@/lib/chatReply";
@@ -7,20 +8,19 @@ import { parseMessageContent } from "@/lib/chatReply";
 export function MatchRow({
   match,
   preview,
-  isTyping,
+  viewer,
   isUnread,
   onOpen,
 }: {
   match: MatchListItem;
   preview?: MatchPreview;
-  isTyping: boolean;
+  viewer: string;
   isUnread: boolean;
   onOpen: () => void;
 }) {
+  const isTyping = usePeerTyping("dating", match.id, viewer);
   const handle = match.otherParticipant?.displayHandle ?? "…";
-  const snippet = isTyping
-    ? "typing…"
-    : preview
+  const snippet = preview
       ? parseMessageContent(preview.content).text
       : (match.otherParticipant?.pitch ?? "");
   const time = preview?.createdAt ?? match.createdAt;
@@ -29,6 +29,7 @@ export function MatchRow({
     <ConversationRow
       href={`/matches/${match.id}`}
       handle={handle}
+      typing={isTyping}
       snippet={snippet}
       time={time}
       isUnread={isUnread}

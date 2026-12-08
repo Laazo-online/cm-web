@@ -209,3 +209,8 @@ html::-webkit-scrollbar-thumb:hover,
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes typing-wave {
+  0%, 68%, 100% { opacity: .35; transform: translateY(0); }
+  34% { opacity: 1; transform: translateY(-.6em); }
+}

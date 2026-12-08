@@ -1,4 +1,5 @@
 "use client";
+import { formatHandle } from "@/lib/avatars";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -515,7 +516,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                     onClick={() => open(c.candidateId)}
                     aria-label={
                       "Open Explore card for " +
-                      (c.displayHandle ?? "Anonymous friend")
+                      formatHandle(c.displayHandle)
                     }
                   >
                     <span className="explore-tile-pitch line-clamp-4">

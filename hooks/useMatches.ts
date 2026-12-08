@@ -41,10 +41,8 @@ export function useMatches(
     [error, setError] = useState<string | null>(null),
     [previewError, setPreviewError] = useState<string | null>(null);
   const [livePreviews, setPreviews] = useState<Record<string, MatchPreview> | null>(null),
-    [typing, setTyping] = useState<Record<string, boolean>>({}),
     [lastReadAt, setLastReadAt] = useState<Record<string, string>>({});
-  const matchIds = useRef(initial.matches.map((m) => m.id)),
-    typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const matchIds = useRef(initial.matches.map((m) => m.id));
   const lifetime = useRef<{
     current: () => boolean;
     flight: boolean;
@@ -169,13 +167,7 @@ export function useMatches(
       revision: 0,
     };
     lifetime.current = owner;
-    const socket = getChatSocket(),
-      timers = typingTimers.current;
-    const clearTyping = () => {
-      for (const timer of timers.values()) clearTimeout(timer);
-      timers.clear();
-      setTyping({});
-    };
+    const socket = getChatSocket();
     const connected = () => {
       if (owner.current()) {
         owner.revision++;
@@ -185,7 +177,6 @@ export function useMatches(
     const disconnected = () => {
       joinedRooms.current.clear();
       owner.revision++;
-      if (owner.current()) clearTyping();
     };
     const found = () => {
       if (owner.current()) {
@@ -213,45 +204,6 @@ export function useMatches(
           [matchId]: newerPreview(prev[matchId], payload),
         };
       });
-      if (payload.senderUserId !== currentUserId) {
-        const timer = timers.get(matchId);
-        if (timer) clearTimeout(timer);
-        timers.delete(matchId);
-        setTyping((prev) => ({ ...prev, [matchId]: false }));
-      }
-    };
-    const stopTyping = (payload: { matchId: string; userId: string }) => {
-      if (
-        !owner.current() ||
-        !payload ||
-        !payload.userId ||
-        payload.userId === currentUserId ||
-        !matchIds.current.includes(payload.matchId)
-      )
-        return;
-      const timer = timers.get(payload.matchId);
-      if (timer) clearTimeout(timer);
-      timers.delete(payload.matchId);
-      setTyping((prev) => ({ ...prev, [payload.matchId]: false }));
-    };
-    const startTyping = (payload: { matchId: string; userId: string }) => {
-      if (
-        !owner.current() ||
-        !socket.connected ||
-        !payload ||
-        !payload.userId ||
-        payload.userId === currentUserId ||
-        !matchIds.current.includes(payload.matchId)
-      )
-        return;
-      stopTyping(payload);
-      setTyping((prev) => ({ ...prev, [payload.matchId]: true }));
-      timers.set(
-        payload.matchId,
-        setTimeout(() => {
-          if (owner.current()) stopTyping(payload);
-        }, 7000),
-      );
     };
     const ended = (payload: { matchId: string }) => {
       if (
@@ -267,14 +219,6 @@ export function useMatches(
       setMatches((prev) => prev.filter((m) => m.id !== payload.matchId));
       setPreviews((live) => {
         const prev = live ?? previewRef.current;
-        const next = { ...prev };
-        delete next[payload.matchId];
-        return next;
-      });
-      const timer = timers.get(payload.matchId);
-      if (timer) clearTimeout(timer);
-      timers.delete(payload.matchId);
-      setTyping((prev) => {
         const next = { ...prev };
         delete next[payload.matchId];
         return next;
@@ -302,8 +246,6 @@ export function useMatches(
     socket.on("match:found", datingMatchFound);
     socket.on("event:match_found", found);
     socket.on("message:new", message);
-    socket.on("typing:start", startTyping);
-    socket.on("typing:stop", stopTyping);
     socket.on("match:ended", ended);
     window.addEventListener("cm-account-updated", refresh);
     window.addEventListener("focus", refresh);
@@ -324,8 +266,6 @@ export function useMatches(
       socket.off("match:found", datingMatchFound);
       socket.off("event:match_found", found);
       socket.off("message:new", message);
-      socket.off("typing:start", startTyping);
-      socket.off("typing:stop", stopTyping);
       socket.off("match:ended", ended);
       window.removeEventListener("cm-account-updated", refresh);
       window.removeEventListener("focus", refresh);
@@ -333,8 +273,6 @@ export function useMatches(
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("cm-chat-seen", read);
       window.removeEventListener("storage", read);
-      for (const timer of timers.values()) clearTimeout(timer);
-      timers.clear();
     };
   }, [currentUserId, generation, joinRooms, load]);
   useEffect(() => {
@@ -364,7 +302,6 @@ export function useMatches(
     waitlisted: account.waitlisted,
     admissionStatus: account.admissionStatus,
     previews,
-    typing,
     unread,
     reload,
     refresh: reload,

@@ -29,7 +29,6 @@ export function MatchesListPane({
     ready,
     error,
     previews,
-    typing,
     unread,
     previewError,
     reload,
@@ -146,7 +145,7 @@ export function MatchesListPane({
                     key={match.id}
                     match={match}
                     preview={previews[match.id]}
-                    isTyping={Boolean(typing[match.id])}
+                    viewer={me.id}
                     isUnread={Boolean(unread[match.id])}
                     onOpen={() => {}}
                   />

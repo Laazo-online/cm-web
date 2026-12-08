@@ -1,8 +1,9 @@
 "use client";
+import { usePeerTyping } from "@/lib/peerTyping";
 import { ReturnLink } from "@/components/ReturnLink";
 import Link from "next/link";
 import Image from "next/image";
-import { avatarForHandle } from "@/lib/avatars";
+import { avatarForHandle, formatHandle } from "@/lib/avatars";
 import { IconChevronLeft, IconDotsVertical } from "@/components/icons";
 import { useFriendsViewer } from "./FriendsShell";
 import { useFriendsBoardState } from "./FriendsBoardContext";
@@ -86,7 +87,9 @@ function Thread({
   invalidate: () => void;
 }) {
   const chat = useFriendChat(subject, match.id, enabled, revoke, invalidate),
-    handle = match.otherParticipant?.displayHandle ?? "Anonymous friend";
+    handle = match.otherParticipant?.displayHandle ?? "Anonymous friend",
+    name = formatHandle(handle);
+  const peerTyping = usePeerTyping("friends", match.id, subject);
   const opening = chat.pitch?.openingMessage,
     openedByMe = opening?.senderUserId === subject,
     card = openedByMe ? chat.pitch?.card : chat.pitch?.ownCard;
@@ -120,11 +123,11 @@ function Thread({
           <Link
             href={`/friends/${match.id}?profile=1`}
             scroll={false}
-            aria-label={`View profile for ${handle}`}
+            aria-label={`View profile for ${name}`}
             className="flex w-fit max-w-full items-center gap-3 rounded-lg font-sans text-base font-semibold text-(--sand-300)"
           >
             <Image src={avatarForHandle(handle)} alt="" width={40} height={40} className="flex-none rounded-full object-cover" />
-            <span className="truncate">{handle}</span>
+            <span className="truncate">{name}</span>
           </Link>
         </h1>
         <Link
@@ -182,10 +185,10 @@ function Thread({
           intro={intro}
           hiddenMessageId={opening?.id}
           currentUserId={subject}
-          otherDisplayHandle={handle}
+          otherDisplayHandle={name}
           nextCursor={chat.nextCursor}
           loadingOlder={chat.loadingOlder}
-          otherTyping={chat.otherTyping}
+          otherTyping={chat.otherTyping || peerTyping}
           onLoadOlder={chat.loadOlder}
           onReply={chat.setReplyTo}
           onRetry={chat.retryMessage}
@@ -196,7 +199,7 @@ function Thread({
       <Composer
         replyTo={chat.replyTo}
         currentUserId={subject}
-        otherDisplayHandle={handle}
+        otherDisplayHandle={name}
         onCancelReply={() => chat.setReplyTo(null)}
         onSend={chat.sendMessage}
         onTyping={chat.notifyTyping}

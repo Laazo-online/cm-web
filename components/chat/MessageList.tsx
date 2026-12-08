@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { ChatMessage } from "@/hooks/useChat";
 import type { PitchCardData } from "@/lib/chatApi";
 import { isSameCalendarDay } from "@/lib/chatTime";
+import { TypingDots } from "./TypingDots";
 import { MessageBubble } from "./MessageBubble";
 import { PitchCard } from "./PitchCard";
 import { LocalTime, useLocalCalendar } from "./LocalTime";
@@ -157,9 +158,9 @@ export function MessageList({
             </div>
           ))}
         {otherTyping && (
-          <p role="status" className="text-sm text-(--smoke)">
-            Typing…
-          </p>
+          <div role="status" className="mt-2.5 flex w-fit items-center rounded-[20px] rounded-bl-[4px] border border-(--hairline) bg-(--surface) px-4 py-3.5 text-(--text-faint)">
+            <span className="sr-only">Typing</span><TypingDots />
+          </div>
         )}
       </div>
     </div>

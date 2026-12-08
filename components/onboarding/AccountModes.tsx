@@ -22,7 +22,7 @@ import {
 } from "@/lib/youCache";
 import { AccountSettings } from "./AccountSettings";
 import Image from "next/image";
-import { avatarForHandle } from "@/lib/avatars";
+import { avatarForHandle, formatHandle } from "@/lib/avatars";
 import { YouConfirmSheet } from "./YouSheet";
 import "./you.css";
 import {
@@ -221,12 +221,7 @@ export function AccountModes({
       (target === "dating" ? resolveDatingStepRoute(s.data) : "/onboarding/friends/questions") + "?fromYou=1",
     );
   }
-  const name =
-    account?.displayHandle
-      ?.split("-")
-      .filter((part) => part && !/^\d+$/.test(part))
-      .map((part) => part[0].toUpperCase() + part.slice(1))
-      .join(" ") || "Someone new";
+  const name = formatHandle(account?.displayHandle);
   const signOut = (
     <button
       className="you-pill"
