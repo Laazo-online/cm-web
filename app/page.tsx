@@ -12,12 +12,12 @@ import { VerifiedVisual } from "@/components/landing/VerifiedVisual";
 export const metadata: Metadata = {
   title: "laazo. be raw. be real.",
   description:
-    "Connect with people from your college — no profiles, no performance, no pretence.",
+    "Meet friends and dates from your college.",
 };
 
 export default function Home() {
   return (
-    <div className="w-full overflow-x-hidden bg-(--fern-800)" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+    <div className="w-full overflow-x-hidden bg-(--fern-800)" style={{ fontFamily: "var(--font-lz-sans)" }}>
       <Hero />
       <Manifesto />
 
@@ -28,19 +28,12 @@ export default function Home() {
         theme="light"
         heading={
           <>
-            They never know
+            Your face stays
             <br />
-            it&rsquo;s you.
+            private.
           </>
         }
-        description={
-          <>
-            You show up as a codename — nothing else. Your name, your face, your
-            details stay with you. The person you&rsquo;re matched with sees a
-            conversation, not a profile. You reveal yourself only when you{" "}
-            <em className="text-(--sand-300) italic">both</em> decide to.
-          </>
-        }
+        description="Your match sees a codename. Photos unlock when you both tap Reveal."
         visual={<AnonymityVisual />}
       />
 
@@ -56,15 +49,7 @@ export default function Home() {
             Just a match.
           </>
         }
-        description={
-          <>
-            No faces to judge in a split second, no endless deck to burn
-            through. You join the matchmaking pool and we pair you directly —
-            and once you&rsquo;re in, a match is{" "}
-            <em className="text-(--sand-300) italic">guaranteed</em>. Everyone
-            here came to actually talk.
-          </>
-        }
+        description="Join the dating pool. When a match lands, their pitch gives you something to talk about."
         visual={<MatchesVisual />}
       />
 
@@ -74,8 +59,8 @@ export default function Home() {
         eyebrow="Verified students"
         theme="light"
         visualWider
-        heading="Only real people from your university."
-        description="Every account is checked against a real university email before it's let in. So everyone you meet is a verified student on your campus — not a bot, not a stranger three time zones away. The same halls, the same lectures, the same late nights."
+        heading="Same campus? Prove it."
+        description="Use your college email to get in. Your address stays private."
         visual={<VerifiedVisual />}
       />
 

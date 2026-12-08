@@ -60,8 +60,7 @@ export function WeeklyShell({
           <main className="mx-auto max-w-3xl space-y-4 p-6">
             <h1 className="text-3xl">Weekly event</h1>
             <p>
-              Finish Dating setup to use weekly events. Friends and Explore
-              remain available separately.
+              Weekly events are part of Dating. Set up your Dating profile to get started.
             </p>
             <Link className="underline" href={viewer.accountHref}>
               Set up Dating from your account
@@ -82,6 +81,16 @@ function AvailableWeekly({
   children: ReactNode;
 }) {
   const state = useWeeklyEvent(viewer.id);
+  if (state.data?.state === "not_eligible") {
+    return (
+      <main className="mx-auto max-w-[600px] space-y-4 px-6 py-10">
+        <h1 className="text-3xl">Weekly Event</h1>
+        <p className="text-xl font-semibold text-(--focus)">You can join once you’re in the dating pool.</p>
+        <p className="text-(--text-muted)">We let people into the pool gradually so everyone has a fair chance to match.</p>
+        <Link href="/matches" className="inline-block underline">Back to Dating</Link>
+      </main>
+    );
+  }
   return (
     <Context.Provider value={{ ...state, viewer }}>{children}</Context.Provider>
   );

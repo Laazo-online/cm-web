@@ -317,7 +317,7 @@ export function AccountModes({
         {deleteOpen && (
           <YouConfirmSheet
             title="Delete your profile?"
-            body="This is the real thing - your account, matches, conversations and photos are permanently erased. Nobody gets notified, and nothing can be recovered."
+            body="Your account, matches, conversations and photos are permanently erased. Nobody gets notified, and nothing can be recovered."
             confirmLabel="Delete everything"
             destructive
             busy={deleting}

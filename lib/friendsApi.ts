@@ -86,7 +86,7 @@ export async function sendFriendRequest(
     text.length > 500
   )
     throw new FriendsApiError(
-      "Choose a recipient and an opening message of 1–500 characters.",
+      "Choose a recipient and an opening message of 1 to 500 characters.",
       400,
     );
   const value = (await request(subject, "friend-matches", "POST", {

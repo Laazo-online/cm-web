@@ -119,7 +119,7 @@ export function RevealModal({ state, name, handle, onClose, onConsent, onRefresh
           </div>
           <div className="text-center" aria-live="polite">
             <h2 className="text-[32px] leading-tight tracking-tight">{uncertain ? "Checking your reveal." : status.otherReady ? (selfReady ? "Any second now…" : `${name} said yes.`) : selfReady ? "Your side is done." : "Ready to be seen?"}</h2>
-            <p className="mx-auto mt-2 max-w-[300px] text-sm leading-relaxed text-(--text-muted)">{uncertain ? "Check your status to see whether your choice was saved." : status.otherReady ? (selfReady ? "Both of you are in - fetching faces." : "They’re waiting on the other side of the blur. One tap and you see each other.") : selfReady ? `${name} still has to say yes. We’ll make it obvious when they do.` : "Photos unlock only when you both choose it. Reveal yours, and nothing shows until they do the same."}</p>
+            <p className="mx-auto mt-2 max-w-[300px] text-sm leading-relaxed text-(--text-muted)">{uncertain ? "Check your status to see whether your choice was saved." : status.otherReady ? (selfReady ? "Both of you are in. Loading photos." : "They’re waiting on the other side of the blur. One tap and you see each other.") : selfReady ? `${name} still has to say yes. We’ll make it obvious when they do.` : "Photos unlock only when you both choose it. Reveal yours, and nothing shows until they do the same."}</p>
           </div>
           <div className="divide-y divide-(--hairline) rounded-2xl border border-(--hairline) bg-(--surface) px-5">
             {[{ person: name, ready: status.otherReady }, { person: "You", ready: selfReady }].map(({ person, ready }, i) =>

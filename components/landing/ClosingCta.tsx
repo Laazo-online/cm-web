@@ -21,7 +21,7 @@ export function ClosingCta() {
           className="mx-auto my-7 max-w-[34ch] text-[clamp(18px,1.8vw,22px)] leading-[1.6] text-[rgb(from_var(--accent-text)_r_g_b_/_0.85)]"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
-          Join the conversation. No names, no pressure — just the real ones.
+          Got someone in mind? See who you meet.
         </Reveal>
         <Reveal delayMs={120} className="flex justify-center">
           <ChatFlyoutButton variant="fern" size="lg" />

@@ -1,43 +1,11 @@
-import { HandSwipeLeftIcon } from "@phosphor-icons/react/dist/ssr/HandSwipeLeft";
-import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
-import { UsersThreeIcon } from "@phosphor-icons/react/dist/ssr/UsersThree";
-import { Eyebrow } from "./Eyebrow";
-import { IconRow } from "./IconRow";
+import Image from "next/image";
+import { avatarForHandle, formatHandle } from "@/lib/avatars";
 import { InfoCard } from "./InfoCard";
 
-/** The checklist card for the "02 · Guaranteed matches" section. */
 export function MatchesVisual() {
-  return (
-    <InfoCard>
-      <Eyebrow className="mb-[6px] block text-[13px] tracking-[0.2em] text-(--period)">
-        in the pool
-      </Eyebrow>
-      <IconRow
-        icon={<HandSwipeLeftIcon size={26} className="text-(--smoke)" />}
-        tone="muted"
-        divider
-      >
-        no swiping through faces
-      </IconRow>
-      <IconRow
-        icon={<UsersThreeIcon size={26} className="text-(--sand-300)" />}
-        tone="default"
-        divider
-      >
-        direct matches from the pool
-      </IconRow>
-      <IconRow
-        icon={
-          <SealCheckIcon
-            size={26}
-            weight="fill"
-            className="text-(--accent-text)"
-          />
-        }
-        tone="highlight"
-      >
-        a match, guaranteed
-      </IconRow>
-    </InfoCard>
-  );
+  return <InfoCard>
+    <p className="text-base font-semibold text-(--focus)">Someone new just landed here ↓</p>
+    <div className="flex items-center gap-4"><Image src={avatarForHandle("storage-full-137")} width={52} height={52} alt="" className="rounded-full" /><strong className="text-xl">{formatHandle("storage-full-137")}</strong></div>
+    <div className="rounded-2xl border border-(--hairline) bg-(--bg) p-5"><h3 className="mb-2 text-xl text-(--focus)">Their pitch</h3><p className="text-lg">I know a chai spot that stays open past midnight. Bring your worst playlist.</p></div>
+  </InfoCard>;
 }

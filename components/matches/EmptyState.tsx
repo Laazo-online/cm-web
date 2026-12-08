@@ -23,7 +23,7 @@ export function EmptyState({
     ? "Reactivate your profile from the profile section to start matching again."
     : waitingForClearance
       ? "We'll let you know when you're ready to meet someone."
-      : "Matches are handed out fairly, a few at a time. Yours is on its way - we'll nudge you when it lands.";
+      : "Matches are handed out fairly, a few at a time. Yours is on its way. We'll nudge you when it lands.";
 
   return <ConversationEmptyState heading={heading} body={body} />;
 }

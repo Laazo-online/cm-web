@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — Laazo",
+  title: "Terms & Conditions | Laazo",
   description: "The rules that govern your use of Laazo.",
 };
 
@@ -159,8 +159,8 @@ export default function TermsPage() {
         <p>
           You can delete your own account at any time from within the app (You →
           Delete profile). This permanently removes your account, profile, and
-          chat history — including your username, profile, and past
-          conversations, from the view of anyone you had matched with — and is
+          chat history, including your username, profile, and past
+          conversations, from the view of anyone you had matched with, and is
           not reversible. See our <a href="/privacy">Privacy Policy</a> for full
           details on what happens to your data when you do this.
         </p>

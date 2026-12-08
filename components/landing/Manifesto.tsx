@@ -17,13 +17,14 @@ export function Manifesto() {
           className="m-0 text-[clamp(30px,5.2vw,68px)] leading-[1.18] tracking-[-0.01em] text-(--sand-300) text-pretty"
           style={{ fontFamily: "var(--font-lz-heading)" }}
         >
-          Every other app asks you to{" "}
-          <em className="text-(--smoke) italic">perform</em>. Curate the photos.
-          Polish the bio. Perform the version of you that gets the likes.{" "}
-          <span className="text-(--period)">Laazo asks for none of it.</span>{" "}
-          Just you, behind a codename, talking to someone who goes to your
-          school.
+          You probably stood in the same canteen queue today.{" "}
+          <em className="text-(--focus)">Might as well say hi.</em>
         </Reveal>
+        <p className="mt-6 max-w-[54ch] text-balance text-lg leading-relaxed text-(--paper-dim) sm:text-xl">
+          Laazo helps you meet verified students at your college for dates or
+          friendship. You start chatting with a codename. If you’re dating,
+          photos stay private until you both choose to share them.
+        </p>
       </div>
     </section>
   );

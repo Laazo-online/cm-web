@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Laazo",
+  title: "Privacy Policy | Laazo",
   description: "How Laazo collects, uses, and protects your information.",
 };
 
@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
           it with a one-time passcode (OTP). Your email is never stored in plain
           text: it is encrypted at rest (AES-256-GCM) and a separate one-way
           hash is used only to check for duplicate accounts. You also create a
-          password, which we store as a salted hash — we never store or have
+          password, which we store as a salted hash. We never store or have
           access to your plaintext password.
         </p>
 
@@ -81,7 +81,7 @@ export default function PrivacyPolicyPage() {
           open-weight large language models) to generate a one-time anonymous
           &ldquo;Pitch,&rdquo; a few conversation starters, and an optional fun
           fact from your onboarding answers. This generated content is created
-          once and reused for every match — it is not regenerated per match. Our
+          once and reused for every match. It is not regenerated per match. Our
           AI provider processes this data solely on our behalf, as a service
           provider, and does not use it to train its own models or for any other
           purpose of its own. AI does not decide who you are matched with, and
@@ -92,7 +92,7 @@ export default function PrivacyPolicyPage() {
         <h3>Photos</h3>
         <p>
           Your profile photo is uploaded directly to secure cloud storage
-          (Amazon S3). Your photo is not shown to matches by default — it is
+          (Amazon S3). Your photo is not shown to matches by default. It is
           withheld until you and a match mutually agree to a
           &ldquo;reveal.&rdquo; This is enforced through access control on our
           servers, not through blurring or other image processing.
@@ -102,14 +102,14 @@ export default function PrivacyPolicyPage() {
         <p>
           Messages you send to matches are encrypted at rest using AES-256-GCM with a
           key managed by Laazo. We do not track or store online/offline presence, or
-          whether a message has been delivered or read — Laazo has no read receipts.
+          whether a message has been delivered or read. Laazo has no read receipts.
         </p>
 
         <h3>Chat Encryption</h3>
         <p>
           To be precise about what this means: messages are encrypted in transit
           and at rest with a key that Laazo controls. This is{" "}
-          <strong>not</strong> end-to-end encryption — Laazo is technically able
+          <strong>not</strong> end-to-end encryption. Laazo is technically able
           to decrypt message content, for example to investigate a report of
           abuse. We do not read messages other than for moderation, safety, or
           legal purposes.
@@ -119,11 +119,11 @@ export default function PrivacyPolicyPage() {
         <p>
           If you enable notifications, we use OneSignal, a third-party push notification
           service, to deliver match and message alerts to your device. Your device is
-          linked to your account through OneSignal using your account identifier only —
-          never your email, password, or message content — so we can target
+          linked to your account through OneSignal using your account identifier only,
+          never your email, password, or message content so we can target
           notifications to the right device. We also use Sentry for crash and error
-          reporting, which automatically collects technical diagnostic data — such as
-          device model, OS version, IP address, and error stack traces — when the app
+          reporting, which automatically collects technical diagnostic data, such as
+          device model, OS version, IP address, and error stack traces when the app
           crashes or encounters an error. Your IP address collected in this way may be
           treated as an approximate location signal. This diagnostic data does not
           include your chat messages, onboarding answers, or email address.
@@ -136,22 +136,22 @@ export default function PrivacyPolicyPage() {
         </p>
         <ul>
           <li>
-            <strong>Supabase</strong> — account authentication and identity
+            <strong>Supabase</strong>: account authentication and identity
             verification.
           </li>
           <li>
-            <strong>Groq</strong> — AI inference for onboarding questions and
+            <strong>Groq</strong>: AI inference for onboarding questions and
             your Pitch, acting solely as our service provider.
           </li>
           <li>
-            <strong>Amazon Web Services (S3)</strong> — secure storage of
+            <strong>Amazon Web Services (S3)</strong>: secure storage of
             profile photos.
           </li>
           <li>
-            <strong>Sentry</strong> — crash and error diagnostics.
+            <strong>Sentry</strong>: crash and error diagnostics.
           </li>
           <li>
-            <strong>OneSignal</strong> — delivers push notifications for new matches and
+            <strong>OneSignal</strong>: delivers push notifications for new matches and
             messages to your device.
           </li>
         </ul>
@@ -224,7 +224,7 @@ export default function PrivacyPolicyPage() {
             are permanently removed from our systems.
           </li>
           <li>
-            Your chat history is removed entirely — including from the side of
+            Your chat history is removed entirely, including from the side of
             any match you spoke with. Your matches will no longer be able to see
             your username, profile, or any part of your past conversation with
             you.
@@ -232,8 +232,8 @@ export default function PrivacyPolicyPage() {
           <li>This action is immediate and cannot be undone.</li>
         </ul>
         <p>
-          For any other request relating to your personal information —
-          including access to a copy of your data or a correction request —
+          For any other request relating to your personal information,
+          including access to a copy of your data or a correction request,
           contact us at{" "}
           <a href="mailto:privacy@laazo.online">privacy@laazo.online</a>.
         </p>

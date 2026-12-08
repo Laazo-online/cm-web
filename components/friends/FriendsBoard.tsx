@@ -333,7 +333,7 @@ function AvailableBoard({
             state.data.pendingRequests.length === 0 && (
               <div className="my-auto px-6 py-6">
                 <ConversationEmptyState
-                  heading="Nothing yet - good."
+                  heading="No conversations yet."
                   body="Friend matches will start showing up here."
                 />
               </div>

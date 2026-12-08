@@ -100,8 +100,8 @@ export default function ChooseMode() {
               onChange={() => setMode(m)}
             />{" "}
             {m === "dating"
-              ? "Dating - meet potential matches"
-              : "Friends - connect with friends"}
+              ? "Dating: meet potential matches"
+              : "Friends: connect with friends"}
           </label>
         ))}
         {error && (

@@ -11,7 +11,7 @@ export function RestrictedStep() {
         and older only.
       </p>
       <a
-        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Age restriction - Laazo")}`}
+        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Laazo age restriction")}`}
         className="text-[14px] font-medium text-(--sand-400) hover:text-(--sand-300)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >

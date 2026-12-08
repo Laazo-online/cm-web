@@ -1,5 +1,6 @@
 "use client";
 
+import { validatePassword } from "@/lib/passwordValidation";
 import type { ReactNode } from "react";
 import { FormInput } from "../auth/FormInput";
 import { AgeRangeSlider } from "./AgeRangeSlider";
@@ -59,6 +60,9 @@ export function AccountSettings({
     [currentPassword, setCurrentPassword] = useState(""),
     [newPassword, setNewPassword] = useState(""),
     [confirm, setConfirm] = useState("");
+  const strengthError = newPassword ? validatePassword(newPassword) : null;
+  const mismatch = confirm.length > 0 && newPassword !== confirm;
+  const canSavePassword = Boolean(currentPassword && newPassword && newPassword === confirm && !strengthError);
   const [error, setError] = useState<string | null>(null),
     [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -336,7 +340,7 @@ export function AccountSettings({
         </div>
         {passwordOpen && (
           <YouSheet busy={busy}
-            title="Change password -"
+            title="Change password"
             onClose={() => {
               if (!busy) {
                 clearSecrets();
@@ -350,6 +354,7 @@ export function AccountSettings({
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!canSavePassword || busy) return;
                 void run(
                   () =>
                     changeAccountPassword(
@@ -383,18 +388,22 @@ export function AccountSettings({
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                 />
+                {strengthError && <p className="text-sm text-(--danger)">{strengthError}</p>}
                 <FormInput
                   label="Confirm new password"
                   type="password"
                   autoComplete="new-password"
+                  aria-invalid={mismatch}
+                  aria-describedby={mismatch ? "change-password-mismatch" : undefined}
                   value={confirm}
                   onChange={(event) => setConfirm(event.target.value)}
                 />
+                {mismatch && <p id="change-password-mismatch" role="status" className="text-sm text-(--danger)">Passwords do not match.</p>}
                 <div>
                   <button
                     className="you-pill you-primary"
                     type="submit"
-                    disabled={!currentPassword || newPassword.length < 8 || confirm.length < 8}
+                    disabled={!canSavePassword || busy}
                   >
                     {busy ? "Saving…" : "Save"}
                   </button>

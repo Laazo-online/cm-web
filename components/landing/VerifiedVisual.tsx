@@ -1,46 +1,13 @@
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
-import { XCircleIcon } from "@phosphor-icons/react/dist/ssr/XCircle";
-import { Eyebrow } from "./Eyebrow";
-import { IconRow } from "./IconRow";
+import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
 import { InfoCard } from "./InfoCard";
 
-/** The checklist card for the "03 · Verified students" section. */
 export function VerifiedVisual() {
-  return (
-    <InfoCard tone="solid">
-      <Eyebrow className="mb-6 block text-[13px] tracking-[0.2em] text-(--sand-500)">
-        verifying · .edu
-      </Eyebrow>
-      <IconRow
-        icon={
-          <CheckCircleIcon
-            size={26}
-            weight="fill"
-            className="text-(--sand-500)"
-          />
-        }
-        divider
-      >
-        university email confirmed
-      </IconRow>
-      <IconRow
-        icon={
-          <CheckCircleIcon
-            size={26}
-            weight="fill"
-            className="text-(--sand-500)"
-          />
-        }
-        divider
-      >
-        enrolled &amp; on campus
-      </IconRow>
-      <IconRow
-        icon={<XCircleIcon size={26} className="text-(--smoke)" />}
-        tone="muted"
-      >
-        no bots. no strangers. no outsiders.
-      </IconRow>
-    </InfoCard>
-  );
+  return <InfoCard tone="solid">
+    <p className="text-base font-medium text-(--focus)">College verification</p>
+    <h3 className="text-3xl text-(--text)">Your campus email.</h3>
+    <div className="flex items-center justify-between gap-2 rounded-2xl border border-(--hairline-strong) bg-(--bg) p-4 text-base text-(--text-muted)">
+      student@college.edu <SealCheckIcon size={24} weight="fill" className="shrink-0 text-(--focus)" />
+    </div>
+    <p className="text-lg text-(--text)">Email verified. You’re in.</p>
+  </InfoCard>;
 }

@@ -385,7 +385,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                   ref={counter}
                   className="w-fit text-[44px] leading-[48px] [font-family:var(--font-lz-heading)]"
                 >
-                  {displayedQuota ?? "–"}
+                  {displayedQuota ?? "…"}
                 </div>
                 <p className="text-[13px] font-bold">
                   {displayedQuota === 1
@@ -500,7 +500,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                       That&apos;s everyone for now.
                     </h2>
                     <p className="max-w-[280px] text-sm leading-[21px] text-(--text-muted)">
-                      New candidates roll in every couple of days — check back
+                      New candidates roll in every couple of days. Check back
                       soon.
                     </p>
                   </section>
@@ -607,7 +607,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                     <Card card={current.card} />
                     {state.sendsRemainingToday === 0 ? (
                       <p>
-                        You&apos;ve used both requests for today — check back
+                        You&apos;ve used both requests for today. Check back
                         tomorrow.
                       </p>
                     ) : (

@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         exists: false,
         blocked: false,
-        error: "Use your University email to continue.",
+        error: "Use your Christ University department email.",
       };
     }
     const { data, error } = await callAuthApi<{
@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const sendOtp = async (email: string): Promise<string | null> => {
-    if (!isAllowedEmail(email)) return "Use your University email to continue.";
+    if (!isAllowedEmail(email)) return "Use your Christ University department email.";
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: true },

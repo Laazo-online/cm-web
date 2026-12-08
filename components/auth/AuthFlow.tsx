@@ -65,11 +65,13 @@ function stepTitle(state: WizardState): string {
 
 export function AuthFlow({
   notificationTarget = null,
+  initialMode = "signup",
 }: {
+  initialMode?: AuthMode;
   notificationTarget?: string | null;
 }) {
   const steps = useWizardSteps();
-  const [draft, setState] = useState<WizardState>(INITIAL_STATE);
+  const [draft, setState] = useState<WizardState>({ ...INITIAL_STATE, mode: initialMode });
   const [error, setError] = useState<string | null>(null);
 
   const canReturnToEntry = draft.step === "verify" || draft.step === "reset-password";
@@ -100,7 +102,7 @@ export function AuthFlow({
   return (
     <AuthCard
       eyebrow={state.step === "reset-password" ? "Almost there" : undefined}
-      subtitle={state.step === "create-password" ? "You'll use this to log back in - no more codes."
+      subtitle={state.step === "create-password" ? "You'll use this to log back in without a code."
         : state.step === "reset-password" ? "This replaces your old password everywhere you're logged in."
         : undefined}
       title={stepTitle(state)}

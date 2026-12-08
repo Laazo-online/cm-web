@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
-  title: "Delete Your Account — Laazo",
+  title: "Delete Your Account | Laazo",
   description:
     "How to delete your Laazo account and what happens to your data.",
 };
@@ -56,11 +56,11 @@ export default function DeleteAccountPage() {
           <li>Your profile, onboarding answers, and AI-generated Pitch.</li>
           <li>Your photos, removed from storage.</li>
           <li>
-            Your account and login identity (email, password) — you would need
+            Your account and login identity (email, password). You would need
             to sign up again to use Laazo afterward.
           </li>
           <li>
-            All of your matches and the full message history in those matches —
+            All of your matches and the full message history in those matches,
             this also removes them from the other participant&rsquo;s side,
             since a conversation doesn&rsquo;t survive one person deleting their
             account.
@@ -76,16 +76,16 @@ export default function DeleteAccountPage() {
           <li>
             If you were ever reported by another user, or you reported someone,
             the report&rsquo;s reason and details stay on file for
-            trust-and-safety record-keeping, but the record is de-identified —
+            trust-and-safety record-keeping, but the record is de-identified,
             it is no longer linked to your account once it&rsquo;s deleted.
           </li>
           <li>
             If you were ever blocked by another user, that block stays in effect
-            — it isn&rsquo;t reversed by deleting your account.
+           . It isn&rsquo;t reversed by deleting your account.
           </li>
         </ul>
         <p>
-          There is no additional retention window beyond what&rsquo;s described above —
+          There is no additional retention window beyond what&rsquo;s described above,
           in-app deletion is immediate, and email-requested deletion is completed within 7
           days.
         </p>

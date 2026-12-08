@@ -1,10 +1,10 @@
 "use client";
 
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
 import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
-import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import { HeartIcon } from "@phosphor-icons/react/dist/ssr/Heart";
 import { UserIcon } from "@phosphor-icons/react/dist/ssr/User";
 
@@ -27,12 +27,7 @@ export function ModeTabs({
     { href: "/explore", label: "Explore", icon: CompassIcon, visible: true },
     { href: "/friends", label: "Friends", icon: UsersIcon, visible: friends },
     { href: "/matches", label: "Dating", icon: HeartIcon, visible: dating },
-    {
-      href: "/weekly-event",
-      label: "Event",
-      icon: CalendarDotsIcon,
-      visible: dating,
-    },
+    { href: "/weekly-event", label: "Event", icon: CalendarDotsIcon, visible: true },
     { href: account, label: "You", icon: UserIcon, visible: true },
   ];
   const activeHref =

@@ -12,12 +12,6 @@ const page =
 const primary =
   "mt-8 flex min-h-14 w-full items-center justify-center rounded-full bg-(--accent) px-6 py-3 font-semibold text-(--accent-text) disabled:opacity-50";
 
-function revealDay(value: string | undefined) {
-  return value
-    ? new Date(value).toLocaleDateString(undefined, { weekday: "long" })
-    : "Saturday";
-}
-
 function Feedback() {
   const s = useWeeklyContext();
   return (
@@ -89,11 +83,10 @@ function AccountNote() {
 export function WeeklyOverview() {
   const s = useWeeklyContext(),
     data = s.data;
-  const day = revealDay(data?.week?.revealAt);
   const labels: Record<WeeklyState, string> = {
     not_started: "Start",
-    in_progress: `Continue — ${data?.answeredCount} of ${data?.questions.length}`,
-    awaiting_reveal: `Matches reveal on ${day}`,
+    in_progress: `Continue, ${data?.answeredCount} of ${data?.questions.length}`,
+    awaiting_reveal: "Results arrive on Saturday",
     matched: "Your Event match is ready",
     has_active_event_match: "Your Event match is active",
     missed: "Join next week",
@@ -108,8 +101,8 @@ export function WeeklyOverview() {
           Weekly Event
         </h1>
         {data?.week && (
-          <p className="mt-3 font-mono text-sm tracking-[1.6px] text-(--text-muted) uppercase">
-            <span className="text-(--accent)">Theme</span> - {data.week.theme}
+          <p className="mt-3 font-mono text-sm tracking-[1.6px] text-(--accent) uppercase">
+            <span className="text-(--accent)">Theme</span>: {data.week.theme}
           </p>
         )}
         <Feedback />
@@ -122,8 +115,8 @@ export function WeeklyOverview() {
                 `Answer ${data.questions.length || 5} quick questions this week, in any order, at your own pace.`,
                 "Get a match chosen for compatibility with this week’s answers.",
                 "Your answers also improve your regular matchmaking, not just this week’s pairing.",
-                "One match, max — your best one, not a leaderboard.",
-                "Miss a week? No penalty — join again next week.",
+                "You can get one match each week.",
+                "Miss a week? No penalty. Join again next week.",
               ].map((line) => (
                 <li
                   key={line}
@@ -139,8 +132,7 @@ export function WeeklyOverview() {
             </ul>
             {data.state === "has_active_event_match" && (
               <p className="mt-8 text-[15px] leading-[22px] text-(--text-muted)">
-                You have an active Weekly Event match. When it ends, you can
-                join again.
+                Your event match is still active. You can join another event once this match ends.
               </p>
             )}
             {canAnswerWeek(data) ? (
@@ -295,7 +287,7 @@ export function WeeklyQuestions() {
               </h1>
               <p className="mt-3 text-(--text-muted)">
                 {completed
-                  ? `Matches reveal on ${revealDay(data.week?.revealAt)}. We’ll let you know either way.`
+                  ? "Results arrive on Saturday. We’ll let you know either way."
                   : "There are no answerable questions right now."}
               </p>
               <ReturnLink

@@ -196,7 +196,7 @@ export default function PhotosPage() {
     <OnboardingCard
       step="photos"
       title="Add 3 photos."
-      subtitle="Faces come later — these stay private until you and a match both choose to reveal."
+      subtitle="Faces come later. These stay private until you and a match both choose to reveal."
     >
       {!submitting && !sessionChanged && <SecondaryReturn />}
       {sessionChanged ? <div role="alert"><p>Your session changed. Restart onboarding to continue.</p><FormButton type="button" onClick={() => window.location.assign("/onboarding")}>Restart onboarding</FormButton></div> : <ErrorBanner message={error} onDismiss={() => setError(null)} />}

@@ -71,7 +71,7 @@ export function EntryStep({ state, update, error, setError, finish }: StepProps)
       backHref="/"
       title={state.mode === "signup" ? "Your campus email." : "Log back in."}
       eyebrow={state.mode === "login" ? "Welcome back" : undefined}
-      subtitle={state.mode === "signup" ? "Only verified students get in. Your email is never shown to other users." : undefined}
+      subtitle={state.mode === "signup" ? "Use your Christ University department email to get a code." : undefined}
       actions={
         <div role="group" aria-label="Account access" className="inline-flex rounded-full bg-(--surface-inset) p-1">
           {(["login", "signup"] as const).map(mode => (
@@ -93,7 +93,7 @@ export function EntryStep({ state, update, error, setError, finish }: StepProps)
       {state.mode === "signup" ? (
         <form className="flex flex-col gap-5 sm:gap-6" onSubmit={handleSignupSubmit}>
           <FormInput
-            label="University email"
+            label="Email address"
             type="email"
             placeholder="name@university.in"
             autoCapitalize="none"
@@ -105,7 +105,7 @@ export function EntryStep({ state, update, error, setError, finish }: StepProps)
           />
           <div className="space-y-2 rounded-2xl border border-(--hairline) bg-(--bg) px-5 py-5 text-[15px] leading-6 text-(--text-muted)">
             <p>We send a one-time 6-digit code to confirm you&apos;re a student.</p>
-            <p>Nothing else. No profile, no photos, no socials - until you decide.</p>
+            <p>Nothing else. No profile, no photos, no socials until you decide.</p>
           </div>
           <div className="flex items-start gap-3 text-sm leading-6 text-(--text-muted)">
             <input type="checkbox" aria-labelledby="signup-consent" checked={termsAccepted}
@@ -125,7 +125,7 @@ export function EntryStep({ state, update, error, setError, finish }: StepProps)
       ) : (
         <form className="flex flex-col gap-5 sm:gap-6" onSubmit={handleLoginSubmit}>
           <FormInput
-            label="University email"
+            label="Email address"
             type="email"
             autoCapitalize="none"
             autoCorrect="off"

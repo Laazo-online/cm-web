@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "The Creators — Laazo",
+  title: "The Creators | Laazo",
   description: "The people building Laazo.",
 };
 

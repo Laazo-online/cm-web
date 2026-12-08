@@ -1,4 +1,5 @@
 "use client";
+import { IconChevronLeft } from "@/components/icons";
 import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
 import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { useEffect, useRef, useState } from "react";
@@ -180,10 +181,14 @@ export default function FriendsQuestions() {
       journey.setFriendsPending(result.error ?? null);
     leave(() => router.replace("/onboarding/friends/done"));
   }
+  const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full bg-(--sand-500) px-5 text-base font-semibold text-(--accent-text) hover:bg-(--sand-400)";
   const current = catalog.find((q) => q.key === selected[step]);
   return (
     <main className="min-h-screen bg-(--fern-800) p-6 text-(--paper-dim)">
       <div className="mx-auto max-w-xl space-y-6 rounded-3xl bg-(--fern-700) p-8">
+        {!busy && subject && (step < 0 ? <SecondaryReturn backStyle={backStyle} /> : (
+          <button type="button" onClick={back} className={backStyle}><IconChevronLeft size={24} /> Back</button>
+        ))}
         <h1 className="text-3xl text-(--sand-300)">Friends questions</h1>
         {error && <div role="alert">{error}</div>}
         {busy ? (
@@ -200,7 +205,6 @@ export default function FriendsQuestions() {
           </button>
         ) : step < 0 ? (
           <>
-            <SecondaryReturn />
             <p>Choose three questions ({selected.length}/3).</p>
             {catalog.map((q) => (
               <label key={q.key} className="block rounded-xl border p-3">
@@ -235,9 +239,6 @@ export default function FriendsQuestions() {
                 onChange={(e) => answer(e.target.value)}
               />
               <p>{(answers[current.key] ?? "").length}/2000</p>
-              <button type="button" onClick={back}>
-                Back
-              </button>
               <FormButton
                 type="button"
                 disabled={!(answers[current.key] ?? "").trim()}

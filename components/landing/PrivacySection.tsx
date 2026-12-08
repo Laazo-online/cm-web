@@ -10,19 +10,19 @@ const FEATURES = [
     icon: <LockKeyIcon size={30} />,
     title: "Encrypted, always",
     description:
-      "Every record is encrypted at rest. Nothing sensitive ever touches the database in plain text.",
+      "Your stored data is encrypted.",
   },
   {
     icon: <EyeSlashIcon size={30} />,
-    title: "Never leaked",
+    title: "Private email",
     description:
-      "Your data stays yours. We don't sell it, share it, or hand it to advertisers — ever.",
+      "Matches see your codename. Your email stays with you.",
   },
   {
     icon: <FingerprintIcon size={30} />,
     title: "Yours to erase",
     description:
-      "Leave whenever you like and take everything with you. Delete means gone — for good.",
+      "Delete your profile from the You tab.",
   },
 ];
 
@@ -43,7 +43,7 @@ export function PrivacySection() {
           className="m-0 mb-[22px] max-w-[16ch] text-[clamp(38px,5.6vw,76px)] leading-[1.02] font-normal tracking-[-0.015em] text-(--sand-300) text-pretty"
           style={{ fontFamily: "var(--font-lz-heading)" }}
         >
-          Your data is a secret, not a product.
+          Your account. Your call.
         </Reveal>
         <Reveal
           as="p"
@@ -51,10 +51,7 @@ export function PrivacySection() {
           className="m-0 mb-[clamp(44px,6vh,72px)] max-w-[52ch] text-[clamp(17px,1.5vw,20px)] leading-[1.7] text-(--paper-dim)"
           style={{ fontFamily: "var(--font-lz-sans)" }}
         >
-          Privacy isn&rsquo;t a setting we bury — it&rsquo;s the foundation.
-          Everything in our database is encrypted, never stored in plain text,
-          and never leaked. We can&rsquo;t read your conversations, and
-          we&rsquo;d never sell what we can&rsquo;t see.
+          Your college email and photos stay private by default.
         </Reveal>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[18px]">
           {FEATURES.map((feature) => (

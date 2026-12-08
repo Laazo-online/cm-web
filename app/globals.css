@@ -214,3 +214,22 @@ html::-webkit-scrollbar-thumb:hover,
   0%, 68%, 100% { opacity: .35; transform: translateY(0); }
   34% { opacity: 1; transform: translateY(-.6em); }
 }
+
+.preview-reveal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: .12;
+}
+
+@keyframes preview-reveal-glow {
+  from { opacity: .12; transform: scale(1); }
+  to { opacity: .4; transform: scale(1.25); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preview-reveal::before { animation: preview-reveal-glow 1.6s ease-in-out infinite alternate; }
+  .chat-typing-dot { animation: typing-wave 1s ease-in-out infinite; }
+}

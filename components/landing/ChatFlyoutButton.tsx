@@ -1,36 +1,25 @@
-﻿import Link from "next/link";
-import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/ssr/ChatCircleText";
-import {
-  pillButtonClassName,
-  type PillButtonSize,
-  type PillButtonVariant,
-} from "./pillButtonStyles";
+import { AndroidLogoIcon } from "@phosphor-icons/react/dist/ssr/AndroidLogo";
+import { AppleLogoIcon } from "@phosphor-icons/react/dist/ssr/AppleLogo";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { pillButtonClassName, type PillButtonSize, type PillButtonVariant } from "./pillButtonStyles";
 
-export function ChatFlyoutButton({
-  variant = "sand",
-  size = "md",
-}: {
+export function ChatFlyoutButton({ variant = "sand", size = "md" }: {
   variant?: PillButtonVariant;
   size?: PillButtonSize;
 }) {
+  const androidUrl = process.env.ANDROID_PLAY_STORE_URL;
+  const androidLabel = <><AndroidLogoIcon size={22} /><span className="flex-1">Android</span><small>{androidUrl ? "Google Play ↗" : "Coming soon"}</small></>;
+  const row = "flex items-center gap-3 rounded-xl px-3 py-3";
   return (
-    <div className="flex flex-col items-center gap-3">
-      <Link
-        href="/onboarding"
-        prefetch={false}
-        className={pillButtonClassName(
-          variant,
-          size,
-          "focus-visible:outline-2 focus-visible:outline-offset-4",
-        )}
-        style={{ fontFamily: "var(--font-lz-sans)" }}
-      >
-        <ChatCircleTextIcon size={22} weight="fill" />
-        Open web app
-      </Link>
-      <p className="max-w-72 text-center text-sm">
-        Mobile download links are not available yet.
-      </p>
-    </div>
+    <details className="group w-fit max-w-full text-center">
+      <summary className={pillButtonClassName(variant, size, "list-none focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden")}>
+        Start connecting <CaretDownIcon size={16} className="transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-2 rounded-2xl border border-(--hairline-strong) bg-(--surface-elevated) p-1.5 text-left text-sm font-semibold text-(--text) shadow-lg">
+        {androidUrl ? <a href={androidUrl} target="_blank" rel="noopener noreferrer" className={row + " text-(--focus) hover:bg-(--surface)"}>{androidLabel}</a>
+          : <div className={row}>{androidLabel}</div>}
+        <div className={row + " text-(--text-muted)"}><AppleLogoIcon size={22} /><span className="flex-1">iOS</span><small>Coming soon</small></div>
+      </div>
+    </details>
   );
 }

@@ -65,7 +65,7 @@ export function RetakeTile({
         </h3>
         <p>
           {mode === "dating"
-            ? "Your answers shape who lands in your Matches. Retake them if you’ve changed your mind - or changed as a person."
+            ? "Your answers shape who lands in your Matches. Retake them if you’ve changed your mind or changed as a person."
             : "Your answers shape who you match with as friends. Retake them any time your answers no longer feel like you."}
         </p>
         {state.kind !== "idle" && (
@@ -204,7 +204,7 @@ export function OwnPhotos({
     }
     if (result.acknowledged) {
       setDraft(null);
-      setMessage("Updated - only you can see these until a mutual reveal.");
+      setMessage("Updated. Only you can see these until a mutual reveal.");
     }
     setError(result.error);
     running.current = false;
