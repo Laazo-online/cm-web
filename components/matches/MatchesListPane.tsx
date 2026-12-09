@@ -118,6 +118,8 @@ export function MatchesListPane({
             {accountNotice ? (
               <div className="space-y-3">
                 <p>{accountNotice}</p>
+                {account.profileStatus === "failed" && account.status === "active" &&
+                  <a href="/onboarding/retake/dating" className="block underline">Edit Dating answers</a>}
                 <button onClick={reload}>Refresh status</button>
               </div>
             ) : (

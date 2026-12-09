@@ -72,7 +72,7 @@ function AccountNote() {
         <p>
           Your Dating profile is{" "}
           {viewer.profileStatus === "failed"
-            ? "awaiting a retry"
+            ? "unavailable. You can edit your Dating answers in You"
             : "still processing"}
           . Check your account for updates.
         </p>
@@ -130,6 +130,7 @@ export function WeeklyOverview() {
                 </li>
               ))}
             </ul>
+            {data.state === "missed" && <p className="mt-8 text-(--text-muted)">You didn’t finish all five questions this week. You can join again next week.</p>}
             {data.state === "has_active_event_match" && (
               <p className="mt-8 text-[15px] leading-[22px] text-(--text-muted)">
                 Your event match is still active. You can join another event once this match ends.

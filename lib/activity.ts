@@ -108,7 +108,7 @@ export function notificationFromEvent(
     case "event:no_match":
       if (!isFriendId(p.eventWeekId)) return null;
       type = "event_no_match";
-      label = "Weekly event result";
+      label = p.outcome==="missed" ? "Weekly event questions unfinished" : "Weekly event result";
       break;
     case "friend_request:received":
       if (

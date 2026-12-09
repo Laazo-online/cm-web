@@ -15,11 +15,12 @@ function dataFrom(response: Response,json: {success?: boolean;data?: unknown;err
   if(!response.ok || json?.success!==true)throw Object.assign(new Error(typeof json?.error==="string"?json.error:"Could not complete the request. Please try again."),{status:response.status});
   return json.data;
 }
-export async function getRetakeQuestions(subject: string,mode: RetakeMode): Promise<OpenQuestion[]> {
-  const {response,json}=await request(subject,mode==="dating"?"questions/open":"friends/questions","GET",undefined,true);
+export async function getRetakeQuestions(subject: string,mode: RetakeMode): Promise<(OpenQuestion & {answerText?:string})[]> {
+  const {response,json}=await request(subject,mode==="dating"?"questions/open?edit=1":"friends/questions?edit=1","GET",undefined,true);
   const data=dataFrom(response,json) as {questions:OpenQuestion[]};
   if(!validFriendsCatalog(data))throw new Error("Could not verify the questions. Please try again.");
-  return data.questions;
+  const draft = (data as {answers?: {questionKey:string;answerText:string}[]}).answers;
+  return data.questions.map(q => ({...q, answerText: draft?.find(a=>a.questionKey===q.key)?.answerText}));
 }
 export async function submitRetake(subject: string,mode: RetakeMode,answers: {questionKey: string;answerText: string}[]): Promise<RetakeOutcome> {
   const cleaned=answers.map(a=>({questionKey:a.questionKey,answerText:a.answerText.trim()}));

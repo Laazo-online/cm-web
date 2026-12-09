@@ -26,6 +26,7 @@ export interface WeeklyMeta {
   revealAt: string;
 }
 export interface WeeklyStatus {
+  completedAtClose?:boolean;
   state: WeeklyState;
   week: WeeklyMeta | null;
   questions: WeeklyQuestion[];
@@ -103,10 +104,13 @@ export function validWeeklyStatus(value: unknown): value is WeeklyStatus {
       s.questions.length === 0 && s.answeredCount === 0 && s.matchId === null
     );
   const all = s.questions.length > 0 && s.answeredCount === s.questions.length;
-  if (s.state === "matched") return all && isFriendId(s.matchId);
+  if (s.completedAtClose !== undefined && typeof s.completedAtClose !== "boolean") return false;
+  const finished=s.completedAtClose ?? all;
+  if (s.state === "matched") return finished && isFriendId(s.matchId);
   if (s.matchId !== null) return false;
-  if (s.state === "no_match" || s.state === "awaiting_reveal") return all;
-  if (s.state === "missed") return !all;
+  if (s.state === "no_match") return finished;
+  if (s.state === "awaiting_reveal") return all;
+  if (s.state === "missed") return !finished;
   if (s.state === "in_progress") return s.answeredCount > 0 && !all;
   return s.answeredCount === 0;
 }

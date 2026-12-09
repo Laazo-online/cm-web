@@ -46,7 +46,8 @@ export async function authenticatedProxy(request: NextRequest, path: string, met
   for (let attempt = 0; attempt < 2 && result.kind === "ok" && current(); attempt++) {
     token = result.token;
     const scoped = onboarding && ["questions/trait", "answers/trait", "photos/upload-urls", "photos/complete", "start", "profile-basics", "answers/open", "friends/questions", "friends/start", "friends/answers"].includes(path);
-    if ((scoped || retake) && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
+    const editingAnswers = onboarding && path === "questions/open" && request.nextUrl.searchParams.get("edit") === "1";
+    if ((scoped || retake || editingAnswers) && (!subject(token) || request.headers.get("x-onboarding-subject") !== subject(token))) { err = new CmServerError("Your session changed. Please restart onboarding.", 409); break; }
     if (accountScope && (!subject(token) || request.headers.get("x-account-subject") !== subject(token))) { err = new CmServerError("Your session changed. Refresh your account before continuing.", 409); break; }
     if(friendScope&&(!subject(token)||request.headers.get('x-friends-subject')!==subject(token))){err=new CmServerError('Your session changed. Refresh Friends before continuing.',409);break;}
     if(eventScope&&(!subject(token)||request.headers.get('x-event-subject')!==subject(token))){err=new CmServerError('Your session changed. Refresh the weekly event before continuing.',409);break;}

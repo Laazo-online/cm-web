@@ -206,6 +206,9 @@ function AvailableBoard({
       className="lz-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-4 text-(--paper-dim) [overflow-wrap:anywhere]"
     >
       <ConversationListHeading>Friends.</ConversationListHeading>
+      {state.data?.ownPitch === null && <p className="px-5">
+        Your Friends card is hidden. <Link className="underline" href="/onboarding/retake/friends?from=friends">Edit your answers to publish it again.</Link>
+      </p>}
       {state.error && (
         <button
           className="self-start px-5 pt-4 text-sm underline"

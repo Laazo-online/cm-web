@@ -54,7 +54,7 @@ export function useFriendChat(
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null),
     [sendError, setSendError] = useState<string | null>(null);
   const [pitch, setPitch] = useState<FriendPitch | null>(
-    () => typeof window === "undefined" ? null : friendPitchCache.read(subject, generation, id) ?? null,
+    null,
   ),
     [pitchError, setPitchError] = useState<string | null>(null),
     [pitchLoading, setPitchLoading] = useState(false);
@@ -126,8 +126,7 @@ export function useFriendChat(
       }
     };
     const visible = () => {
-      if (document.visibilityState === "visible" &&
-        friendPitchCache.read(subject, generation, id) === undefined) void read();
+      if (document.visibilityState === "visible") void read();
     };
     void Promise.resolve().then(read);
     window.addEventListener("focus", visible);

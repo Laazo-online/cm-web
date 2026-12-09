@@ -6,6 +6,7 @@ export type OnboardingStep =
 
 export interface OnboardingStatus {
   onboardingStatus: "not_started" | "in_progress" | "completed";
+  pitchRecovery?: "queued" | "rejected" | "unavailable" | null;
   profileStatus: "pending" | "ready" | "failed";
   onboardingStep: OnboardingStep;
   nextTraitQuestionId?: string | null;

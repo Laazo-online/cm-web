@@ -14,3 +14,23 @@ test("retake API accepts only the mode-specific acknowledgement and trims exact 
  const {submitRetake}=await import("../lib/profileMedia");const old=globalThis.fetch;let seen;
  try{globalThis.fetch=async(url,init)=>{seen={url,init};return Response.json({success:true,data:{friends:{completed:true}}});};const answers=[{questionKey:"a",answerText:" A "},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}];expect((await submitRetake("a","friends",answers)).uncertain).toBe(true);expect(seen.url).toBe("/api/onboarding/retake/friends");expect(JSON.parse(seen.init.body).answers[0].answerText).toBe("A");globalThis.fetch=async()=>Response.json({success:true,data:{onboardingStep:"completed"}});expect((await submitRetake("a","dating",answers)).error).toBeNull();}finally{globalThis.fetch=old;}
 });
+
+for (const mode of ["dating", "friends"]) {
+  test(`${mode} retake accepts an edit immediately after a content rejection`, async () => {
+    const { RetakeOwner } = await import("../lib/retakeState");
+    const { submitRetake } = await import("../lib/profileMedia");
+    const owner = new RetakeOwner();
+    const answers = ["a", "b", "c"].map(questionKey => ({ questionKey, answerText: "First draft" }));
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async () => Response.json({success:false, error:"Edit your answers."}, {status:422});
+      expect(await owner.submit(() => submitRetake("viewer",mode,answers))).toEqual({kind:"failed",error:"Edit your answers."});
+      answers[0].answerText = "Edited answer";
+      globalThis.fetch = async (_url,init) => {
+        expect(JSON.parse(init.body).answers[0].answerText).toBe("Edited answer");
+        return Response.json({success:true,data:mode === "dating" ? {onboardingStep:"completed"} : {status:"completed"}});
+      };
+      expect(await owner.submit(() => submitRetake("viewer",mode,answers))).toEqual({kind:"saved"});
+    } finally { globalThis.fetch = originalFetch; }
+  });
+}

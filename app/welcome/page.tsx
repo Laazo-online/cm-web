@@ -44,5 +44,12 @@ export default async function WelcomePage() {
     redirect(resolveOnboardingRoute(status));
   if (account.status === "suspended" || account.status === "deleted")
     return <AccountError message={accountMessage(account, true) ?? "Your account is unavailable."} />;
+  if (status.profileStatus === "failed") {
+    return <ModeDone mode="dating" ready title="Your Dating pitch" message={
+      status.pitchRecovery === "queued" ? "Your pitch is queued for another attempt."
+      : status.pitchRecovery === "rejected" ? "An answer was flagged for offensive content. Edit your answers to finish your pitch."
+      : "Your pitch could not be prepared. You can edit and resubmit your answers."
+    }><a className="mt-4 underline" href="/onboarding/retake/dating">Edit answers</a></ModeDone>;
+  }
   return <ModeDone mode="dating" ready />;
 }

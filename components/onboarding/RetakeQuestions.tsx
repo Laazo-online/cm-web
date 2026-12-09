@@ -33,7 +33,13 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
     let active = true;
     const generation = authGeneration();
     getRetakeQuestions(subject, mode).then(rows => {
-      if (active && generation === authGeneration()) setQuestions(rows);
+      if (!active || generation !== authGeneration()) return;
+      setQuestions(rows);
+      const draft = rows.filter(q => q.answerText);
+      if (draft.length) {
+        setSelected(draft.map(q => q.key));
+        setAnswers(Object.fromEntries(draft.map(q => [q.key, q.answerText!])));
+      }
     }, err => {
       if (active && generation === authGeneration()) setError(err instanceof Error ? err.message : "Could not load questions.");
     });
@@ -43,13 +49,13 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
   const question = questions.find(q => q.key === selected[step]);
   const statusOnly = state.kind === "pending" || state.kind === "uncertain" || state.kind === "saved";
   const returnToYou = () => leave(() => router.replace(returnPath));
-  function next() {
+  async function next() {
     if (!question || step < 2) { advance(); return; }
     if (selected.length !== 3 || selected.some(key => !answers[key]?.trim())) return;
-    void owner.submit(() => submitRetake(subject, mode, selected.map(questionKey => ({
+    const result = await owner.submit(() => submitRetake(subject, mode, selected.map(questionKey => ({
       questionKey, answerText: answers[questionKey],
     }))));
-    returnToYou();
+    if (result.kind === "saved") returnToYou();
   }
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-6 py-6 text-(--text)">
