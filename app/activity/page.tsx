@@ -80,11 +80,6 @@ export default async function ActivityPage() {
                   Dating matches and unread messages
                 </Link>
               </p>
-              <p>
-                <Link className="underline" href="/weekly-event">
-                  Weekly event
-                </Link>
-              </p>
             </>
           )}
           {friends && (

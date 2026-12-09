@@ -83,11 +83,15 @@ function AvailableWeekly({
   const state = useWeeklyEvent(viewer.id);
   if (state.data?.state === "not_eligible") {
     return (
-      <main className="mx-auto max-w-[600px] space-y-4 px-6 py-10">
-        <h1 className="text-3xl">Weekly Event</h1>
-        <p className="text-xl font-semibold text-(--focus)">You can join once you’re in the dating pool.</p>
-        <p className="text-(--text-muted)">We let people into the pool gradually so everyone has a fair chance to match.</p>
-        <Link href="/matches" className="inline-block underline">Back to Dating</Link>
+      <main className="mx-auto w-full max-w-[600px] px-6 pt-12 pb-8 text-(--text)">
+        <h1 className="text-[44px] leading-[48px] tracking-[-1px]">Weekly Event</h1>
+        <p className="mt-11 flex gap-3 text-lg leading-[26px] text-(--text-muted)">
+          <span aria-hidden className="mt-[9px] size-2 shrink-0 rounded-full bg-(--accent)" />
+          You can join once you’re in the dating pool. We let people into the pool gradually so everyone has a fair chance to match.
+        </p>
+        <button disabled className="lz-primary mt-8 min-h-14 w-full rounded-full px-6 font-semibold disabled:opacity-50">
+          Waiting for pool access
+        </button>
       </main>
     );
   }

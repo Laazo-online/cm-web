@@ -24,8 +24,6 @@ export function accountMessage(
     return "Your Dating profile is being prepared.";
   if (account.profileStatus === "failed")
     return "Your Dating profile could not be prepared. You can edit your Dating answers in You.";
-  if (account.admissionStatus === "pending_clearance")
-    return "Clearance applies to matches with women.";
   if (account.waitlisted)
     return "Matches are handed out fairly, a few at a time.";
   return null;

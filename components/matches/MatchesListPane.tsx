@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMatches } from "@/hooks/useMatches";
 import { accountMessage } from "@/lib/accountPresentation";
 import { useCurrentUser } from "./CurrentUserContext";
@@ -54,9 +53,6 @@ export function MatchesListPane({
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       <ConversationListHeading>Dating.</ConversationListHeading>
-      <Link href="/weekly-event" className="mx-4 mt-3 rounded-xl border border-(--accent)/30 px-4 py-3 font-semibold text-(--accent) hover:bg-(--accent)/10">
-        Weekly Event
-      </Link>
       {justMatched && (
         <div role="status" className="px-4 pt-3">
           <button type="button" onClick={dismissNewMatchBanner}
