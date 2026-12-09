@@ -23,6 +23,7 @@ export function useFriendChat(
   enabled: boolean,
   revoke: () => void,
   invalidate: () => void,
+  needsPitchLookup: boolean,
 ) {
   const generation = useAccountGeneration(subject);
   const owner = useMemo(
@@ -31,7 +32,7 @@ export function useFriendChat(
       return new ChatController(
         id,
         subject,
-        saved ? { ...saved, verified: false } : { messages: [], nextCursor: null },
+        saved ?? { messages: [], nextCursor: null, historyReady: false },
         {
           fetchPage: (opts) => getFriendMessages(subject, id, opts),
           rememberPage: (page) => friendHistoryCache.write(subject, generation, page, id),
@@ -54,7 +55,7 @@ export function useFriendChat(
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null),
     [sendError, setSendError] = useState<string | null>(null);
   const [pitch, setPitch] = useState<FriendPitch | null>(
-    null,
+    () => friendPitchCache.read(subject, generation, id) ?? null,
   ),
     [pitchError, setPitchError] = useState<string | null>(null),
     [pitchLoading, setPitchLoading] = useState(false);
@@ -96,8 +97,15 @@ export function useFriendChat(
     const current = () => active && generation === authGeneration();
     const read = async () => {
       if (!current() || pending) return;
+      const saved = friendPitchCache.read(subject, generation, id);
+      if (!needsPitchLookup || saved !== undefined) {
+        setPitch(saved ?? null);
+        setPitchLoading(false);
+        setPitchError(null);
+        return;
+      }
       pending = true;
-      setPitchLoading(friendPitchCache.read(subject, generation, id) === undefined);
+      setPitchLoading(true);
       setPitchError(null);
       try {
         const value = await getFriendPitch(subject, id);
@@ -138,7 +146,7 @@ export function useFriendChat(
       window.removeEventListener("online", visible);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [enabled, generation, id, subject, revoke, invalidate]);
+  }, [enabled, generation, id, subject, revoke, invalidate, needsPitchLookup]);
   const sendMessage = async (text: string) => {
     if (!enabled || generation !== authGeneration() || !text.trim())
       return false;

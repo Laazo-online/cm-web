@@ -14,7 +14,7 @@ import {
   ConversationListSection,
 } from "@/components/chat/ConversationList";
 import { ConversationEmptyState } from "@/components/chat/ConversationEmptyState";
-import { IconDotsVertical } from "@/components/icons";
+import { formatRowTime } from "@/lib/chatTime";
 import { PitchExchange } from "./PitchExchange";
 import { DialogFrame } from "@/components/chat/DialogFrame";
 import { usePeerTyping } from "@/lib/peerTyping";
@@ -27,16 +27,6 @@ import {
 } from "@/lib/friendsContracts";
 const button =
   "rounded-full border border-(--border-subtle) px-5 py-3 disabled:opacity-40 focus-visible:outline-2";
-function requestAge(iso: string) {
-  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60000);
-  if (!Number.isFinite(minutes)) return "";
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`;
-}
 function FriendConversationRow({ id, viewer, ...props }: Omit<React.ComponentProps<typeof ConversationRow>, "href"> & { id: string; viewer: string }) {
   const typing = usePeerTyping("friends", id, viewer);
   return <ConversationRow {...props} href={`/friends/${id}`} typing={typing} />;
@@ -54,7 +44,7 @@ function RequestRow({ handle, createdAt, onOpen }: {
       <Image src={avatarForHandle(handle)} width={46} height={46} alt="" className="size-[46px] shrink-0 rounded-full" />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="truncate text-base font-semibold tracking-[-0.2px] text-(--text)">{name}</span>
-        <span className="text-[13px] text-(--text-muted)">Wants to be friends &middot; <time dateTime={createdAt}>{local ? requestAge(createdAt) : "..."}</time></span>
+        <span className="text-[13px] text-(--text-muted)">Wants to be friends &middot; <time dateTime={createdAt}>{local ? formatRowTime(createdAt) : "..."}</time></span>
       </span>
       <span className="shrink-0 rounded-full bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-text)">Open DM</span>
     </button>
@@ -305,29 +295,21 @@ function AvailableBoard({
                       Date.parse(preview.createdAt) > Date.parse(read[m.id])),
                   );
                   return (
-                    <article key={m.id} className="flex min-w-0 items-center">
-                      <FriendConversationRow
-                        id={m.id} viewer={subject}
-                        handle={handle}
-                        snippet={
-                          preview
-                            ? parseMessageContent(preview.content).text
-                            : (m.otherParticipant?.card.pitch ?? "")
-                        }
-                        time={
-                          preview?.createdAt ?? m.lastMessageAt ?? m.createdAt
-                        }
-                        isUnread={unread}
-                      />
-                      <button
-                        type="button"
-                        className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-(--surface)"
-                        onClick={() => choose(m.id, false)}
-                        aria-label={`View friendship with ${formatHandle(handle)}`}
-                      >
-                        <IconDotsVertical />
-                      </button>
-                    </article>
+                    <FriendConversationRow
+                      key={m.id}
+                      id={m.id} viewer={subject}
+                      handle={handle}
+                      previewIsMine={preview?.senderUserId === subject}
+                      snippet={
+                        preview
+                          ? parseMessageContent(preview.content).text
+                          : ""
+                      }
+                      time={
+                        preview?.createdAt ?? m.lastMessageAt ?? m.createdAt
+                      }
+                      isUnread={unread}
+                    />
                   );
                 })}
               </ConversationListSection>

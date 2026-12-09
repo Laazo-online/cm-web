@@ -1,4 +1,3 @@
-// Ported verbatim from cm-app's hooks/useAuth.tsx.
 export function rateLimitMessage(error: {
   message?: string;
   status?: number;
@@ -11,7 +10,9 @@ export function rateLimitMessage(error: {
     msg.includes("too many");
   return isRateLimit
     ? "We're seeing unusual traffic right now. Please try again in a few minutes."
-    : (error.message ?? "Something went wrong.");
+    : (!msg.trim() || /^[\s{}[\]]+$/.test(msg)
+      ? "We couldn’t send a code. Check your email address and try again."
+      : error.message!);
 }
 
 export function verifyOtpErrorMessage(error: {

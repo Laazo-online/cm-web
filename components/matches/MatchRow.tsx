@@ -22,7 +22,7 @@ export function MatchRow({
   const handle = match.otherParticipant?.displayHandle ?? "…";
   const snippet = preview
       ? parseMessageContent(preview.content).text
-      : (match.otherParticipant?.pitch ?? "");
+      : "";
   const time = preview?.createdAt ?? match.createdAt;
 
   return (
@@ -30,6 +30,7 @@ export function MatchRow({
       href={`/matches/${match.id}`}
       handle={handle}
       typing={isTyping}
+      previewIsMine={preview?.senderUserId === viewer}
       snippet={snippet}
       time={time}
       isUnread={isUnread}

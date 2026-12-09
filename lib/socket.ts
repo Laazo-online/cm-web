@@ -3,7 +3,7 @@ import { watchTyping } from "./peerTyping";
 import { io, type Socket } from "socket.io-client";
 import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
-import { clearFriendThread, friendHistoryCache, friendsListCache, matchPreviewCache, weeklyStatusCache } from "./pageCache";
+import { clearDatingThread, clearFriendThread, friendsListCache, matchPreviewCache, weeklyStatusCache } from "./pageCache";
 const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:3000";
 const eligibility = new SocketEligibility();
 let socket: Socket | null = null;
@@ -74,6 +74,9 @@ export function getChatSocket(): Socket {
         cb({ token: json.data.accessToken });
       } catch { if (captured === epoch && generation === authGeneration()) { socket?.disconnect(); unavailable(); } }
     } });
+    socket.on("chat:foreground", (ack) => {
+      if (typeof ack === "function") ack(document.visibilityState === "visible");
+    });
     watchTyping(socket);
     socket.on("connect", () => { retryUsed = false; window.dispatchEvent(new Event("cm-socket-connected")); });
     socket.on("disconnect", cancelRestart);
@@ -92,10 +95,8 @@ export function getChatSocket(): Socket {
       friendsListCache.clear();
       if (payload?.friendMatchId) clearFriendThread(payload.friendMatchId);
     });
-    socket.on("friend_message:new", (payload: { friendMatchId?: string } | null) => {
-      if (payload?.friendMatchId) friendHistoryCache.delete(payload.friendMatchId);
-    });
-    socket.on("match:ended", () => {
+    socket.on("match:ended", (payload: { matchId?: string } | null) => {
+      if (payload?.matchId) clearDatingThread(payload.matchId);
       matchPreviewCache.clear();
       weeklyStatusCache.clear();
     });

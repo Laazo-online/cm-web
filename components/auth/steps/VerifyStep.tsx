@@ -14,7 +14,8 @@ export function VerifyStep({ state, update, setError }: StepProps) {
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
+  const [cooldown, setCooldown] = useState(state.resetMode ? RESEND_COOLDOWN : 0);
+  const [sent, setSent] = useState(Boolean(state.resetMode));
   const [sendingInitial, setSendingInitial] = useState(!state.resetMode);
   const [resent, setResent] = useState(false);
   const mounted = useRef(false);
@@ -33,10 +34,20 @@ export function VerifyStep({ state, update, setError }: StepProps) {
     if (initialSendFired.current || state.resetMode) return;
     initialSendFired.current = true;
     (async () => {
-      await clearOtpSession();
-      const error = await sendOtp(state.email);
-      setSendingInitial(false);
-      if (error) setError(error);
+      try {
+        await clearOtpSession();
+        const error = await sendOtp(state.email);
+        if (!mounted.current) return;
+        if (error) setError(error);
+        else {
+          setSent(true);
+          setCooldown(RESEND_COOLDOWN);
+        }
+      } catch {
+        if (mounted.current) setError("We couldn’t request a code. Please try again.");
+      } finally {
+        if (mounted.current) setSendingInitial(false);
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -68,16 +79,24 @@ export function VerifyStep({ state, update, setError }: StepProps) {
   }, [code]);
 
   const handleResend = async () => {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || resending || sendingInitial) return;
+    setError(null);
+    setResent(false);
     setResending(true);
-    const error = await sendOtp(state.email);
-    setResending(false);
-    if (error) {
-      setError(error);
-      return;
+    try {
+      const error = await sendOtp(state.email);
+      if (!mounted.current) return;
+      if (error) setError(error);
+      else {
+        setSent(true);
+        setResent(true);
+        setCooldown(RESEND_COOLDOWN);
+      }
+    } catch {
+      if (mounted.current) setError("We couldn’t request a code. Please try again.");
+    } finally {
+      if (mounted.current) setResending(false);
     }
-    setResent(true);
-    setCooldown(RESEND_COOLDOWN);
   };
 
   return (
@@ -86,22 +105,22 @@ export function VerifyStep({ state, update, setError }: StepProps) {
         className="text-[15px] leading-normal text-(--paper-dim)"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
-        {sendingInitial ? "Sending a 6-digit code to" : "We sent a 6-digit code to"}{" "}
+        {sendingInitial || resending ? "Requesting a 6-digit code for" : sent ? "We sent a 6-digit code to" : "We couldn’t send a code to"}{" "}
         <span className="text-(--sand-300)">{state.email}</span>.
       </p>
-      <p className="text-sm text-(--text-muted)">Don&apos;t see it? Check your spam folder too.</p>
+      {sent && <p className="text-sm text-(--text-muted)">Don&apos;t see it? Check your spam folder too.</p>}
       <OtpInput
         length={CODE_LENGTH}
         value={code}
         onChange={setCode}
-        disabled={submitting}
+        disabled={submitting || !sent}
       />
       {resent && <p role="status">A new code is on its way.</p>}
       <div
         className="flex items-center gap-2 text-[13px]"
         style={{ fontFamily: "var(--font-lz-sans)" }}
       >
-        <span className="text-(--paper-dim)">Didn&rsquo;t get it?</span>
+        {sent && <span className="text-(--paper-dim)">Didn&rsquo;t get it?</span>}
         <button
           type="button"
           onClick={handleResend}
@@ -112,13 +131,13 @@ export function VerifyStep({ state, update, setError }: StepProps) {
             ? "Sending…"
             : cooldown > 0
               ? `Resend in ${cooldown}s`
-              : "Resend code"}
+              : sent ? "Resend code" : "Try sending again"}
         </button>
       </div>
       <FormButton
         type="button"
         onClick={() => handleVerify(code)}
-        disabled={code.length < CODE_LENGTH || submitting}
+        disabled={!sent || code.length < CODE_LENGTH || submitting}
       >
         {submitting ? "Verifying…" : "Verify"}
       </FormButton>

@@ -55,6 +55,7 @@ export interface ChatSnapshot {
   nextCursor: string | null;
   loadingOlder: boolean;
   syncing: boolean;
+  historyReady: boolean;
   historyError: string | null;
   syncError: string | null;
   connectionError: string | null;
@@ -70,9 +71,15 @@ export interface ChatSocket {
   emit(event: string, payload: unknown): unknown;
 }
 type Timer = ReturnType<typeof setTimeout>;
+export interface ChatHistoryPage {
+  messages: Message[];
+  nextCursor: string | null;
+  confirmedThrough?: Pick<Message, "id" | "createdAt"> | null;
+}
+
 interface Dependencies {
   onReadError?: (error: unknown) => void;
-  rememberPage?: (page: { messages: Message[]; nextCursor: string | null }) => void;
+  rememberPage?: (page: ChatHistoryPage) => void;
   fetchPage: (options: {
     since?: string;
     cursor?: string;
@@ -88,7 +95,7 @@ export class ChatController {
   private socket: ChatSocket | null = null;
   private lifetime = 0;
   private current = () => false;
-  private baseline: Message | null;
+  private baseline: Pick<Message, "id" | "createdAt"> | null;
   private syncing: Promise<void> | null = null;
   private syncAgain = false;
   private olderFlight = false;
@@ -105,16 +112,17 @@ export class ChatController {
   constructor(
     private matchId: string,
     private userId: string,
-    initial: { messages: Message[]; nextCursor: string | null; verified?: boolean },
+    initial: ChatHistoryPage & { verified?: boolean; historyReady?: boolean },
     private deps: Dependencies,
   ) {
     const messages = mergeMessages(
       [],
       initial.messages.filter((m) => validMessage(m, matchId)),
     );
-    this.baseline = initial.verified === false ? null : (messages.at(-1) ?? null);
+    this.baseline = initial.verified === false ? null : initial.confirmedThrough === undefined ? (messages.at(-1) ?? null) : initial.confirmedThrough;
     this.state = {
       messages,
+      historyReady: initial.historyReady ?? true,
       nextCursor: initial.nextCursor,
       loadingOlder: false,
       syncing: false,
@@ -138,6 +146,18 @@ export class ChatController {
   private update(patch: Partial<ChatSnapshot>) {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();
+  }
+  private rememberHistory() {
+    if (!this.deps.rememberPage || !this.state.historyReady || this.state.ended) return;
+    const messages = this.state.messages.filter(m => m.status === "sent");
+    // Keep the backend's older-page cursor paired with its original window.
+    // A long paged-back session can continue from the last bounded snapshot.
+    if (messages.length > 200) return;
+    this.deps.rememberPage({
+      messages,
+      nextCursor: this.state.nextCursor,
+      confirmedThrough: this.baseline,
+    });
   }
   private capture() {
     const lifetime = this.lifetime;
@@ -195,6 +215,7 @@ export class ChatController {
         if (!validMessage(p, this.matchId) || this.state.ended) return;
         this.liveRows.set(p.id, { serial: ++this.liveSerial, message: p });
         this.update({ messages: mergeMessages(this.state.messages, [p]) });
+        this.rememberHistory();
         if (p.senderUserId !== this.userId) this.clearOtherTyping();
       }),
       on("message:sent", (p: { clientMessageId: string; messageId: string }) =>
@@ -361,6 +382,7 @@ export class ChatController {
               )
               .map((row) => row.message);
             this.update({
+              historyReady: true,
               messages: mergeMessages(
                 mergeMessages(retained, page.messages),
                 live,
@@ -368,10 +390,7 @@ export class ChatController {
               nextCursor: page.nextCursor ?? null,
               historyError: null,
             });
-            this.deps.rememberPage?.({
-              messages: page.messages,
-              nextCursor: page.nextCursor ?? null,
-            });
+
           } else
             this.update({
               messages: mergeMessages(this.state.messages, page.messages),
@@ -383,6 +402,7 @@ export class ChatController {
             (!this.baseline || compareMessages(newest, this.baseline) > 0)
           )
             this.baseline = newest;
+          this.rememberHistory();
           // Only arrivals after the latest HTTP snapshot need retaining on reset.
           for (const [id, row] of this.liveRows)
             if (
@@ -434,6 +454,7 @@ export class ChatController {
         messages: mergeMessages(this.state.messages, page.messages),
         nextCursor: page.nextCursor ?? null,
       });
+      this.rememberHistory();
     } catch (error) {
       if (alive() && !this.state.ended && revision === this.historyRevision) {
         this.deps.onReadError?.(error);

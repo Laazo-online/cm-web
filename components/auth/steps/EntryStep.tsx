@@ -6,6 +6,7 @@ import { ErrorBanner } from "../ErrorBanner";
 import { FormButton } from "../FormButton";
 import { FormInput } from "../FormInput";
 import { useAuth } from "@/hooks/useAuth";
+import { allowAnyEmail } from "@/lib/allowedEmail";
 import type { StepProps } from "../AuthFlow";
 
 export function EntryStep({ state, update, error, setError, finish }: StepProps) {
@@ -69,9 +70,9 @@ export function EntryStep({ state, update, error, setError, finish }: StepProps)
   return (
     <AuthCard
       backHref="/"
-      title={state.mode === "signup" ? "Your campus email." : "Log back in."}
+      title={state.mode === "signup" ? (allowAnyEmail ? "Your email." : "Your campus email.") : "Log back in."}
       eyebrow={state.mode === "login" ? "Welcome back" : undefined}
-      subtitle={state.mode === "signup" ? "Use your Christ University department email to get a code." : undefined}
+      subtitle={state.mode === "signup" ? (allowAnyEmail ? "Enter your email to get a code." : "Use your Christ University department email to get a code.") : undefined}
       actions={
         <div role="group" aria-label="Account access" className="inline-flex rounded-full bg-(--surface-inset) p-1">
           {(["login", "signup"] as const).map(mode => (

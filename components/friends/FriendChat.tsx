@@ -61,6 +61,7 @@ function AvailableChat({ subject, id }: { subject: string; id: string }) {
       key={id}
       subject={subject}
       match={match}
+      ownCard={state.data?.ownPitch ?? null}
       enabled={state.verified}
       error={state.error}
       refresh={state.owner.refresh}
@@ -72,6 +73,7 @@ function AvailableChat({ subject, id }: { subject: string; id: string }) {
 function Thread({
   subject,
   match,
+  ownCard,
   enabled,
   error,
   refresh,
@@ -80,19 +82,22 @@ function Thread({
 }: {
   subject: string;
   match: Friendship;
+  ownCard: import("@/lib/friendsContracts").FriendsCard | null;
   enabled: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   revoke: () => void;
   invalidate: () => void;
 }) {
-  const chat = useFriendChat(subject, match.id, enabled, revoke, invalidate),
+  const chat = useFriendChat(subject, match.id, enabled, revoke, invalidate, match.openingMessage === undefined),
     handle = match.otherParticipant?.displayHandle ?? "Anonymous friend",
     name = formatHandle(handle);
   const peerTyping = usePeerTyping("friends", match.id, subject);
-  const opening = chat.pitch?.openingMessage,
+  const opening = enabled && match.otherParticipant
+      ? (match.openingMessage === undefined ? chat.pitch?.openingMessage : match.openingMessage)
+      : null,
     openedByMe = opening?.senderUserId === subject,
-    card = openedByMe ? chat.pitch?.card : chat.pitch?.ownCard;
+    card = enabled && match.otherParticipant ? (openedByMe ? match.otherParticipant.card : ownCard) : null;
   const intro = (
     <section
       aria-label="How this friendship started"
@@ -144,7 +149,7 @@ function Thread({
         chat.connectionError ||
         chat.syncError ||
         chat.sendError ||
-        chat.syncing) && (
+        (chat.syncing && !chat.historyReady)) && (
         <div className="space-y-1 border-b border-(--border-subtle) px-5 py-3 text-sm">
           {error && (
             <p role="alert">
@@ -175,7 +180,7 @@ function Thread({
             </p>
           )}
           {chat.sendError && <p role="alert">{chat.sendError}</p>}
-          {chat.syncing && <p role="status">Refreshing messages…</p>}
+          {chat.syncing && !chat.historyReady && <p role="status">Loading messages…</p>}
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-hidden">

@@ -125,6 +125,34 @@ test("authentication transitions erase retained page data", async () => {
   expect(friendHistoryCache.read(a, generation, id)).toBeUndefined();
 });
 
+test("a reopened chat shows live arrivals immediately and catches up from the last HTTP message", async () => {
+  const live = { ...message, id: "live", createdAt: new Date(now + 2000).toISOString() };
+  const missed = { ...message, id: "missed", createdAt: new Date(now + 1000).toISOString() };
+  const handlers = new Map();
+  const socket = { connected: false, on: (name, fn) => handlers.set(name, fn), off() {}, emit() {} };
+  let saved;
+  const first = new ChatController(id, a, { messages: [], nextCursor: null, historyReady: false }, {
+    fetchPage: async () => ({ messages: [message], nextCursor: "older" }),
+    rememberPage: page => { saved = page; },
+  });
+  const stop = first.start(socket, () => true);
+  await first.sync();
+  handlers.get("message:new")(live);
+  stop();
+  let request;
+  const reopened = new ChatController(id, a, saved, {
+    fetchPage: async options => { request = options; return { messages: [missed, live] }; },
+  });
+  const close = reopened.start(socket, () => true);
+  expect(reopened.snapshot().messages.map(m => m.id)).toEqual([message.id, live.id]);
+  expect(reopened.snapshot().historyReady).toBe(true);
+  await reopened.sync();
+  expect(request).toEqual({ since: `${message.id}|${message.createdAt}` });
+  expect(reopened.snapshot().messages.map(m => m.id)).toEqual([message.id, missed.id, live.id]);
+  expect(reopened.snapshot().nextCursor).toBe("older");
+  close();
+});
+
 test("a Friends preview survives a stale list read and remount, but not removal", async () => {
   const match = {
     id, status: "accepted", createdAt: message.createdAt, lastMessageAt: null,

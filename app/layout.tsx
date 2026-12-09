@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { TabBadgeProvider } from "@/hooks/useTabBadges";
 import { AuthProvider } from "@/hooks/useAuth";
 
 const bodyFont = localFont({
@@ -51,7 +52,7 @@ export default function RootLayout({
       className={`${bodyFont.variable} ${displayFont.variable} ${monoFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider><TabBadgeProvider>{children}</TabBadgeProvider></AuthProvider>
       </body>
     </html>
   );

@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { isAllowedEmail } from "@/lib/allowedEmail";
+import { emailInstruction, isAllowedEmail } from "@/lib/allowedEmail";
 import { rateLimitMessage, verifyOtpErrorMessage } from "@/lib/otpErrors";
 import { reconnectChatSocket, startChatSession, stopChatSocket, syncChatVisibility, suspendChatSocket } from "@/lib/socket";
 import { authGeneration, beginAuthTransition, endAuthTransition, isProtectedPath, sessionJson } from "@/lib/authLifecycle";
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         exists: false,
         blocked: false,
-        error: "Use your Christ University department email.",
+        error: emailInstruction,
       };
     }
     const { data, error } = await callAuthApi<{
@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const sendOtp = async (email: string): Promise<string | null> => {
-    if (!isAllowedEmail(email)) return "Use your Christ University department email.";
+    if (!isAllowedEmail(email)) return emailInstruction;
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: true },

@@ -1,4 +1,5 @@
-import type { Message } from "./chatApi";
+import type { ChatHistoryPage } from "./chatRecovery";
+import type { PitchCardData } from "./chatApi";
 import type { FriendPitch } from "./friendChatApi";
 import type { FriendsList } from "./friendsContracts";
 import type { MatchPreview } from "./matchesApi";
@@ -47,13 +48,22 @@ export class PageCache<T> {
 export const friendsListCache = new PageCache<FriendsList>();
 export const matchPreviewCache = new PageCache<Record<string, MatchPreview>>();
 export const weeklyStatusCache = new PageCache<WeeklyStatus>(1, Date.now, 5 * 60_000);
-export const friendHistoryCache = new PageCache<{ messages: Message[]; nextCursor: string | null }>(4);
-export const friendPitchCache = new PageCache<FriendPitch | null>(4);
+const threadCacheAge = 5 * 60_000;
+export const datingHistoryCache = new PageCache<ChatHistoryPage>(12, Date.now, threadCacheAge);
+export const datingPitchCache = new PageCache<PitchCardData | null>(12, Date.now, threadCacheAge);
+export function clearDatingThread(id: string) {
+  datingHistoryCache.delete(id);
+  datingPitchCache.delete(id);
+}
+export const friendHistoryCache = new PageCache<ChatHistoryPage>(12, Date.now, threadCacheAge);
+export const friendPitchCache = new PageCache<FriendPitch | null>(12, Date.now, threadCacheAge);
 
 export function clearPageCaches() {
   friendsListCache.clear();
   matchPreviewCache.clear();
   weeklyStatusCache.clear();
+  datingHistoryCache.clear();
+  datingPitchCache.clear();
   friendHistoryCache.clear();
   friendPitchCache.clear();
 }

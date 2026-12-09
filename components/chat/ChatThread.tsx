@@ -13,7 +13,6 @@ import { ChatHeader } from "./ChatHeader";
 import { MessageList } from "./MessageList";
 import { Composer } from "./Composer";
 import { RevealModal } from "./RevealModal";
-import type { Message, PitchCardData, RevealStatus } from "@/lib/chatApi";
 
 function EndedThread({ backHref }: { backHref: "/matches" | "/weekly-event" }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -39,17 +38,9 @@ function EndedThread({ backHref }: { backHref: "/matches" | "/weekly-event" }) {
 export function ChatThread({
   matchId,
   backHref = "/matches",
-  initialMessages,
-  initialNextCursor,
-  initialPitchCard,
-  initialRevealStatus,
 }: {
   matchId: string;
   backHref?: "/matches" | "/weekly-event";
-  initialMessages: Message[];
-  initialNextCursor: string | null;
-  initialPitchCard: PitchCardData | null;
-  initialRevealStatus: RevealStatus | null;
 }) {
   const me = useCurrentUser();
   const peerTyping = usePeerTyping("dating", matchId, me.id);
@@ -70,6 +61,7 @@ export function ChatThread({
     connectionError,
     syncError,
     syncing,
+    historyReady,
     historyError,
     sendError,
     reconnect,
@@ -77,11 +69,7 @@ export function ChatThread({
     markSeen,
     ended,
     markEnded,
-  } = useChat(matchId, me.id, {
-    messages: initialMessages,
-    nextCursor: initialNextCursor,
-    pitchCard: initialPitchCard,
-  });
+  } = useChat(matchId, me.id);
   // Hoisted up from RevealModal so its socket listeners (photo:requested /
   // photo:revealed) run for the whole lifetime of the open thread, not just
   // while the modal happens to be open — otherwise an event that arrives
@@ -89,7 +77,7 @@ export function ChatThread({
   const reveal = useThreadActions(
     matchId,
     me.id,
-    initialRevealStatus,
+    null,
     canSend,
     ended,
     markEnded,
@@ -155,7 +143,7 @@ export function ChatThread({
           </button>
         </div>
       )}
-      {(connectionError || syncError || sendError || syncing) && (
+      {(connectionError || syncError || sendError || (syncing && !historyReady)) && (
         <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
           {connectionError && (
             <p role="status">
@@ -176,7 +164,7 @@ export function ChatThread({
             </p>
           )}
           {sendError && <p role="alert">{sendError}</p>}
-          {syncing && <p role="status">Refreshing messages…</p>}
+          {syncing && !historyReady && <p role="status">Loading messages…</p>}
         </div>
       )}
       <div className="flex-1 overflow-hidden">
