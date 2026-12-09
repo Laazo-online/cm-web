@@ -7,6 +7,7 @@ import {
   getRevealedPhotos,
   type RevealStatus,
 } from "@/lib/chatApi";
+import { revealedPhotosCache } from "@/lib/pageCache";
 import { getMatches } from "@/lib/matchesApi";
 import { ThreadActions } from "@/lib/threadActions";
 import { useAccountGeneration } from "./useAccountGeneration";
@@ -23,6 +24,11 @@ export function useThreadActions(
   const [owner] = useState(
     () =>
       new ThreadActions(matchId, initial, {
+        photoCache: {
+          read: () => revealedPhotosCache.read(subject, authGeneration(), matchId),
+          write: (entry) => revealedPhotosCache.write(subject, authGeneration(), entry, matchId, entry.expiresAt),
+          clear: () => revealedPhotosCache.delete(matchId),
+        },
         readStatus: () => getRevealStatus(matchId),
         readPhotos: () => getRevealedPhotos(matchId),
         isActive: async (current) =>

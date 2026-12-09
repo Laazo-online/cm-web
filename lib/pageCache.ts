@@ -1,5 +1,5 @@
 import type { ChatHistoryPage } from "./chatRecovery";
-import type { PitchCardData } from "./chatApi";
+import type { PitchCardData, RevealedPhoto } from "./chatApi";
 import type { FriendPitch } from "./friendChatApi";
 import type { FriendsList } from "./friendsContracts";
 import type { MatchPreview } from "./matchesApi";
@@ -51,7 +51,9 @@ export const weeklyStatusCache = new PageCache<WeeklyStatus>(1, Date.now, 5 * 60
 const threadCacheAge = 5 * 60_000;
 export const datingHistoryCache = new PageCache<ChatHistoryPage>(12, Date.now, threadCacheAge);
 export const datingPitchCache = new PageCache<PitchCardData | null>(12, Date.now, threadCacheAge);
+export const revealedPhotosCache = new PageCache<{ photos: RevealedPhoto[]; expiresAt: number }>(12, Date.now, Infinity);
 export function clearDatingThread(id: string) {
+  revealedPhotosCache.delete(id);
   datingHistoryCache.delete(id);
   datingPitchCache.delete(id);
 }
@@ -62,6 +64,7 @@ export function clearPageCaches() {
   friendsListCache.clear();
   matchPreviewCache.clear();
   weeklyStatusCache.clear();
+  revealedPhotosCache.clear();
   datingHistoryCache.clear();
   datingPitchCache.clear();
   friendHistoryCache.clear();

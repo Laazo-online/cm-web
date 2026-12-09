@@ -37,7 +37,16 @@ interface SocketPort {
   emit(name: string, payload: unknown): unknown;
 }
 type Timer = ReturnType<typeof setTimeout>;
+interface CachedPhotos {
+  photos: RevealedPhoto[];
+  expiresAt: number;
+}
 interface Dependencies {
+  photoCache?: {
+    read(): CachedPhotos | undefined;
+    write(entry: CachedPhotos): void;
+    clear(): void;
+  };
   readStatus: () => Promise<unknown>;
   readPhotos: () => Promise<unknown>;
   isActive: (current: () => boolean) => Promise<boolean>;
@@ -304,6 +313,23 @@ export class ThreadActions {
         alive() && revision === this.photoRevision && this.state.open;
     if (this.expiry) this.cancel(this.expiry);
     this.expiry = undefined;
+    const show = (entry: CachedPhotos) => {
+      this.update({ photos: entry.photos, photoError: null });
+      this.expiry = this.schedule(() => {
+        if (!valid()) return;
+        this.expiry = undefined;
+        this.deps.photoCache?.clear();
+        this.update({ photos: null });
+        void this.refreshPhotos();
+      }, Math.max(0, Math.min(entry.expiresAt - this.now(), 2147483647)));
+    };
+    if (manual) this.deps.photoCache?.clear();
+    const cached = this.deps.photoCache?.read();
+    if (cached && cached.expiresAt > this.now()) {
+      show(cached);
+      return Promise.resolve();
+    }
+    const requestedAt = this.now();
     this.update({ loadingPhotos: true, photoError: null, photos: null });
     this.photoFlight = (async () => {
       try {
@@ -313,19 +339,12 @@ export class ThreadActions {
           throw Error(
             "Could not verify revealed photos. Refresh photos to try again.",
           );
-        this.update({
+        const entry = {
           photos: [...data.photos].sort((a, b) => a.position - b.position),
-        });
-        this.expiry = this.schedule(
-          () => {
-            if (valid()) {
-              this.expiry = undefined;
-              this.update({ photos: null });
-              void this.refreshPhotos();
-            }
-          },
-          Math.min(data.expiresIn * 1000, 2147483647),
-        );
+          expiresAt: requestedAt + data.expiresIn * 1000,
+        };
+        this.deps.photoCache?.write(entry);
+        show(entry);
       } catch (error) {
         if (valid())
           this.update({
@@ -352,6 +371,7 @@ export class ThreadActions {
     if (this.expiry) this.cancel(this.expiry);
     this.expiry = undefined;
     this.update({ photos: null });
+    this.deps.photoCache?.clear();
     if (this.photoHealUsed) {
       this.update({
         photoError: "Photo unavailable. Refresh photos to try again.",
@@ -521,6 +541,7 @@ export class ThreadActions {
       checkingMatch: false,
       statusError: null,
     });
+    this.deps.photoCache?.clear();
     this.deps.onEnded();
   };
 }

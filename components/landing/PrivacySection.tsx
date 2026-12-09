@@ -1,4 +1,4 @@
-import { EyeSlashIcon } from "@phosphor-icons/react/dist/ssr/EyeSlash";
+import { LashEye } from "@/components/LashEye";
 import { FingerprintIcon } from "@phosphor-icons/react/dist/ssr/Fingerprint";
 import { LockKeyIcon } from "@phosphor-icons/react/dist/ssr/LockKey";
 import { FeatureCard } from "./FeatureCard";
@@ -13,7 +13,7 @@ const FEATURES = [
       "Your stored data is encrypted.",
   },
   {
-    icon: <EyeSlashIcon size={30} />,
+    icon: <LashEye size={30} />,
     title: "Private email",
     description:
       "Matches see your codename. Your email stays with you.",

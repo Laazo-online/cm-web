@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
-import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
-import { EyeSlashIcon } from "@phosphor-icons/react/dist/ssr/EyeSlash";
+import { LashEye } from "@/components/LashEye";
 
 interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -18,7 +17,6 @@ export function FormInput({
   const [visible, setVisible] = useState(false);
   const inputId = id ?? label.toLowerCase().replace(/\s+/g, "-");
   const isPassword = type === "password";
-  const VisibilityIcon = visible ? EyeSlashIcon : EyeIcon;
 
   return (
     <div className="flex flex-col gap-2">
@@ -46,7 +44,7 @@ export function FormInput({
             onClick={() => setVisible(current => !current)}
             className="absolute inset-y-0 right-1 my-auto grid size-11 place-items-center rounded-lg text-(--text-muted) hover:text-(--accent)"
           >
-            <VisibilityIcon size={20} aria-hidden />
+            <LashEye open={visible} size={20} />
           </button>
         )}
       </div>

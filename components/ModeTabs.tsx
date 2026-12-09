@@ -58,7 +58,7 @@ export function ModeTabs({
             key={href}
             replace={href !== "/weekly-event"}
             href={href}
-            aria-label={count ? `${label}, ${count} unread messages` : label}
+            aria-label={count ? `${label}, ${count} unread ${count === 1 ? "chat" : "chats"}` : label}
             aria-current={activeHref === href ? "page" : undefined}
             className={`flex ${rail ? "h-[58px] w-full gap-1.5 rounded-lg border-l-2 border-transparent hover:bg-(--surface) aria-[current=page]:border-(--accent) aria-[current=page]:bg-(--surface)" : "h-14 w-[clamp(50px,17vw,90px)] gap-[3px] rounded-full hover:bg-(--surface-muted)"} flex-col items-center justify-center text-(--text-faint) transition-colors aria-[current=page]:text-(--accent)`}
           >

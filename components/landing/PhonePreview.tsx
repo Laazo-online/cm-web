@@ -1,7 +1,7 @@
 import { BatteryFullIcon } from "@phosphor-icons/react/dist/ssr/BatteryFull";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 import { CellSignalFullIcon } from "@phosphor-icons/react/dist/ssr/CellSignalFull";
-import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
+import { LashEye } from "@/components/LashEye";
 import Image from "next/image";
 import { avatarForHandle, formatHandle } from "@/lib/avatars";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
@@ -39,7 +39,7 @@ export function PhonePreview() {
             <animate attributeName="r" values="17;23;17" dur="3.2s" repeatCount="indefinite" />
             <animate attributeName="opacity" values=".12;.52;.12" dur="3.2s" repeatCount="indefinite" />
           </circle>
-        </svg><EyeIcon className="relative" size={17} weight="fill" /></span>
+        </svg><LashEye open className="relative" size={22} /></span>
       </div>
 
       <div className="flex flex-col gap-[11px] px-4 pt-[18px]">

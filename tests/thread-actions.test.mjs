@@ -377,3 +377,26 @@ test("safety commands cannot survive a heartbeat expiry in the send buffer", () 
     f.dispose();
   }
 });
+
+test("reopening revealed photos reuses signed URLs only until their original expiry", async () => {
+  let entry, requests = 0;
+  const f = fixture({
+    photoCache: { read: () => entry, write: value => { entry = value; }, clear: () => { entry = undefined; } },
+    readStatus: async () => mutual,
+    readPhotos: async () => ({
+      photos: [{ position: 1, photoUrl: `https://images.example/${++requests}` }],
+      expiresIn: 2,
+    }),
+  }, mutual);
+  f.owner.open();
+  await f.owner.refreshPhotos();
+  f.owner.close();
+  await f.advance(1500);
+  f.owner.open();
+  expect(f.owner.snapshot().photos[0].photoUrl).toBe("https://images.example/1");
+  expect(requests).toBe(1);
+  await f.advance(501);
+  expect(requests).toBe(2);
+  f.owner.end();
+  expect(entry).toBeUndefined();
+});

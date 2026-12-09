@@ -1,8 +1,8 @@
 "use client";
 
 import { ReturnLink } from "@/components/ReturnLink";
+import { LashEye } from "@/components/LashEye";
 import Image from "next/image";
-import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
 import { IconChevronLeft } from "@/components/icons";
 import { avatarForHandle } from "@/lib/avatars";
 import type { RevealStatus } from "@/lib/chatApi";
@@ -24,9 +24,9 @@ export function ChatHeader({ displayHandle, name, backHref = "/matches", status,
         <Image src={avatarForHandle(displayHandle)} width={36} height={36} alt="" className="rounded-full" />
         <span className="truncate text-[15px] font-semibold text-(--text)">{name}</span>
       </button>
-      <button type="button" aria-label="Photo reveal" onClick={onOpenReveal}
+      <button type="button" aria-label={status?.revealed ? "Photo reveal: view revealed photos" : "Photo reveal: photos still private"} onClick={onOpenReveal}
         className={`grid size-10 shrink-0 place-items-center rounded-full border hover:bg-(--surface) ${invited || status?.revealed ? "border-(--accent)/50 text-(--focus)" : "border-(--hairline-strong) text-(--text-muted)"} ${status?.revealed ? "bg-(--accent)/15" : ""} ${invited ? "motion-safe:animate-pulse" : ""}`}>
-        <EyeIcon size={18} weight={status?.revealed ? "fill" : "regular"} />
+        <LashEye open={status?.revealed} />
       </button>
     </header>
   );

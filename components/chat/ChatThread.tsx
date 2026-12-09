@@ -111,7 +111,8 @@ export function ChatThread({
   if (ended || reveal.ended) return <EndedThread backHref={backHref} />;
 
   return (
-    <div className="flex h-full w-full flex-col bg-(--bg)">
+    <div className="relative h-full w-full bg-(--bg)">
+      <div inert={reveal.open} className={`flex h-full flex-col ${reveal.open ? "invisible" : ""}`}>
       <ChatHeader
         backHref={backHref}
         displayHandle={displayHandle}
@@ -192,6 +193,7 @@ export function ChatThread({
         onTyping={notifyTyping}
         onStopTyping={stopTyping}
       />
+      </div>
       {reveal.open && (
         <RevealModal
           state={reveal}

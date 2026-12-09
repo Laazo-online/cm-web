@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { avatarForHandle } from "@/lib/avatars";
 import type { RevealedPhoto } from "@/lib/chatApi";
 import type { ModerationAction, ThreadActionState } from "@/lib/threadActions";
@@ -17,6 +19,7 @@ function PhotoCarousel({ photos, onImageError }: { photos: RevealedPhoto[]; onIm
   };
   return (
     <section aria-label="Revealed photos">
+      <div className="relative">
       <div ref={track} tabIndex={0} className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none]"
         onScroll={(e) => { const el = e.currentTarget; if (el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth)); }}>
         {photos.map((photo, i) => (
@@ -26,6 +29,20 @@ function PhotoCarousel({ photos, onImageError }: { photos: RevealedPhoto[]; onIm
             referrerPolicy="no-referrer" onError={() => onImageError(photo.photoUrl)}
             className="aspect-[3/4] w-full flex-none snap-start object-cover" />
         ))}
+      </div>
+      {photos.length > 1 && [-1, 1].map(step => {
+        const previous = step === -1;
+        const Icon = previous ? CaretLeftIcon : CaretRightIcon;
+        return (
+          <button key={step} type="button" aria-label={previous ? "Previous photo" : "Next photo"}
+            onClick={() => select((index + step + photos.length) % photos.length)}
+            className={`absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-(--accent) ${previous ? "left-1" : "right-1"}`}>
+            <span className="grid size-8 place-items-center rounded-full bg-slate-950/75 text-white">
+              <Icon size={18} weight="bold" />
+            </span>
+          </button>
+        );
+      })}
       </div>
       {photos.length > 1 && <div className="flex justify-center">
         {photos.map((photo, i) => (
@@ -63,7 +80,7 @@ function ConfirmReveal({ name, disabled, onCancel, onConfirm }: {
         <h2 className="text-2xl">Show them you?</h2>
         <p className="text-sm leading-relaxed text-(--text-muted)">Your photos unlock for {name} only when they reveal too. Once you’re in, you’re in. No taking it back.</p>
         <button className={secondary + " mt-2 w-full"} onClick={onCancel}>Keep things as they are</button>
-        <button className={secondary + " w-full bg-transparent"} disabled={disabled} onClick={onConfirm}>Reveal my photos</button>
+        <button className={primary + " w-full"} disabled={disabled} onClick={onConfirm}>Reveal my photos</button>
       </div>
     </dialog>
   );
@@ -81,12 +98,10 @@ export function RevealModal({ state, name, handle, onClose, onConsent, onRefresh
   onModerate: (kind: ModerationAction) => void;
   canSend: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [confirm, setConfirm] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const el = dialog.current;
-    el?.showModal();
-    return () => el?.close();
+    back.current?.focus({ preventScroll: true });
   }, []);
   const status = state.status;
   const consentDisabled = !canSend || !!state.busy || !!state.statusError || (!!state.uncertain && !state.retryAllowed);
@@ -94,13 +109,18 @@ export function RevealModal({ state, name, handle, onClose, onConsent, onRefresh
   const selfReady = status?.selfReady || state.busy === "consent";
   const uncertain = state.uncertain === "consent" && !selfReady;
   return (
-    <dialog ref={dialog} aria-label="Mutual reveal" onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-(--bg) text-(--text)">
+    <section aria-label="Mutual reveal" onKeyDown={(event) => {
+      if (event.key === "Escape" && !confirm) onClose();
+    }} className="absolute inset-0 flex flex-col bg-(--bg) text-(--text)">
+      <header className="relative flex h-16 shrink-0 items-center border-b border-(--hairline) px-4">
+        <button ref={back} type="button" aria-label="Back to chat" onClick={onClose}
+          className="z-10 inline-flex h-11 items-center gap-2 rounded-full border border-(--hairline-strong) px-4 font-semibold hover:bg-(--surface) focus-visible:outline-2 focus-visible:outline-(--accent)">
+          <ArrowLeftIcon size={20} weight="bold" /> Back
+        </button>
+        <h1 className="pointer-events-none absolute inset-x-0 text-center font-mono text-xs tracking-[0.16em] uppercase">Mutual reveal</h1>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-lg px-6 pb-10">
-        <header className="grid h-16 grid-cols-[44px_1fr_44px] items-center text-center">
-          <button type="button" aria-label="Return to chat" onClick={onClose} className="grid size-11 place-items-center rounded-full text-(--text-muted) hover:bg-(--surface)"><CaretDownIcon size={26}/></button>
-          <h1 className="font-mono text-xs tracking-[0.16em] uppercase">Mutual reveal</h1>
-        </header>
         {state.statusError && <div role="alert" className="my-4">{state.statusError} <button className="underline" onClick={onRefresh} disabled={state.checkingStatus}>Try again</button></div>}
         {!status ? <p role="status" className="py-16 text-center">{state.checkingStatus ? "Checking reveal status…" : "Reveal status unavailable."}</p>
         : status.revealed ? <section className="space-y-5 pt-4">
@@ -136,10 +156,11 @@ export function RevealModal({ state, name, handle, onClose, onConsent, onRefresh
           <button className={secondary + " border-(--danger)/35 text-(--danger)"} disabled={!!state.busy} onClick={() => onModerate("report")}>Report &amp; block</button>
         </div>}
       </div>
+      </div>
       {confirm && status && !selfReady && !status.revealed && (
         <ConfirmReveal name={name} disabled={consentDisabled} onCancel={() => setConfirm(false)}
           onConfirm={() => { setConfirm(false); onConsent(); }} />
       )}
-    </dialog>
+    </section>
   );
 }
