@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import { useTabBadges } from "@/hooks/useTabBadges";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,7 +28,6 @@ export function ModeTabs({
     { href: "/explore", label: "Explore", icon: CompassIcon, visible: true },
     { href: "/friends", label: "Friends", icon: UsersIcon, visible: friends },
     { href: "/matches", label: "Dating", icon: HeartIcon, visible: dating },
-    { href: "/weekly-event", label: "Event", icon: CalendarDotsIcon, visible: true },
     { href: account, label: "You", icon: UserIcon, visible: true },
   ];
   const activeHref =
@@ -56,7 +54,7 @@ export function ModeTabs({
           return (
           <Link
             key={href}
-            replace={href !== "/weekly-event"}
+            replace
             href={href}
             aria-label={count ? `${label}, ${count} unread ${count === 1 ? "chat" : "chats"}` : label}
             aria-current={activeHref === href ? "page" : undefined}

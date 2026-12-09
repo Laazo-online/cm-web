@@ -176,7 +176,7 @@ export function WeeklyQuestions() {
   const revealId = revealing?.id;
   useEffect(() => {
     if (!revealId) return;
-    const timer = window.setTimeout(() => setDismissed(revealId), 1300);
+    const timer = window.setTimeout(() => setDismissed(revealId), 1000);
     return () => clearTimeout(timer);
   }, [revealId]);
   const question =

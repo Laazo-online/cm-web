@@ -69,7 +69,7 @@ export default function TraitQuestionsPage() {
       if (journey.queue.failure) return;
       if (index + 1 >= questions.length) router.replace(onboardingStepHref("/onboarding/photos"));
       else { setIndex(index + 1); setChoice(null); chosen.current = false; }
-    }, 3000);
+    }, 1000);
   };
   const select = (value: TraitChoice) => {
     if (chosen.current || journey.queue.failure) return;

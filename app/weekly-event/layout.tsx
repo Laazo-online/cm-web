@@ -47,15 +47,12 @@ export default async function WeeklyLayout({
     return (
       <AccountError message="Could not verify your weekly event account." />
     );
-  const dating = status.onboardingStatus === "completed",
-    viewer: WeeklyViewer = {
+  if (status.onboardingStatus !== "completed")
+    redirect(status.friends.completed ? "/friends" : "/onboarding");
+  const viewer: WeeklyViewer = {
       ...me,
-      datingCompleted: dating,
-      accountHref: dating
-        ? "/matches/profile"
-        : status.friends.completed
-          ? "/friends/account"
-          : "/onboarding",
+      datingCompleted: true,
+      accountHref: "/matches/profile",
       friendsCompleted: status.friends.completed,
     };
   return (
