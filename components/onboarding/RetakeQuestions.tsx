@@ -1,4 +1,5 @@
 "use client";
+import { QuestionFilters } from "@/components/onboarding/QuestionFilters";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { IconChevronLeft } from "@/components/icons";
@@ -17,6 +18,7 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
   const { step, advance, back, leave } = useWizardSteps();
   const [owner] = useState(() => retakeOwner(subject, authGeneration(), mode));
   const state = useSyncExternalStore(owner.subscribe, owner.snapshot, owner.serverSnapshot);
+  const [category, setCategory] = useState<string | null>(null);
   const [questions, setQuestions] = useState<OpenQuestion[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -79,7 +81,8 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
               onChange={e => setAnswers({ ...answers, [question.key]: e.target.value })}
               className="min-h-40 rounded-[22px] border border-(--border-subtle) bg-(--surface) p-5 text-base" />
           : <div className="grid gap-2.5">
-              {questions.map(q => {
+              {mode === "dating" && <QuestionFilters questions={questions} value={category} onChange={setCategory} />}
+              {questions.filter(q => !category || q.category === category).map(q => {
                 const picked = selected.includes(q.key);
                 return <button key={q.key} aria-pressed={picked} disabled={!picked && selected.length >= 3}
                   onClick={() => setSelected(prev => prev.includes(q.key) ? prev.filter(key => key !== q.key) : prev.length < 3 ? [...prev, q.key] : prev)}

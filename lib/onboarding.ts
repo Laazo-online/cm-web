@@ -17,6 +17,7 @@ export interface OnboardingStatus {
 }
 
 export interface OpenQuestion {
+  category?: string | null;
   key: string;
   text: string;
 }

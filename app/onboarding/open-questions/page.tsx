@@ -1,4 +1,5 @@
 "use client";
+import { QuestionFilters } from "@/components/onboarding/QuestionFilters";
 import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
 import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { onboardingStepHref } from "@/lib/onboardingStepHref";
@@ -35,6 +36,7 @@ export default function OpenQuestionsPage() {
 
   const [version, setVersion] = useState(0);
 
+  const [category, setCategory] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<OpenQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -194,8 +196,9 @@ export default function OpenQuestionsPage() {
       >
         <SecondaryReturn />
         <div className="flex flex-col gap-6">
+          <QuestionFilters questions={catalog} value={category} onChange={setCategory} />
           <div className="divide-y divide-(--border-subtle)">
-            {catalog.map((q) => {
+            {catalog.filter(q => !category || q.category === category).map((q) => {
               const selected = selectedKeys.includes(q.key);
               const disabled = !selected && selectedKeys.length >= PICK_COUNT;
               return (
