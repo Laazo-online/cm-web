@@ -7,7 +7,7 @@ import { ReturnLink } from "@/components/ReturnLink";
 import { authGeneration } from "@/lib/authLifecycle";
 import { getOnboardingStatus, type FriendsPitchRecovery as Recovery } from "@/lib/onboarding";
 
-const CHECK_INTERVAL_MS = 10_000;
+const CHECK_INTERVAL_MS = 30_000;
 const actionClass = "rounded-full lz-primary px-5 py-3 text-sm font-semibold";
 
 export function FriendsPitchRecovery({
@@ -31,38 +31,54 @@ export function FriendsPitchRecovery({
     }
     let cancelled = false;
     let queued = initialRecovery === "queued";
+    let checking = false;
+    let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const generation = authGeneration();
     const current = () => !cancelled && generation === authGeneration();
     async function check() {
-      if (!current()) return;
-      const result = await getOnboardingStatus();
-      if (!current()) return;
-      if (result.subject && result.subject !== subject) {
-        setError("Your session changed. Refresh Friends to continue.");
-        return;
-      }
-      if (result.data && result.subject === subject) {
-        const friends = result.data.friends;
-        if (friends.completed) {
-          router.refresh();
-        } else if (friends.pitchRecovery === "unavailable") {
-          setRecovery("unavailable");
-          return;
-        } else if (friends.pitchRecovery === "queued") {
-          queued = true;
-          setRecovery("queued");
-        } else if (!friends.pitchRecovery) {
-          router.replace("/onboarding/friends/questions");
+      if (!current() || checking || stopped || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const result = await getOnboardingStatus();
+        if (!current()) return;
+        if (result.subject && result.subject !== subject) {
+          stopped = true;
+          setError("Your session changed. Refresh Friends to continue.");
           return;
         }
+        if (result.data && result.subject === subject) {
+          const friends = result.data.friends;
+          if (friends.completed) {
+            router.refresh();
+          } else if (friends.pitchRecovery === "unavailable") {
+            stopped = true;
+            setRecovery("unavailable");
+          } else if (friends.pitchRecovery === "queued") {
+            queued = true;
+            setRecovery("queued");
+          } else {
+            stopped = true;
+            router.replace("/onboarding/friends/questions");
+          }
+        }
+      } finally {
+        checking = false;
+        if (current() && queued && !stopped && document.visibilityState === "visible") {
+          timer = setTimeout(check, CHECK_INTERVAL_MS);
+        }
       }
-      if (queued) timer = setTimeout(check, CHECK_INTERVAL_MS);
     }
-    void check();
+    function onVisibilityChange() {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") void check();
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    onVisibilityChange();
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [initialRecovery, path, router, subject]);
 
