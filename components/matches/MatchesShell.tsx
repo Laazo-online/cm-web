@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation";
 import { CurrentUserProvider } from "./CurrentUserContext";
 import { ConversationLayout } from "../chat/ConversationLayout";
 import { MatchesListPane } from "./MatchesListPane";
+import type { OnboardingStatus } from "@/lib/onboarding";
 import type { Me, MatchListItem } from "@/lib/matchesApi";
 
 // Keep the list mounted so realtime previews update while a conversation is open.
 export function MatchesShell({
   me,
+  pitchRecovery,
   initialMatches,
   initialNextCursor,
   children,
@@ -17,6 +19,7 @@ export function MatchesShell({
 }: {
   friendsCompleted: boolean;
   me: Me;
+  pitchRecovery?: OnboardingStatus["pitchRecovery"];
   initialMatches: MatchListItem[];
   initialNextCursor: string | null;
   children: ReactNode;
@@ -36,6 +39,7 @@ export function MatchesShell({
         hideList={showingProfile}
         list={
           <MatchesListPane
+            pitchRecovery={pitchRecovery}
             initialMatches={initialMatches}
             initialNextCursor={initialNextCursor}
           />

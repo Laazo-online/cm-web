@@ -10,14 +10,18 @@ import {
   ConversationListHeading,
   ConversationListSection,
 } from "@/components/chat/ConversationList";
+import type { OnboardingStatus } from "@/lib/onboarding";
+import Link from "next/link";
 import type { MatchListItem } from "@/lib/matchesApi";
 
 const ACTIVE_MATCH_CAP = 3;
 
 export function MatchesListPane({
+  pitchRecovery,
   initialMatches,
   initialNextCursor,
 }: {
+  pitchRecovery?: OnboardingStatus["pitchRecovery"];
   initialMatches: MatchListItem[];
   initialNextCursor: string | null;
 }) {
@@ -115,11 +119,23 @@ export function MatchesListPane({
           </div>
         ) : allMatches.length === 0 ? (
           <div className="my-auto flex flex-col items-center gap-5 px-6 py-6 text-center">
-            {accountNotice ? (
+            {accountNotice && account.profileStatus === "failed" && account.status === "active" ? (
+              <section className="mx-auto flex w-full max-w-xs flex-col items-center">
+                <h2 className="text-2xl leading-tight [font-family:var(--font-lz-heading)]">
+                  {pitchRecovery === "queued" ? "Your pitch is on its way" : "Let’s try your pitch again"}
+                </h2>
+                <p className="mt-3 text-base leading-relaxed text-(--paper-dim)">
+                  {pitchRecovery === "queued"
+                    ? "Your answers are saved. We’ll try preparing your pitch again automatically."
+                    : "Review your answers and submit them again to prepare your Dating pitch."}
+                </p>
+                <Link href="/onboarding/retake/dating" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full border border-(--accent) bg-(--accent) px-7 font-semibold text-(--accent-text) focus-visible:outline-2 focus-visible:outline-offset-4">
+                  Edit Dating answers
+                </Link>
+              </section>
+            ) : accountNotice ? (
               <div className="space-y-3">
                 <p>{accountNotice}</p>
-                {account.profileStatus === "failed" && account.status === "active" &&
-                  <a href="/onboarding/retake/dating" className="block underline">Edit Dating answers</a>}
                 <button onClick={reload}>Refresh status</button>
               </div>
             ) : (

@@ -88,12 +88,12 @@ export function FriendsPitchRecovery({
     : "/onboarding/friends/questions?recover=1";
   return (
     <main className="min-h-dvh bg-(--fern-800) px-6 py-8 text-(--paper-dim)">
-      <div className="mx-auto flex max-w-xl flex-col gap-8">
+      <div className="mx-auto flex min-h-[85dvh] max-w-xl flex-col gap-8">
         <h1 className="text-4xl text-(--text) [font-family:var(--font-lz-heading)]">Friends.</h1>
-        <section className="rounded-3xl bg-(--fern-700) p-6 sm:p-8" aria-labelledby="friends-pitch-title">
+        <section className="my-auto rounded-3xl bg-(--fern-700) p-6 text-center sm:p-8" aria-labelledby="friends-pitch-title">
           <div role={error ? "alert" : "status"}>
             <h2 id="friends-pitch-title" className="text-2xl text-(--text)">
-              {error ? "Could not check your profile" : unavailable ? "Your Friends pitch needs attention" : "We’re preparing your Friends profile."}
+              {error ? "Could not check your profile" : unavailable ? "Let’s try your Friends pitch again" : "We’re preparing your Friends profile."}
             </h2>
             <p className="mt-3 text-base text-(--text-muted)">
               {error ?? (unavailable
@@ -102,8 +102,8 @@ export function FriendsPitchRecovery({
             </p>
           </div>
           {(unavailable || datingReady) && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {unavailable && <Link replace href={reviewHref} className={actionClass}>Review answers</Link>}
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {unavailable && <Link replace href={reviewHref} className={actionClass}>Edit Friends answers</Link>}
               {datingReady && <ReturnLink href="/matches/profile" className={actionClass}>Back to You</ReturnLink>}
             </div>
           )}

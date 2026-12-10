@@ -1,4 +1,5 @@
 import { ModeDone } from "@/components/onboarding/ModeDone";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getValidAccessToken } from "@/lib/server/session";
 import { AccountError } from "@/components/onboarding/AccountError";
@@ -45,11 +46,11 @@ export default async function WelcomePage() {
   if (account.status === "suspended" || account.status === "deleted")
     return <AccountError message={accountMessage(account, true) ?? "Your account is unavailable."} />;
   if (status.profileStatus === "failed") {
-    return <ModeDone mode="dating" ready title="Your Dating pitch" message={
-      status.pitchRecovery === "queued" ? "Your pitch is queued for another attempt."
+    return <ModeDone mode="dating" ready title={status.pitchRecovery === "queued" ? "Your pitch is on its way" : "Let’s try your pitch again"} message={
+      status.pitchRecovery === "queued" ? "Your answers are saved. We’ll try preparing your pitch again automatically."
       : status.pitchRecovery === "rejected" ? "An answer was flagged for offensive content. Edit your answers to finish your pitch."
-      : "Your pitch could not be prepared. You can edit and resubmit your answers."
-    }><a className="mt-4 underline" href="/onboarding/retake/dating">Edit answers</a></ModeDone>;
+      : "Review your answers and submit them again to prepare your Dating pitch."
+    }><Link className="lz-primary mt-6 rounded-full px-7 py-3 font-semibold" href="/onboarding/retake/dating">Edit Dating answers</Link></ModeDone>;
   }
   return <ModeDone mode="dating" ready />;
 }

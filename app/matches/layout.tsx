@@ -46,6 +46,7 @@ export default async function MatchesLayout({
     <MatchesShell
       key={me.id}
       friendsCompleted={status.friends.completed}
+      pitchRecovery={status.pitchRecovery}
       me={me}
       initialMatches={matchesPage.matches}
       initialNextCursor={matchesPage.nextCursor}

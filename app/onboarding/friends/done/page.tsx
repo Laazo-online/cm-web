@@ -101,10 +101,11 @@ export default function FriendsDone() {
             {outcome?.kind !== "acknowledged" && (
               <p>
                 <Link
+                  className={actionClass + " inline-flex"}
                   onClick={() => journey.requestFriendsRetry()}
                   href="/onboarding/friends/questions"
                 >
-                  Return to answers
+                  Edit Friends answers
                 </Link>
               </p>
             )}

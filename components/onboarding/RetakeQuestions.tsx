@@ -9,7 +9,6 @@ import { authGeneration } from "@/lib/authLifecycle";
 import { getRetakeQuestions, submitRetake } from "@/lib/profileMedia";
 import { retakeOwner, type RetakeMode } from "@/lib/retakeState";
 import type { OpenQuestion } from "@/lib/onboarding";
-import { retakeMessage } from "./AccountMedia";
 
 export function RetakeQuestions({ subject, mode, returnPath }: {
   subject: string; mode: RetakeMode; returnPath: string;
@@ -62,17 +61,32 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-6 py-6 text-(--text)">
       <button aria-label="Back" onClick={question && !statusOnly ? back : returnToYou}
-        className="grid size-11 place-items-center rounded-full hover:bg-(--surface-muted)">
-        <IconChevronLeft size={24} />
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-(--border-subtle) bg-(--surface) px-4 font-semibold hover:bg-(--surface-muted)">
+        <IconChevronLeft size={18} /> Back
       </button>
-      <h1 className="text-[28px] leading-tight tracking-tight [font-family:var(--font-lz-heading)]">
-        {statusOnly ? "Your questions" : question?.text ?? "Pick 3 to answer."}
-      </h1>
-      {statusOnly ? <>
-        <p role="status">{retakeMessage(state, mode)}</p>
-        {(state.kind === "saved" || retryReady) &&
-          <button onClick={() => { if (owner.reset()) setRetryReady(false); }}>Retake questions</button>}
-      </> : <>
+      {statusOnly ? (
+        <section className="flex flex-1 items-center justify-center pb-16">
+          <div className="w-full max-w-sm rounded-3xl border border-(--border-subtle) bg-(--surface) px-6 py-9 text-center">
+            <div role="status">
+              {state.kind === "pending" && <span aria-hidden="true" className="mx-auto mb-5 block size-8 rounded-full border-[3px] border-(--accent)/25 border-t-(--accent) motion-safe:animate-spin" />}
+              <h1 className="text-3xl leading-tight [font-family:var(--font-lz-heading)]">
+                {state.kind === "pending" ? "Updating your answers" : state.kind === "saved" ? "Answers updated" : "Update unconfirmed"}
+              </h1>
+              <p className="mt-3 leading-relaxed text-(--paper-dim)">
+                {state.kind === "pending" ? `We’re preparing your ${mode === "dating" ? "Dating" : "Friends"} pitch.`
+                  : state.kind === "saved" ? "Your new answers are saved."
+                  : retryReady ? "You can try submitting your answers again." : "We couldn’t confirm your update. You can try again shortly."}
+              </p>
+            </div>
+            {(state.kind === "saved" || retryReady) &&
+              <button className="mt-6 min-h-12 rounded-full bg-(--accent) px-6 font-semibold text-(--accent-text)"
+                onClick={() => { if (owner.reset()) setRetryReady(false); }}>Retake questions</button>}
+          </div>
+        </section>
+      ) : <>
+        <h1 className="text-[28px] leading-tight tracking-tight [font-family:var(--font-lz-heading)]">
+          {question?.text ?? "Pick 3 to answer."}
+        </h1>
         {state.kind === "failed" && <p role="alert">{state.error}</p>}
         {error ? <div role="alert">{error} <button onClick={() => { setError(null); setVersion(v => v + 1); }}>Try again</button></div>
           : !questions.length ? <p role="status">Loading questions…</p>
