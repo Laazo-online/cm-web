@@ -25,18 +25,29 @@ export function FriendChat({ id }: { id: string }) {
     <AvailableChat key={`${viewer.id}:${id}`} subject={viewer.id} id={id} />
   );
 }
+function ClosedFriendChat() {
+  return (
+    <main className="grid h-full min-h-64 place-items-center px-6 py-10 text-center">
+      <div className="max-w-sm">
+        <h1 className="text-3xl text-(--sand-300)">This chat is closed</h1>
+        <p className="mt-3 text-base text-(--paper-dim)">You can find your other conversations in Friends.</p>
+        <ReturnLink href="/friends" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-(--accent) px-5 font-semibold text-(--accent-text)">
+          <IconChevronLeft size={18} /> Back to Friends
+        </ReturnLink>
+      </div>
+    </main>
+  );
+}
 function AvailableChat({ subject, id }: { subject: string; id: string }) {
   const state = useFriendsBoardState(),
     match = state.data?.matches.find((m) => m.id === id);
+  if (!match && state.verified && !state.error) return <ClosedFriendChat />;
   if (!match)
     return (
       <main className="mx-auto max-w-3xl space-y-4 p-6">
         <h1 className="text-2xl">Friends chat</h1>
         <p role={state.error ? "alert" : "status"}>
-          {state.error ??
-            (state.verified
-              ? "This friendship is unavailable or is no longer accepted."
-              : "Checking your friendship…")}
+          {state.error ?? "Checking your friendship…"}
         </p>
         <button
           className="rounded-full border px-4 py-2 disabled:opacity-40"
@@ -114,6 +125,7 @@ function Thread({
       />
     </section>
   );
+  if (chat.ended) return <ClosedFriendChat />;
   return (
     <main className="flex h-full w-full min-w-0 flex-col bg-(--bg) text-(--paper-dim) [overflow-wrap:anywhere]">
       <header className="flex items-center gap-2 border-b border-(--border-strong) bg-(--fern-800) px-3 py-2.5 sm:gap-3.5 lg:px-5.5">
