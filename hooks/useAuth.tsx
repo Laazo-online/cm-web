@@ -19,6 +19,8 @@ import {clearPageCaches} from '@/lib/pageCache';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { readSignupAccount, accountCheckError } from "@/lib/signupAccount";
+
 interface CheckEmailOutcome {
   exists: boolean;
   blocked: boolean;
@@ -152,14 +154,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error: emailInstruction,
       };
     }
-    const { data, error } = await callAuthApi<{
-      exists: boolean;
-      blocked: boolean;
-    }>("check-email", {
+    const { data, error } = await callAuthApi<unknown>("check-email", {
       email: email.trim(),
     });
-    if (error || !data) return { exists: false, blocked: false, error };
-    return { exists: data.exists, blocked: data.blocked, error: null };
+    if (error !== null) return { exists: false, blocked: false, error: error || accountCheckError };
+    return readSignupAccount(data);
   };
 
   const sendOtp = async (email: string): Promise<string | null> => {
