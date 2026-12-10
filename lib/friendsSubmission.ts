@@ -1,24 +1,31 @@
 export type OwnerResult = {
-  kind: "ready" | "acknowledged" | "ambiguous" | "rejected";
+  kind: "ready" | "queued" | "acknowledged" | "ambiguous" | "rejected";
   error?: string;
 };
+type PostResult = {
+  error: string | null;
+  data?: { status: "completed" | "queued" } | null;
+  status?: number;
+  uncertain?: boolean;
+  notSent?: boolean;
+};
+type CheckStatus = () => Promise<boolean | "queued">;
 export class FriendsOwner {
   private flight: Promise<OwnerResult> | null = null;
   private state: OwnerResult | null = null;
   private retryAfter = 0;
   submit(
-    post: () => Promise<{
-      error: string | null;
-      status?: number;
-      uncertain?: boolean;
-      notSent?: boolean;
-    }>,
-    status: () => Promise<boolean>,
+    post: () => Promise<PostResult>,
+    status: CheckStatus,
     wait: () => Promise<void> = () =>
       new Promise((resolve) => setTimeout(resolve, 1500)),
   ): Promise<OwnerResult> {
     if (this.flight) return this.flight;
-    if (this.state?.kind === "ready" || this.state?.kind === "acknowledged")
+    if (
+      this.state?.kind === "ready" ||
+      this.state?.kind === "queued" ||
+      this.state?.kind === "acknowledged"
+    )
       return Promise.resolve(this.state);
     this.flight = this.execute(post, status, wait).finally(() => {
       this.flight = null;
@@ -26,19 +33,15 @@ export class FriendsOwner {
     return this.flight;
   }
   private async execute(
-    post: () => Promise<{
-      error: string | null;
-      status?: number;
-      uncertain?: boolean;
-      notSent?: boolean;
-    }>,
-    status: () => Promise<boolean>,
+    post: () => Promise<PostResult>,
+    status: CheckStatus,
     wait: () => Promise<void>,
   ): Promise<OwnerResult> {
     try {
       const complete = await status();
-      if (this.snapshot()?.kind === "ready" || complete)
+      if (this.snapshot()?.kind === "ready" || complete === true)
         return (this.state = { kind: "ready" });
+      if (complete === "queued") return (this.state = { kind: "queued" });
     } catch {
       if (this.snapshot()?.kind === "ready") return this.state!;
       return (this.state = {
@@ -51,6 +54,8 @@ export class FriendsOwner {
     if (this.snapshot()?.kind === "ready") return this.state!;
     const result = await post();
     if (this.snapshot()?.kind === "ready") return this.state!;
+    if (!result.error && result.data?.status === "queued")
+      return (this.state = { kind: "queued" });
     if (
       result.error &&
       (result.notSent ||
@@ -67,8 +72,9 @@ export class FriendsOwner {
     for (let i = 0; i < 3; i++) {
       try {
         const complete = await status();
-        if (this.snapshot()?.kind === "ready" || complete)
+        if (this.snapshot()?.kind === "ready" || complete === true)
           return (this.state = { kind: "ready" });
+        if (complete === "queued") return (this.state = { kind: "queued" });
       } catch {
         if (this.snapshot()?.kind === "ready") return this.state!;
         /* retain outcome for manual check */
@@ -86,6 +92,12 @@ export class FriendsOwner {
   }
   confirm() {
     this.state = { kind: "ready" };
+  }
+  allowRecovery() {
+    if (!this.flight && this.state?.kind !== "ready") {
+      this.state = null;
+      this.retryAfter = 0;
+    }
   }
 }
 let scopeGeneration = -1;
