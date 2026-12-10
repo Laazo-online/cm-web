@@ -91,6 +91,8 @@ interface Dependencies {
 /** A mounted thread owns its timers and reads; it never owns the shared socket. */
 export class ChatController {
   private state: ChatSnapshot;
+  private visibleState: ChatSnapshot;
+  private awaitingAck = new Set<string>();
   private listeners = new Set<() => void>();
   private socket: ChatSocket | null = null;
   private lifetime = 0;
@@ -133,10 +135,11 @@ export class ChatController {
       otherTyping: false,
       ended: false,
     };
+    this.visibleState = this.state;
     this.schedule = deps.schedule ?? ((fn, delay) => setTimeout(fn, delay));
     this.cancel = deps.cancel ?? ((timer) => clearTimeout(timer));
   }
-  snapshot = () => this.state;
+  snapshot = () => this.visibleState;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {
@@ -144,7 +147,26 @@ export class ChatController {
     };
   };
   private update(patch: Partial<ChatSnapshot>) {
+    if (patch.messages) {
+      const pending = new Set(patch.messages
+        .filter(m => m.status === "sending" && m.senderUserId === this.userId)
+        .map(m => m.content));
+      if (pending.size) {
+        const previousIds = new Set(this.state.messages.map(m => m.id));
+        // Legacy history and socket echoes can both arrive before the send ack.
+        // Keep the original rows so the ack can resolve identical sends by ID.
+        this.awaitingAck = new Set(patch.messages.filter(m =>
+          m.status === "sent" && !m.clientMessageId && m.senderUserId === this.userId &&
+          pending.has(m.content) && (!previousIds.has(m.id) || this.awaitingAck.has(m.id))
+        ).map(m => m.id));
+      } else {
+        this.awaitingAck.clear();
+      }
+    }
     this.state = { ...this.state, ...patch };
+    this.visibleState = this.awaitingAck.size
+      ? { ...this.state, messages: this.state.messages.filter(m => !this.awaitingAck.has(m.id)) }
+      : this.state;
     for (const listener of this.listeners) listener();
   }
   private rememberHistory() {

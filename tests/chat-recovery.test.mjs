@@ -98,6 +98,33 @@ test("disconnect and automatic rejoin keep the chat banner hidden", () => {
   expect(f.owner.snapshot().canSend).toBe(true);
   f.dispose();
 });
+test("a correlated echo replaces only its optimistic send before the acknowledgement", async () => {
+  const f = fixture([]);
+  f.join();
+  await f.owner.sync();
+  f.owner.send("same");
+  f.owner.send("same");
+  const [, second] = f.owner.snapshot().messages;
+  f.socket.receive("message:new", message("persisted", 1, {
+    senderUserId: "me", content: "same", clientMessageId: second.clientMessageId,
+  }));
+  expect(f.owner.snapshot().messages).toHaveLength(2);
+  expect(f.owner.snapshot().messages.filter(m => m.status === "sending")).toHaveLength(1);
+  f.socket.receive("message:sent", { clientMessageId: second.clientMessageId, messageId: "persisted" });
+  expect(f.owner.snapshot().messages).toHaveLength(2);
+  f.dispose();
+});
+test("identical text from another device becomes visible alongside the acknowledged local send", async () => {
+  const f = fixture([]);
+  f.join();
+  await f.owner.sync();
+  f.owner.send("same");
+  const local = f.owner.snapshot().messages[0];
+  f.socket.receive("message:new", message("other-device", 1, {senderUserId: "me", content: "same"}));
+  f.socket.receive("message:sent", {clientMessageId: local.clientMessageId, messageId: "local-saved"});
+  expect(f.owner.snapshot().messages.map(m => m.id).sort()).toEqual(["local-saved", "other-device"]);
+  f.dispose();
+});
 test("canonical IDs order/dedupe history without reconciling identical unacknowledged text", async () => {
   const f = fixture([message("base")]);
   f.join();
@@ -108,7 +135,7 @@ test("canonical IDs order/dedupe history without reconciling identical unacknowl
     "message:new",
     message("persisted", 1, { senderUserId: "me", content: "same" }),
   );
-  expect(f.owner.snapshot().messages).toHaveLength(3);
+  expect(f.owner.snapshot().messages).toHaveLength(2);
   f.socket.receive("message:sent", {
     clientMessageId: local.clientMessageId,
     messageId: "persisted",
@@ -476,4 +503,27 @@ test("a timed-out submit cannot send on a later room join", async () => {
   expect(await pending).toBe(false);
   expect(f.socket.sent.filter(p => p.event === "message")).toHaveLength(0);
   f.dispose();
+});
+
+test("dating history arriving before the send acknowledgement keeps one bubble per send", async () => {
+  const own = { senderUserId: "me", content: "dada" };
+  const previous = message("earlier", 0, own);
+  const saved = message("saved", 1, own);
+  let page = [];
+  const f = fixture([previous], async () => ({ messages: page }));
+  try {
+    f.join();
+    await f.owner.sync();
+    f.owner.send("dada");
+    const pending = f.owner.snapshot().messages.find(m => m.status === "sending");
+    page = [saved];
+    await f.owner.sync();
+    expect(f.owner.snapshot().messages.map(m => m.id)).toEqual([previous.id, pending.id]);
+    f.socket.receive("message:new", saved);
+    expect(f.owner.snapshot().messages).toHaveLength(2);
+    f.socket.receive("message:sent", { clientMessageId: pending.clientMessageId, messageId: saved.id });
+    expect(f.owner.snapshot().messages.map(m => m.id)).toEqual([previous.id, saved.id]);
+  } finally {
+    f.dispose();
+  }
 });
