@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
-import { friendsOwner } from "../lib/friendsSubmission";
+import { friendsOwner, friendsSubmissionDestination } from "../lib/friendsSubmission";
 import { submitFriendsAnswers } from "../lib/onboarding";
 const deferred = () => {let resolve; const promise = new Promise(r => resolve = r); return {promise,resolve};};
+test("queued submissions land in Friends, with the ordinary Done path for other submissions", () => {
+  expect(friendsSubmissionDestination({ kind: "queued" })).toBe("/friends");
+  expect(friendsSubmissionDestination({ kind: "ready" })).toBe("/onboarding/friends/done");
+  expect(friendsSubmissionDestination({ kind: "ambiguous" })).toBe("/onboarding/friends/done");
+});
 test("committed write with lost response checks readiness and prevents duplicate submission", async () => {
   const pending = deferred(); let posts = 0, reads = 0;
   const owner = friendsOwner("lost-user", 24);

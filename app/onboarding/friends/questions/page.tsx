@@ -14,7 +14,7 @@ import {
   submitFriendsAnswers,
   type OpenQuestion,
 } from "@/lib/onboarding";
-import { friendsOwner } from "@/lib/friendsSubmission";
+import { friendsOwner, friendsSubmissionDestination } from "@/lib/friendsSubmission";
 import { FormButton } from "@/components/auth/FormButton";
 export default function FriendsQuestions() {
   const router = useRouter(),
@@ -62,7 +62,7 @@ export default function FriendsQuestions() {
       const recovering = status.data.friends.pitchRecovery === "unavailable" &&
         new URLSearchParams(window.location.search).get("recover") === "1";
       if (status.data.friends.pitchRecovery && !recovering) {
-        router.replace("/onboarding/friends/done");
+        router.replace("/friends");
         return;
       }
       const owner = friendsOwner(status.subject, gen);
@@ -73,7 +73,7 @@ export default function FriendsQuestions() {
         const result = await running;
         if (!current()) return;
         if (result.kind !== "rejected") {
-          router.replace("/onboarding/friends/done");
+          router.replace(friendsSubmissionDestination(result));
           return;
         }
         setError(result.error ?? "Could not save answers.");
@@ -84,7 +84,7 @@ export default function FriendsQuestions() {
           previous.kind === "queued" ||
           (previous.kind === "ambiguous" && !journey.consumeFriendsRetry()))
       ) {
-        router.replace("/onboarding/friends/done");
+        router.replace(friendsSubmissionDestination(previous));
         return;
       }
       if (!status.data.friends.started && !recovering) {
@@ -190,7 +190,7 @@ export default function FriendsQuestions() {
     }
     if (result.kind === "ambiguous")
       journey.setFriendsPending(result.error ?? null);
-    leave(() => router.replace("/onboarding/friends/done"));
+    leave(() => router.replace(friendsSubmissionDestination(result)));
   }
   const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full lz-primary px-5 text-base font-semibold";
   const current = catalog.find((q) => q.key === selected[step]);

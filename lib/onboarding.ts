@@ -45,7 +45,7 @@ export function resolveOnboardingRoute(status: OnboardingStatus): string {
 
 export function resolveFriendsSetupRoute(status: OnboardingStatus) {
   return status.friends.pitchRecovery
-    ? "/onboarding/friends/done"
+    ? "/friends"
     : "/onboarding/friends/questions";
 }
 

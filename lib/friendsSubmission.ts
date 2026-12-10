@@ -2,6 +2,10 @@ export type OwnerResult = {
   kind: "ready" | "queued" | "acknowledged" | "ambiguous" | "rejected";
   error?: string;
 };
+
+export function friendsSubmissionDestination(result: OwnerResult) {
+  return result.kind === "queued" ? "/friends" : "/onboarding/friends/done";
+}
 type PostResult = {
   error: string | null;
   data?: { status: "completed" | "queued" } | null;
