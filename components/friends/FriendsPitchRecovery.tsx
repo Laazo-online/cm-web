@@ -7,7 +7,7 @@ import { ReturnLink } from "@/components/ReturnLink";
 import { authGeneration } from "@/lib/authLifecycle";
 import { getOnboardingStatus, type FriendsPitchRecovery as Recovery } from "@/lib/onboarding";
 
-const CHECK_INTERVAL_MS = 30_000;
+const CHECK_INTERVAL_MS = 20 * 60 * 1000;
 const actionClass = "rounded-full lz-primary px-5 py-3 text-sm font-semibold";
 
 export function FriendsPitchRecovery({
