@@ -4,6 +4,8 @@ export type Gender = "man" | "woman" | "non_binary";
 export type OnboardingStep =
   "not_started" | "profile_basics" | "open_answers" | "trait_select" | "photos" | "completed";
 
+export type FriendsPitchRecovery = "queued" | "unavailable";
+
 export interface OnboardingStatus {
   onboardingStatus: "not_started" | "in_progress" | "completed";
   pitchRecovery?: "queued" | "rejected" | "unavailable" | null;
@@ -11,7 +13,7 @@ export interface OnboardingStatus {
   onboardingStep: OnboardingStep;
   nextTraitQuestionId?: string | null;
   dating: { started: boolean };
-  friends: { started: boolean; completed: boolean };
+  friends: { started: boolean; completed: boolean; pitchRecovery?: FriendsPitchRecovery | null };
 }
 
 export interface OpenQuestion {
@@ -35,9 +37,16 @@ export interface PhotoUploadUrl {
 export function resolveOnboardingRoute(status: OnboardingStatus): string {
   if (status.onboardingStatus === "completed") return "/matches";
   if (status.friends.completed) return "/friends";
+  if (status.friends.pitchRecovery) return resolveFriendsSetupRoute(status);
   if (status.onboardingStep !== "not_started" || status.dating.started) return resolveDatingStepRoute(status);
   if (status.friends.started) return "/onboarding/friends/questions";
   return "/onboarding/choose-mode";
+}
+
+export function resolveFriendsSetupRoute(status: OnboardingStatus) {
+  return status.friends.pitchRecovery
+    ? "/friends"
+    : "/onboarding/friends/questions";
 }
 
 export function resolveDatingStepRoute(status: OnboardingStatus): string {
@@ -96,7 +105,8 @@ async function callOnboardingApi<T>(
 export function validOnboardingStatus(value: unknown): value is OnboardingStatus {
   if (!value || typeof value !== "object") return false;
   const s = value as OnboardingStatus;
-  return ["not_started", "in_progress", "completed"].includes(s.onboardingStatus) && typeof s.onboardingStep === "string" && ["pending", "ready", "failed"].includes(s.profileStatus) && typeof s.dating?.started === "boolean" && typeof s.friends?.started === "boolean" && typeof s.friends?.completed === "boolean";
+  const recovery = s.friends?.pitchRecovery;
+  return ["not_started", "in_progress", "completed"].includes(s.onboardingStatus) && typeof s.onboardingStep === "string" && ["pending", "ready", "failed"].includes(s.profileStatus) && typeof s.dating?.started === "boolean" && typeof s.friends?.started === "boolean" && typeof s.friends?.completed === "boolean" && (recovery == null || recovery === "queued" || recovery === "unavailable");
 }
 export async function getOnboardingStatus() {
   const result = await callOnboardingApi<OnboardingStatus>("status", { method: "GET" });
@@ -172,9 +182,15 @@ export function validFriendsCatalog(data: { questions: OpenQuestion[] }): boolea
   });
 }
 
-export async function getFriendsQuestions(subject: string) {
-  const result = await callOnboardingApi<{ questions: OpenQuestion[] }>("friends/questions", { method: "GET", subject });
+export async function getFriendsQuestions(subject: string, includeDraft = false) {
+  const result = await callOnboardingApi<{ questions: OpenQuestion[]; answers?: { questionKey: string; answerText: string }[] }>(
+    includeDraft ? "friends/questions?edit=1" : "friends/questions", { method: "GET", subject },
+  );
   if (!result.error && (!result.data || !validFriendsCatalog(result.data))) return { data: null, error: "Could not verify the questions. Please try again." };
+  const answers = result.data?.answers;
+  if (answers !== undefined && (!Array.isArray(answers) || answers.some((answer) => !answer || typeof answer.questionKey !== "string" || typeof answer.answerText !== "string"))) {
+    return { data: null, error: "Could not verify your saved answers. Please try again." };
+  }
   return result;
 }
 export async function verifyAvailableAccount(subject: string): Promise<string | null> {
@@ -197,7 +213,7 @@ export async function submitFriendsAnswers(subject: string, answers: {questionKe
   if (cleaned.length !== 3 || new Set(cleaned.map(a => a.questionKey)).size !== 3 || cleaned.some(a => !a.questionKey || !a.answerText || a.answerText.length > 2000)) return {data: null, error: "Choose three questions and answer each one (up to 2000 characters).", notSent: true};
   const unavailable = await verifyAvailableAccount(subject); if (unavailable) return {data: null, error: unavailable, notSent: true};
   if (!canSend()) return {data: null, error: "Submission no longer needed.", notSent: true};
-  const result = await callOnboardingApi<{status: string}>("friends/answers", {subject, body: {answers: cleaned}});
-  if (!result.error && result.data?.status !== "completed") return {data: null, error: "Could not confirm your answers.", uncertain: true};
+  const result = await callOnboardingApi<{status: "completed" | "queued"}>("friends/answers", {subject, body: {answers: cleaned}});
+  if (!result.error && result.data?.status !== "completed" && result.data?.status !== "queued") return {data: null, error: "Could not confirm your answers.", uncertain: true};
   return result;
 }

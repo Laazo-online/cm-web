@@ -14,7 +14,7 @@ import {
   submitFriendsAnswers,
   type OpenQuestion,
 } from "@/lib/onboarding";
-import { friendsOwner } from "@/lib/friendsSubmission";
+import { friendsOwner, friendsSubmissionDestination } from "@/lib/friendsSubmission";
 import { FormButton } from "@/components/auth/FormButton";
 export default function FriendsQuestions() {
   const router = useRouter(),
@@ -59,14 +59,21 @@ export default function FriendsQuestions() {
         router.replace("/friends");
         return;
       }
+      const recovering = status.data.friends.pitchRecovery === "unavailable" &&
+        new URLSearchParams(window.location.search).get("recover") === "1";
+      if (status.data.friends.pitchRecovery && !recovering) {
+        router.replace("/friends");
+        return;
+      }
       const owner = friendsOwner(status.subject, gen);
+      if (recovering) owner.allowRecovery();
       const running = owner.pending();
       const previous = owner.snapshot();
       if (running) {
         const result = await running;
         if (!current()) return;
         if (result.kind !== "rejected") {
-          router.replace("/onboarding/friends/done");
+          router.replace(friendsSubmissionDestination(result));
           return;
         }
         setError(result.error ?? "Could not save answers.");
@@ -74,12 +81,13 @@ export default function FriendsQuestions() {
         previous &&
         (previous.kind === "ready" ||
           previous.kind === "acknowledged" ||
+          previous.kind === "queued" ||
           (previous.kind === "ambiguous" && !journey.consumeFriendsRetry()))
       ) {
-        router.replace("/onboarding/friends/done");
+        router.replace(friendsSubmissionDestination(previous));
         return;
       }
-      if (!status.data.friends.started) {
+      if (!status.data.friends.started && !recovering) {
         router.replace(resolveOnboardingRoute(status.data));
         return;
       }
@@ -90,7 +98,7 @@ export default function FriendsQuestions() {
         setBusy(false);
         return;
       }
-      const result = await getFriendsQuestions(status.subject);
+      const result = await getFriendsQuestions(status.subject, recovering);
       if (!current()) return;
       if (result.error || !result.data)
         setError(result.error ?? "Could not load questions.");
@@ -98,11 +106,14 @@ export default function FriendsQuestions() {
         setSubject(status.subject);
         setCatalog(result.data.questions);
         const keys = new Set(result.data.questions.map((q) => q.key));
-        const retained = journey.friendsSelected.filter((key) => keys.has(key));
+        const draft = result.data.answers ?? [];
+        const hasLocalDraft = journey.friendsSelected.length > 0;
+        const retained = (hasLocalDraft ? journey.friendsSelected : draft.map((answer) => answer.questionKey))
+          .filter((key) => keys.has(key));
         journey.setFriendsSelected(retained);
         setSelected(retained);
         const kept = Object.fromEntries(
-          Object.entries(journey.friendsAnswers).filter(([key]) =>
+          (hasLocalDraft ? Object.entries(journey.friendsAnswers) : draft.map((answer) => [answer.questionKey, answer.answerText])).filter(([key]) =>
             keys.has(key),
           ),
         );
@@ -167,7 +178,7 @@ export default function FriendsQuestions() {
         const status = await getOnboardingStatus();
         if (status.subject !== subject || !status.data)
           throw new Error(status.error ?? "Could not check status.");
-        return status.data.friends.completed;
+        return status.data.friends.completed || (status.data.friends.pitchRecovery === "queued" ? "queued" : false);
       },
     );
     if (!current()) return;
@@ -179,7 +190,7 @@ export default function FriendsQuestions() {
     }
     if (result.kind === "ambiguous")
       journey.setFriendsPending(result.error ?? null);
-    leave(() => router.replace("/onboarding/friends/done"));
+    leave(() => router.replace(friendsSubmissionDestination(result)));
   }
   const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full lz-primary px-5 text-base font-semibold";
   const current = catalog.find((q) => q.key === selected[step]);

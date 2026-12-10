@@ -5,6 +5,7 @@ import { getValidAccessToken } from "@/lib/server/session";
 import { cmServerAuthedRequest, CmServerError } from "@/lib/server/cmServer";
 import { handleSsrFailure } from "@/lib/server/ssrRecovery";
 import { AccountError } from "@/components/onboarding/AccountError";
+import { FriendsPitchRecovery } from "@/components/friends/FriendsPitchRecovery";
 import {
   FriendsShell,
   type FriendsViewer,
@@ -43,7 +44,20 @@ export default async function FriendsLayout({
     !["active", "paused", "suspended", "deleted"].includes(me.status)
   )
     return <AccountError message="Could not verify your Friends account." />;
-  if (!status.friends.completed) redirect(resolveOnboardingRoute(status));
+  if (!status.friends.completed) {
+    if (!status.friends.pitchRecovery) redirect(resolveOnboardingRoute(status));
+    if (me.status !== "active" && me.status !== "paused") {
+      return <AccountError message="Your account is unavailable." />;
+    }
+    return (
+      <FriendsPitchRecovery
+        key={me.id}
+        subject={me.id}
+        initialRecovery={status.friends.pitchRecovery}
+        datingReady={status.onboardingStatus === "completed"}
+      />
+    );
+  }
   return (
     <FriendsShell key={me.id} viewer={me} dating={status.onboardingStatus === "completed"} friends={status.friends.completed}>
       {children}

@@ -12,6 +12,12 @@ test("explicit Dating resumes exact step even with Friends complete", () => {
   expect(resolveDatingStepRoute({...fresh, onboardingStep:"trait_select", nextTraitQuestionId:null, friends:{started:true, completed:true}})).toBe("/onboarding/photos");
   expect(resolveDatingStepRoute({...fresh, onboardingStep:"trait_select", nextTraitQuestionId:"q"})).toBe("/onboarding/trait-questions");
 });
+test("a queued Friends-only profile resumes the inbox while established Dating stays accessible", () => {
+  const pending = { ...fresh, friends: { started: true, completed: false, pitchRecovery: "queued" } };
+  expect(resolveOnboardingRoute(pending)).toBe("/friends");
+  expect(resolveOnboardingRoute({ ...pending, friends: { ...pending.friends, pitchRecovery: "unavailable" } })).toBe("/friends");
+  expect(resolveOnboardingRoute({ ...pending, onboardingStatus: "completed" })).toBe("/matches");
+});
 test("catalog must have three distinct usable keys", () => {
   expect(validFriendsCatalog({questions:[{key:"a",text:"A"},{key:"b",text:"B"},{key:"c",text:"C"}]})).toBe(true);
   expect(validFriendsCatalog({questions:[{key:"a",text:"A"},{key:"a",text:"B"},{key:"c",text:"C"}]})).toBe(false);

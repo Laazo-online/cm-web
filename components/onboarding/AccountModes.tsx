@@ -28,6 +28,7 @@ import "./you.css";
 import {
   getOnboardingStatus,
   resolveDatingStepRoute,
+  resolveFriendsSetupRoute,
   startMode,
   verifyAvailableAccount,
 } from "@/lib/onboarding";
@@ -207,7 +208,7 @@ export function AccountModes({
       return;
     }
     const alreadyStarted =
-      target === "dating" ? s.data.dating.started : s.data.friends.started;
+      target === "dating" ? s.data.dating.started : s.data.friends.started || Boolean(s.data.friends.pitchRecovery);
     const started = alreadyStarted
       ? { error: null }
       : await startMode(subject, target);
@@ -218,7 +219,7 @@ export function AccountModes({
       return;
     }
     router.push(
-      (target === "dating" ? resolveDatingStepRoute(s.data) : "/onboarding/friends/questions") + "?fromYou=1",
+      (target === "dating" ? resolveDatingStepRoute(s.data) : resolveFriendsSetupRoute(s.data)) + "?fromYou=1",
     );
   }
   const name = formatHandle(account?.displayHandle);
