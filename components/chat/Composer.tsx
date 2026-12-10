@@ -28,6 +28,7 @@ export function Composer({
 }) {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
   const canSend = !submitting && !disabled && text.trim().length > 0 && text.length <= 2000;
 
@@ -35,9 +36,13 @@ export function Composer({
     if (!canSend || inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
+    input.current?.focus({ preventScroll: true });
+    setText("");
+    let sent = false;
     try {
-      if (await onSend(text)) setText("");
+      sent = await onSend(text);
     } finally {
+      if (!sent) setText(draft => draft || text);
       inFlight.current = false;
       setSubmitting(false);
     }
@@ -76,7 +81,7 @@ export function Composer({
           <textarea
             aria-label="Message"
             enterKeyHint="send"
-            readOnly={submitting}
+            ref={input}
             maxLength={2000}
             onBlur={onStopTyping}
             value={text}
@@ -93,6 +98,9 @@ export function Composer({
           />
           <button
             type="submit"
+            onPointerDown={event => {
+              if (document.activeElement === input.current) event.preventDefault();
+            }}
             aria-busy={submitting}
             disabled={!canSend}
             aria-label="Send message"
