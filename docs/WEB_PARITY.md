@@ -4,6 +4,12 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
+- Friends and Dating onboarding share the answer field, question heading style, and circular Back button. Friends retains its three-question progress and character count.
+
+- The mode picker uses the native selected-card highlight. Friends and Dating share question selection rows, with category filters available only in Dating.
+
+- Explore shows the rotation countdown and refresh reminder only when the server enables them for the viewer.
+
 - **Friends pitch recovery** on `feat/web-friends-pitch-recovery` from `dev`. A queued first Friends submission opens `/friends`, where a progress message replaces the inbox until the server confirms the profile is ready. The browser checks every 20 minutes while the tab is visible and checks immediately when the tab becomes visible again. Dating members can return to You while they wait. If retries stop, Review answers reloads the private draft. Friends Explore opens after the server confirms completion. This uses the server’s mode-scoped retry contract.
 - Verification for this follow-up passed 21 focused tests, lint for changed files, and the production build. Headless Chromium with a loopback API confirmed queued onboarding opens `/friends`, the inbox replaces the progress message automatically on the same URL, and a terminal retry offers Review answers. The full suite reported 252 passing tests and one existing Dating account-presentation failure. Baseline full lint reported four existing errors in `app/welcome/page.tsx`, `components/matches/MatchesListPane.tsx`, `hooks/useChat.ts`, and `hooks/useTabBadges.tsx`. Those files and the failing test are identical to `origin/dev`.
 

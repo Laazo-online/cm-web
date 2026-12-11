@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
-import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { QuestionChoice } from "@/components/onboarding/QuestionChoice";
+import { AnswerBox } from "@/components/onboarding/AnswerBox";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
 import {
@@ -202,19 +203,13 @@ export default function OpenQuestionsPage() {
               const selected = selectedKeys.includes(q.key);
               const disabled = !selected && selectedKeys.length >= PICK_COUNT;
               return (
-                <button
+                <QuestionChoice
                   key={q.key}
-                  type="button"
-                  aria-pressed={selected}
+                  text={q.text}
+                  selected={selected}
                   disabled={disabled}
-                  onClick={() => toggleSelected(q.key)}
-                  className="flex min-h-14 w-full items-center justify-between gap-5 px-2 py-4 text-left text-base leading-6 text-(--text) enabled:hover:bg-(--surface-muted) aria-pressed:bg-(--surface-inset) disabled:text-(--text-faint)"
-                >
-                  <span>{q.text}</span>
-                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-md border ${selected ? "border-(--accent) bg-(--accent) text-(--accent-text)" : "border-(--text-faint)"}`}>
-                    {selected && <CheckIcon size={14} weight="bold" />}
-                  </span>
-                </button>
+                  onToggle={() => toggleSelected(q.key)}
+                />
               );
             })}
           </div>
@@ -262,15 +257,12 @@ export default function OpenQuestionsPage() {
         </button>
       )}
       <div className="flex flex-col gap-6">
-        <textarea
-          rows={5}
-          placeholder="Take your time…"
+        <AnswerBox
+          aria-label={question.text}
           value={text}
           onChange={(event) =>
             setAnswers({ ...answers, [question.key]: event.target.value })
           }
-          className="rounded-xl border border-(--border-subtle) bg-(--fern-800) p-4 text-[15px] leading-normal text-(--sand-300) outline-none focus:border-(--sand-500)"
-          style={{ fontFamily: "var(--font-lz-sans)" }}
         />
         <FormButton
           type="button"

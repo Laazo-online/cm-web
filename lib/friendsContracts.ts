@@ -8,6 +8,7 @@ const date = (value: unknown): value is string =>
   typeof value === "string" && Number.isFinite(Date.parse(value));
 const nullableText = (v: unknown) => v === null || typeof v === "string";
 export interface FriendsCard {
+  showExploreRotation?: boolean;
   pitch: string;
   questions?: {
     questionKey: string;

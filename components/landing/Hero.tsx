@@ -8,7 +8,7 @@ export function Hero() {
     <header className="relative mx-auto max-w-7xl px-6 pt-[clamp(32px,6vh,80px)] pb-[clamp(48px,8vh,96px)] sm:px-[clamp(24px,5vw,72px)]">
 
       <div className="grid gap-[clamp(48px,6vw,88px)] lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)] lg:items-center">
-        <div className="@container min-w-0">
+        <div className="@container relative z-10 min-w-0">
           <Wordmark
             animated
             dotDelayMs={560}

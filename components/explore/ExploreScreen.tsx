@@ -371,7 +371,7 @@ function ExploreBoard({ subject }: { subject: string }) {
       <div className="explore-column">
         <header className="explore-header">
           <h1 className="text-[36px] leading-10 tracking-[-1px]">Explore.</h1>
-          {remaining !== null && (
+          {state.ownCard?.showExploreRotation && remaining !== null && (
             <p className="mt-1 font-mono text-[11px] text-(--text-muted)">
               {remaining <= hour
                 ? "New cards soon"
@@ -429,7 +429,7 @@ function ExploreBoard({ subject }: { subject: string }) {
           {state.error && <p role="alert">{state.error}</p>}
           {state.pageError && (
             <p role="alert">
-              {state.pageError} A card load may have used a rotation slot. Check
+              {state.pageError} Check
               status before requesting another batch.
             </p>
           )}
@@ -499,10 +499,10 @@ function ExploreBoard({ subject }: { subject: string }) {
                     <h2 className="text-[22px] leading-7 tracking-[-0.4px]">
                       That&apos;s everyone for now.
                     </h2>
-                    <p className="max-w-[280px] text-sm leading-[21px] text-(--text-muted)">
+                    {state.ownCard?.showExploreRotation && <p className="max-w-[280px] text-sm leading-[21px] text-(--text-muted)">
                       New candidates roll in every couple of days. Check back
                       soon.
-                    </p>
+                    </p>}
                   </section>
                 )}
               <section

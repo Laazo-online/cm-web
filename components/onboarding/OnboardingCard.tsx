@@ -11,7 +11,7 @@ const STEPS: { name: OnboardingStepName; label: string }[] = [
 ];
 
 interface OnboardingCardProps {
-  step: OnboardingStepName;
+  step?: OnboardingStepName;
   title: ReactNode;
   subtitle?: ReactNode;
   onBack?: () => void;
@@ -37,7 +37,7 @@ export function OnboardingCard({
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-(--fern-800) px-6 py-16">
       <div className="w-full max-w-170 rounded-[22px] border border-(--border-subtle) bg-(--fern-700) p-[clamp(28px,4vw,48px)]">
-        <ol
+        {step && <ol
           className="mb-8 flex items-center gap-3"
           aria-label="Onboarding progress"
         >
@@ -64,7 +64,7 @@ export function OnboardingCard({
               </div>
             </li>
           ))}
-        </ol>
+        </ol>}
 
         {onBack && (
           <button

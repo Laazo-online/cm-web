@@ -236,6 +236,8 @@ export function AccountModes({
   const friends = Boolean(status?.friends.completed);
   const profileNotice =
     account && accountMessage({ ...account, waitlisted: false }, dating);
+  const matchingPaused =
+    account?.status === "paused" || account?.admissionStatus === "on_pause";
   const other = dating ? "Friends" : "Dating";
   const activation = (!dating || !friends) && (
     <section className="you-section">
@@ -276,9 +278,7 @@ export function AccountModes({
         )}
         {account && modeComplete && (
           <>
-            {profileNotice && account.pausedReason !== "inactivity_flags" && (
-              <p>{profileNotice}</p>
-            )}
+            {profileNotice && !matchingPaused && <p>{profileNotice}</p>}
             <AccountSettings
               account={account}
               datingComplete={dating}

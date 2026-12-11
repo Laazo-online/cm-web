@@ -127,11 +127,12 @@
   }
 }
 .you-pause {
-  margin: 8px 0;
+  margin: 24px 0 8px;
   padding: 18px;
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   background: var(--danger-bg);
 }
-.you-pause p { font-weight: 600; color: var(--danger); }
+.you-pause h2 { font-weight: 600; color: var(--danger); }
+.you-pause p { margin-top: 4px; font-size: 0.875rem; color: var(--danger); }
 .you-pause button { margin-top: 18px; }

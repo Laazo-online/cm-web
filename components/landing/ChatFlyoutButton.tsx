@@ -13,11 +13,11 @@ export function ChatFlyoutButton({ variant = "sand", size = "md" }: {
   const androidLabel = <><AndroidLogoIcon size={22} /><span className="flex-1">Android</span><small>{androidUrl ? "Google Play ↗" : "Coming soon"}</small></>;
   const row = "flex items-center gap-3 rounded-xl px-3 py-3";
   return (
-    <details className="group w-fit max-w-full text-center">
+    <details className="group relative w-fit max-w-full text-center">
       <summary className={pillButtonClassName(variant, size, "w-full list-none focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden")}>
         Start connecting <CaretDownIcon size={16} className="transition-transform group-open:rotate-180" />
       </summary>
-      <div className="mt-2 rounded-2xl border border-(--hairline-strong) bg-(--surface-elevated) p-2.5 text-left text-sm font-semibold text-(--text) shadow-lg">
+      <div className={`absolute top-full z-20 mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border border-(--hairline-strong) bg-(--surface-elevated) p-2.5 text-left text-sm font-semibold text-(--text) shadow-lg ${variant === "fern" ? "left-1/2 -translate-x-1/2" : "left-0"}`}>
         <nav aria-label="Account access" className="mb-1.5 grid grid-cols-2 gap-2 border-b border-(--hairline-strong) pb-3">
           <Link href="/login?mode=login" className={accountButton}>Log in</Link>
           <Link href="/login?mode=signup" className={accountButton}>Sign up</Link>

@@ -1,5 +1,7 @@
 "use client";
-import { IconChevronLeft } from "@/components/icons";
+import { AnswerBox } from "@/components/onboarding/AnswerBox";
+import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
+import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
 import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +18,7 @@ import {
 } from "@/lib/onboarding";
 import { friendsOwner, friendsSubmissionDestination } from "@/lib/friendsSubmission";
 import { FormButton } from "@/components/auth/FormButton";
+import { QuestionChoice } from "@/components/onboarding/QuestionChoice";
 export default function FriendsQuestions() {
   const router = useRouter(),
     journey = useOnboardingJourney();
@@ -194,12 +197,47 @@ export default function FriendsQuestions() {
   }
   const backStyle = "inline-flex min-h-12 items-center gap-2 rounded-full lz-primary px-5 text-base font-semibold";
   const current = catalog.find((q) => q.key === selected[step]);
+  if (subject && current && step >= 0) {
+    const text = answers[current.key] ?? "";
+    const last = step === selected.length - 1;
+    return (
+      <main>
+        <OnboardingCard
+          title={current.text}
+          subtitle={`Question ${step + 1} of ${selected.length}`}
+          onBack={busy ? undefined : back}
+        >
+          <ErrorBanner message={error} onDismiss={() => setError(null)} />
+          <div className="flex flex-col gap-6">
+            <div className="grid gap-2">
+              <AnswerBox
+                aria-label={current.text}
+                aria-describedby="answer-length"
+                maxLength={2000}
+                value={text}
+                disabled={busy}
+                onChange={(event) => answer(event.target.value)}
+              />
+              <p id="answer-length" className="text-right text-sm tabular-nums text-(--text-faint)">
+                {text.length}/2000
+              </p>
+            </div>
+            <FormButton
+              type="button"
+              disabled={busy || !text.trim()}
+              onClick={last ? finish : advance}
+            >
+              {busy ? "Finishing…" : last ? "Finish" : "Next"}
+            </FormButton>
+          </div>
+        </OnboardingCard>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-(--fern-800) p-6 text-(--paper-dim)">
       <div className="mx-auto max-w-xl space-y-6 rounded-3xl bg-(--fern-700) p-8">
-        {!busy && subject && (step < 0 ? <SecondaryReturn backStyle={backStyle} /> : (
-          <button type="button" onClick={back} className={backStyle}><IconChevronLeft size={24} /> Back</button>
-        ))}
+        {!busy && subject && <SecondaryReturn backStyle={backStyle} />}
         <h1 className="text-3xl text-(--sand-300)">Friends questions</h1>
         {error && <div role="alert">{error}</div>}
         {busy ? (
@@ -214,19 +252,15 @@ export default function FriendsQuestions() {
           >
             Try again
           </button>
-        ) : step < 0 ? (
+        ) : (
           <>
-            <p>Choose three questions ({selected.length}/3).</p>
+            <p role="status">{selected.length} of 3 selected</p>
+            <div className="divide-y divide-(--border-subtle)">
             {catalog.map((q) => (
-              <label key={q.key} className="block rounded-xl border p-3">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(q.key)}
-                  onChange={() => toggle(q.key)}
-                />{" "}
-                {q.text}
-              </label>
+              <QuestionChoice key={q.key} text={q.text} selected={selected.includes(q.key)}
+                disabled={!selected.includes(q.key) && selected.length >= 3} onToggle={() => toggle(q.key)} />
             ))}
+            </div>
             <FormButton
               type="button"
               disabled={selected.length !== 3}
@@ -235,30 +269,6 @@ export default function FriendsQuestions() {
               Continue
             </FormButton>
           </>
-        ) : (
-          current && (
-            <>
-              <p>Question {step + 1} of 3</p>
-              <label className="block" htmlFor="answer">
-                {current.text}
-              </label>
-              <textarea
-                id="answer"
-                className="min-h-40 w-full rounded-xl border border-(--border-subtle) bg-(--fern-900) p-3 text-(--paper-dim)"
-                maxLength={2000}
-                value={answers[current.key] ?? ""}
-                onChange={(e) => answer(e.target.value)}
-              />
-              <p>{(answers[current.key] ?? "").length}/2000</p>
-              <FormButton
-                type="button"
-                disabled={!(answers[current.key] ?? "").trim()}
-                onClick={() => (step === 2 ? void finish() : advance())}
-              >
-                {step === 2 ? "Finish" : "Continue"}
-              </FormButton>
-            </>
-          )
         )}
       </div>
     </main>

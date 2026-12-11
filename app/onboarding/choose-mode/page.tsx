@@ -10,6 +10,7 @@ import {
   verifyAvailableAccount,
 } from "@/lib/onboarding";
 import { FormButton } from "@/components/auth/FormButton";
+import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 export default function ChooseMode() {
   const router = useRouter(),
     journey = useOnboardingJourney();
@@ -86,47 +87,52 @@ export default function ChooseMode() {
     );
   }
   return (
-    <main className="grid min-h-dvh place-items-center bg-(--fern-800) p-6 text-(--paper-dim)">
-      <div className="w-full max-w-xl space-y-6 rounded-3xl bg-(--fern-700) p-8 text-center">
-        <h1 className="text-3xl text-(--sand-300)">Choose how to connect</h1>
-        <p>You can enable the other mode later.</p>
-        {(["dating", "friends"] as const).map((m) => (
-          <label key={m} className="block rounded-xl border p-4">
-            <input
-              type="radio"
-              name="mode"
-              disabled={!subject || busy}
-              checked={mode === m}
-              onChange={() => setMode(m)}
-            />{" "}
-            {m === "dating"
-              ? "Dating: meet potential matches"
-              : "Friends: connect with friends"}
-          </label>
-        ))}
-        {error && (
-          <div role="alert">
-            {error}{" "}
-            {!subject && (
-              <button
-                onClick={() => {
-                  setError(null);
-                  setVersion((v) => v + 1);
-                }}
-              >
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-        <FormButton
-          type="button"
-          disabled={!mode || !subject || busy}
-          onClick={next}
-        >
-          {busy ? "Starting..." : "Continue"}
-        </FormButton>
-      </div>
+    <main>
+      <OnboardingCard title="Choose how to connect" subtitle="You can enable the other mode later.">
+        <div className="flex flex-col gap-6">
+          <fieldset className="grid gap-3">
+            <legend className="sr-only">Connection mode</legend>
+            {(["dating", "friends"] as const).map((m) => (
+              <label key={m} className="grid cursor-pointer gap-1 rounded-[22px] border border-(--border-subtle) bg-(--surface-inset) p-[18px] text-left transition-colors has-checked:border-(--focus) has-checked:bg-(--accent)/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) has-disabled:cursor-default">
+                <input
+                  className="peer sr-only"
+                  type="radio"
+                  name="mode"
+                  disabled={!subject || busy}
+                  checked={mode === m}
+                  onChange={() => setMode(m)}
+                />
+                <span className="text-lg text-(--text) peer-checked:font-semibold">{m === "dating" ? "Dating" : "Friends"}</span>
+                <span className="text-sm text-(--text-muted)">{m === "dating"
+                  ? "Anonymous matches, one conversation at a time."
+                  : "Meet people to hang out with."}</span>
+              </label>
+            ))}
+          </fieldset>
+          {error && (
+            <div role="alert">
+              {error}{" "}
+              {!subject && (
+                <button
+                  onClick={() => {
+                    setError(null);
+                    setVersion((v) => v + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
+          <FormButton
+            type="button"
+            disabled={!mode || !subject || busy}
+            onClick={next}
+          >
+            {busy ? "Starting..." : "Continue"}
+          </FormButton>
+        </div>
+      </OnboardingCard>
     </main>
   );
 }

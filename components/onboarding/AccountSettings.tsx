@@ -131,6 +131,8 @@ export function AccountSettings({
   const dirty =
     minimum !== (account.agePreferenceMin ?? 18) ||
     maximum !== (account.agePreferenceMax ?? 30);
+  const canReactivate =
+    account.status === "paused" && account.pausedReason === "inactivity_flags";
   const notices = (
     <>
       {error && (
@@ -153,12 +155,17 @@ export function AccountSettings({
   return (
     <>
       {!passwordOpen && !lookingOpen && notices}
-      {account.status === "paused" &&
-        account.pausedReason === "inactivity_flags" && (
-          <section className="you-pause" aria-label="Paused profile">
-            <p>
-              Your profile was paused due to inactivity, similar activity can lead to a ban
-            </p>
+      {(account.status === "paused" || account.admissionStatus === "on_pause") && (
+        <section className="you-pause">
+          <h2>New Dating matches are paused</h2>
+          <p>
+            {account.pausedReason === "absence" &&
+              "Your profile was paused after a period away. "}
+            {canReactivate &&
+              "Your profile was paused due to inactivity. Repeated inactivity may lead to a ban. "}
+            You can still open and reply to existing chats.
+          </p>
+          {canReactivate && (
             <button
               className={button + " lz-primary"}
               disabled={busy}
@@ -171,8 +178,9 @@ export function AccountSettings({
             >
               {busy ? "Activating…" : "Activate profile"}
             </button>
-          </section>
-        )}
+          )}
+        </section>
+      )}
       {activation}
       {datingComplete && (
         <>

@@ -1,10 +1,14 @@
-export const allowAnyEmail = process.env.NODE_ENV === "development";
+const reviewEmails = new Set([
+  "googletesting1@laazo.online",
+  "googletesting2@laazo.online",
+  "googlereview-onboarding@laazo.online",
+  "googlereview-minorcheck@laazo.online",
+]);
 
-export const emailInstruction = allowAnyEmail
-  ? "Enter a valid email address."
-  : "Use your Christ University department email.";
+export const emailInstruction = "Use your Christ University department email.";
 
 export function isAllowedEmail(email: string): boolean {
-  if (allowAnyEmail) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  return /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+christuniversity\.in$/i.test(email.trim());
+  const normalized = email.trim().toLowerCase();
+  return reviewEmails.has(normalized) ||
+    /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+christuniversity\.in$/i.test(normalized);
 }
