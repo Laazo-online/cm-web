@@ -9,8 +9,7 @@ export function ChatFlyoutButton({ variant = "sand", size = "md" }: {
   size?: PillButtonSize;
 }) {
   const accountButton = "flex min-h-11 items-center justify-center rounded-full bg-(--accent) text-(--accent-text) transition-[background-color,scale] hover:bg-(--sand-400) active:scale-[0.97]";
-  const androidUrl = process.env.ANDROID_PLAY_STORE_URL;
-  const androidLabel = <><AndroidLogoIcon size={22} /><span className="flex-1">Android</span><small>{androidUrl ? "Google Play ↗" : "Coming soon"}</small></>;
+  const androidUrl = process.env.ANDROID_PLAY_STORE_URL?.trim() || "https://play.google.com/store/apps/details?id=online.laazo.app";
   const row = "flex items-center gap-3 rounded-xl px-3 py-3";
   return (
     <details className="group relative w-fit max-w-full text-center">
@@ -22,8 +21,9 @@ export function ChatFlyoutButton({ variant = "sand", size = "md" }: {
           <Link href="/login?mode=login" className={accountButton}>Log in</Link>
           <Link href="/login?mode=signup" className={accountButton}>Sign up</Link>
         </nav>
-        {androidUrl ? <a href={androidUrl} target="_blank" rel="noopener noreferrer" className={row + " text-(--focus) hover:bg-(--surface)"}>{androidLabel}</a>
-          : <div className={row}>{androidLabel}</div>}
+        <a href={androidUrl} target="_blank" rel="noopener noreferrer" className={row + " text-(--focus) hover:bg-(--surface)"}>
+          <AndroidLogoIcon size={22} /><span className="flex-1">Android</span><small>Google Play ↗</small>
+        </a>
         <div className={row + " text-(--text-muted)"}><AppleLogoIcon size={22} /><span className="flex-1">iOS</span><small>Coming soon</small></div>
       </div>
     </details>
