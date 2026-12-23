@@ -72,7 +72,7 @@ function AccountNote() {
         <p>
           Your Dating profile is{" "}
           {viewer.profileStatus === "failed"
-            ? "unavailable. You can edit your Dating answers in You"
+            ? "unavailable. You can edit your Dating pitch in You"
             : "still processing"}
           . Check your account for updates.
         </p>

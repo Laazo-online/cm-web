@@ -130,7 +130,7 @@ export function MatchesListPane({
                     : "Review your answers and submit them again to prepare your Dating pitch."}
                 </p>
                 <Link href="/onboarding/retake/dating" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full border border-(--accent) bg-(--accent) px-7 font-semibold text-(--accent-text) focus-visible:outline-2 focus-visible:outline-offset-4">
-                  Edit Dating answers
+                  Edit Dating pitch
                 </Link>
               </section>
             ) : accountNotice ? (

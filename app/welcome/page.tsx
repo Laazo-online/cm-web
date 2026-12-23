@@ -50,7 +50,7 @@ export default async function WelcomePage() {
       status.pitchRecovery === "queued" ? "Your answers are saved. We’ll try preparing your pitch again automatically."
       : status.pitchRecovery === "rejected" ? "An answer was flagged for offensive content. Edit your answers to finish your pitch."
       : "Review your answers and submit them again to prepare your Dating pitch."
-    }><Link className="lz-primary mt-6 rounded-full px-7 py-3 font-semibold" href="/onboarding/retake/dating">Edit Dating answers</Link></ModeDone>;
+    }><Link className="lz-primary mt-6 rounded-full px-7 py-3 font-semibold" href="/onboarding/retake/dating">Edit Dating pitch</Link></ModeDone>;
   }
   return <ModeDone mode="dating" ready />;
 }
