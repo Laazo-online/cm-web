@@ -23,7 +23,7 @@ export function accountMessage(
   if (account.profileStatus === "pending")
     return "Your Dating profile is being prepared.";
   if (account.profileStatus === "failed")
-    return "Your Dating profile could not be prepared. You can edit your Dating answers in You.";
+    return "Your Dating profile could not be prepared. You can edit your Dating pitch in You.";
   if (account.waitlisted)
     return "Matches are handed out fairly, a few at a time.";
   return null;

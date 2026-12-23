@@ -18,13 +18,17 @@ function dataFrom(response: Response,json: {success?: boolean;data?: unknown;err
 export async function getRetakeQuestions(subject: string,mode: RetakeMode): Promise<(OpenQuestion & {answerText?:string})[]> {
   const {response,json}=await request(subject,mode==="dating"?"questions/open?edit=1":"friends/questions?edit=1","GET",undefined,true);
   const data=dataFrom(response,json) as {questions:OpenQuestion[]};
-  if(!validFriendsCatalog(data))throw new Error("Could not verify the questions. Please try again.");
+  if(mode==="friends" && !validFriendsCatalog(data))throw new Error("Could not verify the questions. Please try again.");
   const draft = (data as {answers?: {questionKey:string;answerText:string}[]}).answers;
+  if (draft !== undefined && (!Array.isArray(draft) || draft.some(a=>typeof a?.answerText !== "string" || typeof a?.questionKey !== "string"))) throw new Error("Could not load your draft.");
+  if(mode==="dating") return [{key:"pitch_yourself",text:"Pitch yourself",answerText:draft?.find(a=>a.questionKey==="pitch_yourself")?.answerText}];
   return data.questions.map(q => ({...q, answerText: draft?.find(a=>a.questionKey===q.key)?.answerText}));
 }
 export async function submitRetake(subject: string,mode: RetakeMode,answers: {questionKey: string;answerText: string}[]): Promise<RetakeOutcome> {
-  const cleaned=answers.map(a=>({questionKey:a.questionKey,answerText:a.answerText.trim()}));
-  if(cleaned.length!==3 || new Set(cleaned.map(a=>a.questionKey)).size!==3 || cleaned.some(a=>!a.questionKey || a.questionKey.length>64 || !a.answerText || a.answerText.length>2000))return {error:"Choose three questions and answer each one (up to 2000 characters)."};
+  const cleaned=mode==="dating" ? answers : answers.map(a=>({questionKey:a.questionKey,answerText:a.answerText.trim()}));
+  if(mode==="dating") {
+    if(cleaned.length!==1 || cleaned[0].questionKey!=="pitch_yourself" || cleaned[0].answerText.trim().length<20 || cleaned[0].answerText.length>250) return {error:"Write a pitch of 20 to 250 characters."};
+  } else if(cleaned.length!==3 || new Set(cleaned.map(a=>a.questionKey)).size!==3 || cleaned.some(a=>!a.questionKey || a.questionKey.length>64 || !a.answerText || a.answerText.length>2000))return {error:"Choose three questions and answer each one (up to 2000 characters)."};
   try {
     const {response,json}=await request(subject,`retake/${mode}`,"POST",{answers:cleaned},true);
     if(!response.ok || json?.success!==true)return {error:typeof json?.error==="string"?json.error:"The update could not be confirmed.",uncertain:[502,504].includes(response.status)||json?.code==="SESSION_UNAVAILABLE"};

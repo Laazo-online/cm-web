@@ -1,5 +1,4 @@
 "use client";
-import { QuestionFilters } from "@/components/onboarding/QuestionFilters";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { IconChevronLeft } from "@/components/icons";
@@ -17,7 +16,7 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
   const { step, advance, back, leave } = useWizardSteps();
   const [owner] = useState(() => retakeOwner(subject, authGeneration(), mode));
   const state = useSyncExternalStore(owner.subscribe, owner.snapshot, owner.serverSnapshot);
-  const [category, setCategory] = useState<string | null>(null);
+  const dating = mode === "dating";
   const [questions, setQuestions] = useState<OpenQuestion[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -37,6 +36,7 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
       if (!active || generation !== authGeneration()) return;
       setQuestions(rows);
       const draft = rows.filter(q => q.answerText);
+      if (mode === "dating") setSelected(["pitch_yourself"]);
       if (draft.length) {
         setSelected(draft.map(q => q.key));
         setAnswers(Object.fromEntries(draft.map(q => [q.key, q.answerText!])));
@@ -47,12 +47,12 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
     return () => { active = false; };
   }, [subject, mode, version]);
   useEffect(() => { input.current?.focus(); }, [step]);
-  const question = questions.find(q => q.key === selected[step]);
+  const question = questions.find(q => q.key === selected[dating ? 0 : step]);
   const statusOnly = state.kind === "pending" || state.kind === "uncertain" || state.kind === "saved";
   const returnToYou = () => leave(() => router.replace(returnPath));
   async function next() {
-    if (!question || step < 2) { advance(); return; }
-    if (selected.length !== 3 || selected.some(key => !answers[key]?.trim())) return;
+    if (!dating && (!question || step < 2)) { advance(); return; }
+    if (selected.length !== (dating ? 1 : 3) || selected.some(key => !answers[key]?.trim())) return;
     const result = await owner.submit(() => submitRetake(subject, mode, selected.map(questionKey => ({
       questionKey, answerText: answers[questionKey],
     }))));
@@ -60,7 +60,7 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
   }
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-6 py-6 text-(--text)">
-      <button aria-label="Back" onClick={question && !statusOnly ? back : returnToYou}
+      <button aria-label="Back" onClick={!dating && question && !statusOnly ? back : returnToYou}
         className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-(--border-subtle) bg-(--surface) px-4 font-semibold hover:bg-(--surface-muted)">
         <IconChevronLeft size={18} /> Back
       </button>
@@ -70,33 +70,32 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
             <div role="status">
               {state.kind === "pending" && <span aria-hidden="true" className="mx-auto mb-5 block size-8 rounded-full border-[3px] border-(--accent)/25 border-t-(--accent) motion-safe:animate-spin" />}
               <h1 className="text-3xl leading-tight [font-family:var(--font-lz-heading)]">
-                {state.kind === "pending" ? "Updating your answers" : state.kind === "saved" ? "Answers updated" : "Update unconfirmed"}
+                {state.kind === "pending" ? (dating ? "Updating your pitch" : "Updating your answers") : state.kind === "saved" ? (dating ? "Pitch saved" : "Answers updated") : "Update unconfirmed"}
               </h1>
               <p className="mt-3 leading-relaxed text-(--paper-dim)">
                 {state.kind === "pending" ? `We’re preparing your ${mode === "dating" ? "Dating" : "Friends"} pitch.`
-                  : state.kind === "saved" ? "Your new answers are saved."
+                  : state.kind === "saved" ? (dating ? "Your pitch is saved." : "Your new answers are saved.")
                   : retryReady ? "You can try submitting your answers again." : "We couldn’t confirm your update. You can try again shortly."}
               </p>
             </div>
             {(state.kind === "saved" || retryReady) &&
               <button className="mt-6 min-h-12 rounded-full bg-(--accent) px-6 font-semibold text-(--accent-text)"
-                onClick={() => { if (owner.reset()) setRetryReady(false); }}>Retake questions</button>}
+                onClick={() => { if (owner.reset()) setRetryReady(false); }}>{dating ? "Edit pitch" : "Retake questions"}</button>}
           </div>
         </section>
       ) : <>
         <h1 className="text-[28px] leading-tight tracking-tight [font-family:var(--font-lz-heading)]">
-          {question?.text ?? "Pick 3 to answer."}
+          {dating ? "Pitch yourself" : question?.text ?? "Pick 3 to answer."}
         </h1>
         {state.kind === "failed" && <p role="alert">{state.error}</p>}
         {error ? <div role="alert">{error} <button onClick={() => { setError(null); setVersion(v => v + 1); }}>Try again</button></div>
           : !questions.length ? <p role="status">Loading questions…</p>
           : question ? <textarea ref={input} aria-label={question.text} placeholder="Take your time…"
-              maxLength={2000} value={answers[question.key] ?? ""}
+              maxLength={dating ? 250 : 2000} value={answers[question.key] ?? ""}
               onChange={e => setAnswers({ ...answers, [question.key]: e.target.value })}
               className="min-h-40 rounded-[22px] border border-(--border-subtle) bg-(--surface) p-5 text-base" />
           : <div className="grid gap-2.5">
-              {mode === "dating" && <QuestionFilters questions={questions} value={category} onChange={setCategory} />}
-              {questions.filter(q => !category || q.category === category).map(q => {
+              {questions.map(q => {
                 const picked = selected.includes(q.key);
                 return <button key={q.key} aria-pressed={picked} disabled={!picked && selected.length >= 3}
                   onClick={() => setSelected(prev => prev.includes(q.key) ? prev.filter(key => key !== q.key) : prev.length < 3 ? [...prev, q.key] : prev)}
@@ -106,8 +105,9 @@ export function RetakeQuestions({ subject, mode, returnPath }: {
               })}
             </div>}
         <div className="mt-auto">
-          <FormButton disabled={selected.length !== 3 || (!!question && !answers[question.key]?.trim())} onClick={next}>
-            {question && step < 2 ? "Next" : "Continue"}
+          {dating && <p className="mb-3 text-sm">Keep it anonymous. 20 characters minimum · {answers.pitch_yourself?.length ?? 0}/250</p>}
+          <FormButton disabled={dating ? !question || (answers.pitch_yourself?.trim().length ?? 0) < 20 : selected.length !== 3 || (!!question && !answers[question.key]?.trim())} onClick={next}>
+            {dating ? "Save pitch" : question && step < 2 ? "Next" : "Continue"}
           </FormButton>
         </div>
       </>}

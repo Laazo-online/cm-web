@@ -1,7 +1,5 @@
 "use client";
-import { QuestionFilters } from "@/components/onboarding/QuestionFilters";
 import { SecondaryReturn } from "@/components/onboarding/SecondaryReturn";
-import { useWizardSteps } from "@/hooks/useWizardSteps";
 import { onboardingStepHref } from "@/lib/onboardingStepHref";
 
 import { useEffect, useRef, useState } from "react";
@@ -9,20 +7,15 @@ import { useRouter } from "next/navigation";
 import { useOnboardingJourney } from "@/components/onboarding/OnboardingProvider";
 import { authGeneration } from "@/lib/authLifecycle";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
-import { QuestionChoice } from "@/components/onboarding/QuestionChoice";
 import { AnswerBox } from "@/components/onboarding/AnswerBox";
 import { ErrorBanner } from "@/components/auth/ErrorBanner";
 import { FormButton } from "@/components/auth/FormButton";
 import {
-  getOpenQuestions,
   getOnboardingStatus,
   submitOpenAnswers,
   resolveDatingStepRoute,
   verifyAvailableAccount,
-  type OpenQuestion,
 } from "@/lib/onboarding";
-
-const PICK_COUNT = 3;
 
 export default function OpenQuestionsPage() {
   const router = useRouter();
@@ -37,34 +30,12 @@ export default function OpenQuestionsPage() {
 
   const [version, setVersion] = useState(0);
 
-  const [category, setCategory] = useState<string | null>(null);
-  const [catalog, setCatalog] = useState<OpenQuestion[]>([]);
+  const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const {step, advance, back, leave} = useWizardSteps();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsResume, setNeedsResume] = useState(false);
-
-  // Applying the result happens after getOpenQuestions' promise resolves,
-  // never synchronously — so calling it from either the mount effect's own
-  // inline IIFE (matching hooks/useAuth.tsx's fetch-on-mount shape) or
-  // handleRetry's .then() is fine. The effect calls its own inline copy
-  // rather than a shared named function so the effect body itself never
-  // synchronously reaches a setState call.
-  const applyCatalogResult = ({
-    data,
-    error: fetchError,
-  }: Awaited<ReturnType<typeof getOpenQuestions>>) => {
-    if (fetchError || !data) {
-      setLoadError(fetchError ?? "Could not load questions.");
-    } else {
-      setCatalog(data.questions);
-    }
-    setLoading(false);
-  };
 
   useEffect(() => {
     let active = true;
@@ -98,8 +69,7 @@ export default function OpenQuestionsPage() {
         setLoading(false);
         return;
       }
-      const result = await getOpenQuestions();
-      if (active && generation === authGeneration()) applyCatalogResult(result);
+      setLoading(false);
     })();
     return () => {
       active = false;
@@ -111,43 +81,16 @@ export default function OpenQuestionsPage() {
     setLoadError(null);
     setVersion((v) => v + 1);
   };
-
-  const selectedQuestions = selectedKeys
-    .map((key) => catalog.find((q) => q.key === key))
-    .filter((q): q is OpenQuestion => q !== undefined);
-
-  const toggleSelected = (key: string) => {
-    setSelectedKeys((prev) => {
-      if (prev.includes(key)) return prev.filter((k) => k !== key);
-      if (prev.length >= PICK_COUNT) return prev;
-      return [...prev, key];
-    });
-  };
-
-  const startAnswering = () => {
-    if (selectedKeys.length !== PICK_COUNT) return;
-    advance();
-  };
-
+  const hasAnswer = text.trim().length >= 20 && text.length <= 250;
   const handleNext = async () => {
-    const isLast = step === selectedQuestions.length - 1;
-    if (!isLast) {
-      advance();
-      return;
-    }
-
+    if (!hasAnswer || submitting || !journey.subject) return;
     setSubmitting(true);
     setError(null);
     const generation = authGeneration();
-    if (!journey.subject) return;
     const { error: submitError, status: submitStatus } =
-      await submitOpenAnswers(
-        journey.subject,
-        selectedQuestions.map((question) => ({
-          questionKey: question.key,
-          answerText: answers[question.key] ?? "",
-        })),
-      );
+      await submitOpenAnswers(journey.subject, [
+        { questionKey: "pitch_yourself", answerText: text },
+      ]);
     if (!mounted.current || !journey.active || generation !== authGeneration())
       return;
     setSubmitting(false);
@@ -156,7 +99,7 @@ export default function OpenQuestionsPage() {
       setError(submitError);
       return;
     }
-    leave(() => router.replace(onboardingStepHref("/onboarding/trait-questions")));
+    router.replace(onboardingStepHref("/onboarding/trait-questions"));
   };
 
   if (loading) {
@@ -171,7 +114,7 @@ export default function OpenQuestionsPage() {
     return (
       <OnboardingCard
         step="open-questions"
-        title="Couldn&rsquo;t load questions."
+        title="Couldn&rsquo;t load your profile."
       >
         <div className="flex flex-col items-center gap-4 py-8">
           <p
@@ -188,54 +131,9 @@ export default function OpenQuestionsPage() {
     );
   }
 
-  if (step < 0 || selectedQuestions.length !== PICK_COUNT) {
-    return (
-      <OnboardingCard
-        step="open-questions"
-        title={`Pick ${PICK_COUNT} to answer.`}
-        subtitle={<span role="status">{selectedKeys.length} of {PICK_COUNT} selected</span>}
-      >
-        <SecondaryReturn />
-        <div className="flex flex-col gap-6">
-          <QuestionFilters questions={catalog} value={category} onChange={setCategory} />
-          <div className="divide-y divide-(--border-subtle)">
-            {catalog.filter(q => !category || q.category === category).map((q) => {
-              const selected = selectedKeys.includes(q.key);
-              const disabled = !selected && selectedKeys.length >= PICK_COUNT;
-              return (
-                <QuestionChoice
-                  key={q.key}
-                  text={q.text}
-                  selected={selected}
-                  disabled={disabled}
-                  onToggle={() => toggleSelected(q.key)}
-                />
-              );
-            })}
-          </div>
-          <FormButton
-            type="button"
-            onClick={startAnswering}
-            disabled={selectedKeys.length !== PICK_COUNT}
-          >
-            Continue
-          </FormButton>
-        </div>
-      </OnboardingCard>
-    );
-  }
-
-  const question = selectedQuestions[step];
-  const text = answers[question.key] ?? "";
-  const hasAnswer = text.trim().length > 0;
-  const isLast = step === selectedQuestions.length - 1;
-
   return (
-    <OnboardingCard
-      step="open-questions"
-      title={question.text}
-      onBack={submitting ? undefined : back}
-    >
+    <OnboardingCard step="open-questions" title="Pitch yourself">
+      <SecondaryReturn />
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       {needsResume && (
         <button
@@ -249,7 +147,9 @@ export default function OpenQuestionsPage() {
                 setError(status.error ?? "Could not verify your session.");
                 return;
               }
-              router.replace(onboardingStepHref(resolveDatingStepRoute(status.data)));
+              router.replace(
+                onboardingStepHref(resolveDatingStepRoute(status.data)),
+              );
             })();
           }}
         >
@@ -257,19 +157,28 @@ export default function OpenQuestionsPage() {
         </button>
       )}
       <div className="flex flex-col gap-6">
-        <AnswerBox
-          aria-label={question.text}
-          value={text}
-          onChange={(event) =>
-            setAnswers({ ...answers, [question.key]: event.target.value })
-          }
-        />
+        <p>
+          What should someone know before saying hi? Leave out names, contact
+          details and anything that could identify you.
+        </p>
+        <div>
+          <AnswerBox
+            aria-label="Pitch yourself"
+            maxLength={250}
+            placeholder="I’ll challenge you to badminton and buy chai if I lose…"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <p className="mt-2 text-sm text-(--paper-dim)">
+            20 characters minimum · {text.length}/250
+          </p>
+        </div>
         <FormButton
           type="button"
           onClick={handleNext}
           disabled={!hasAnswer || submitting}
         >
-          {submitting ? "Continuing…" : isLast ? "Continue" : "Next"}
+          {submitting ? "Continuing…" : "Continue"}
         </FormButton>
       </div>
     </OnboardingCard>
