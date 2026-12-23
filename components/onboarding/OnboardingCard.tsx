@@ -5,7 +5,7 @@ export type OnboardingStepName = "profile-basics" | "open-questions" | "trait-qu
 
 const STEPS: { name: OnboardingStepName; label: string }[] = [
   { name: "profile-basics", label: "Basics" },
-  { name: "open-questions", label: "Questions" },
+  { name: "open-questions", label: "Pitch" },
   { name: "trait-questions", label: "Quick questions" },
   { name: "photos", label: "Photos" },
 ];

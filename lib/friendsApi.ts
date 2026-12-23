@@ -1,5 +1,8 @@
 import { sessionJson } from "./authLifecycle";
 import {
+  countFriendRequestWords,
+  FRIEND_REQUEST_MAX_WORDS,
+  FRIEND_REQUEST_WORD_LIMIT_ERROR,
   friendBody,
   isFriendId,
   type FriendAction,
@@ -79,15 +82,16 @@ export async function sendFriendRequest(
   messageText: string,
 ) {
   const text = messageText.trim();
-  if (
-    !isFriendId(recipientId) ||
-    recipientId === subject ||
-    !text ||
-    text.length > 500
-  )
+  if (!isFriendId(recipientId) || recipientId === subject || !text)
     throw new FriendsApiError(
-      "Choose a recipient and an opening message of 1 to 500 characters.",
+      "Choose a recipient and write an opening message.",
       400,
+    );
+  if (countFriendRequestWords(text) > FRIEND_REQUEST_MAX_WORDS)
+    throw new FriendsApiError(
+      FRIEND_REQUEST_WORD_LIMIT_ERROR,
+      400,
+      "MESSAGE_TOO_LONG",
     );
   const value = (await request(subject, "friend-matches", "POST", {
     recipientId,

@@ -22,9 +22,9 @@ import { PhotoCropModal } from "./PhotoCropModal";
 const button =
   "rounded-full border border-(--border-subtle) px-4 py-2 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2";
 export function retakeMessage(state: RetakeSnapshot, mode: RetakeMode) {
-  const name = mode === "dating" ? "Dating" : "Friends";
-  if (state.kind === "pending") return `Updating your ${name} questions...`;
-  if (state.kind === "saved") return `Your ${name} questions were updated.`;
+  const name = mode === "dating" ? "Dating pitch" : "Friends questions";
+  if (state.kind === "pending") return `Updating your ${name}...`;
+  if (state.kind === "saved") return `Your ${name} ${mode === "dating" ? "was" : "were"} updated.`;
   if (state.kind === "uncertain")
     return "The update could not be confirmed. Your current mode remains available. Wait before retrying.";
   if (state.kind === "failed")
@@ -60,12 +60,12 @@ export function RetakeTile({
       <div className="space-y-3">
         <h3>
           {mode === "dating"
-            ? "Your matching questions"
+            ? "Your Dating pitch"
             : "Your friends questions"}
         </h3>
         <p>
           {mode === "dating"
-            ? "Your answers shape who lands in your Matches. Retake them if you’ve changed your mind or changed as a person."
+            ? "Introduce yourself to your matches in your own words."
             : "Your answers shape who you match with as friends. Retake them any time your answers no longer feel like you."}
         </p>
         {state.kind !== "idle" && (
@@ -76,14 +76,14 @@ export function RetakeTile({
           className={button}
           onClick={updating ? open : () => setConfirm(true)}
         >
-          {updating ? "View update" : "Retake questions"}
+          {updating ? "View update" : mode === "dating" ? "Edit pitch" : "Retake questions"}
         </button>
       </div>
       {confirm && (
         <YouConfirmSheet
-          title="Retake your questions?"
-          body="Fresh answers change who you're matched with from here on. Your current matches stay exactly where they are."
-          confirmLabel="Retake questions"
+          title={mode === "dating" ? "Edit your pitch?" : "Retake your questions?"}
+          body={mode === "dating" ? "Your existing matches will stay the same." : "Fresh answers change who you're matched with from here on. Your current matches stay exactly where they are."}
+          confirmLabel={mode === "dating" ? "Edit pitch" : "Retake questions"}
           onClose={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);

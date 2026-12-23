@@ -13,7 +13,12 @@ import { reportReasons } from "@/lib/threadActionContracts";
 import { authGeneration } from "@/lib/authLifecycle";
 import { clearExploreData } from "@/lib/exploreStore";
 import { getOnboardingStatus, startMode } from "@/lib/onboarding";
-import type { FriendsCard } from "@/lib/friendsContracts";
+import {
+  countFriendRequestWords,
+  FRIEND_REQUEST_MAX_WORDS,
+  FRIEND_REQUEST_WORD_LIMIT_ERROR,
+  type FriendsCard,
+} from "@/lib/friendsContracts";
 import { AccountError } from "@/components/onboarding/AccountError";
 export function ExploreAccessError({
   message,
@@ -165,6 +170,7 @@ function ExploreBoard({ subject }: { subject: string }) {
       Record<string, { message: string; reason: string; details: string }>
     >({});
   const [now, setNow] = useState(() => Date.now());
+  const [showWordLimitError, setShowWordLimitError] = useState(false);
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(clock);
@@ -287,6 +293,7 @@ function ExploreBoard({ subject }: { subject: string }) {
       setDrafts((old) => ({ ...old, [selected]: { ...draft, ...patch } }));
   };
   const open = (id: string) => {
+    setShowWordLimitError(false);
     setSelected(id);
     setReport(
       action.candidate?.candidateId === id &&
@@ -309,9 +316,15 @@ function ExploreBoard({ subject }: { subject: string }) {
       (!state.retryAllowed ||
         action.candidate?.candidateId !== selected ||
         action.operation !== operation));
+  const wordsLeft =
+    FRIEND_REQUEST_MAX_WORDS - countFriendRequestWords(draft.message);
   const submit = async (operation: "send" | "report") => {
     const before = state.owner.snapshot();
     if (!current || before.action.kind === "pending" || disabled(operation)) return;
+    if (operation === "send" && wordsLeft < 0) {
+      setShowWordLimitError(true);
+      return;
+    }
     const id = current.candidateId;
     const presentation =
       operation === "send"
@@ -336,12 +349,9 @@ function ExploreBoard({ subject }: { subject: string }) {
     if (["saved", "conflict", "changed"].includes(result.kind))
       setSelected((old) => (old === id ? null : old));
   };
-  const words = draft.message.trim()
-      ? draft.message.trim().split(/\s+/).length
-      : 0,
-    canMore =
-      state.servedIds.length < 8 &&
-      (state.nextCursor !== null || state.hasUnservedCandidates);
+  const canMore =
+    state.servedIds.length < 8 &&
+    (state.nextCursor !== null || state.hasUnservedCandidates);
   return (
     <main
       ref={root}
@@ -616,21 +626,24 @@ function ExploreBoard({ subject }: { subject: string }) {
                           <span className="sr-only">Your opening message</span>
                           <textarea
                             placeholder="Say why you'd like to connect…"
-                            maxLength={500}
+                            aria-invalid={showWordLimitError}
                             className="mt-2 min-h-28 w-full rounded-xl border border-(--border-subtle) bg-(--fern-900) p-3"
                             disabled={pending}
                             value={draft.message}
                             onChange={(e) => {
-                              const value = e.target.value;
-                              const overLimit =
-                                /^(\s*(?:\S+\s+){99}\S+)\s+\S/.exec(value);
-                              edit({
-                                message: overLimit ? overLimit[1] : value,
-                              });
+                              setShowWordLimitError(false);
+                              edit({ message: e.target.value });
                             }}
                           />
                         </label>
-                        <p className="text-sm">{100 - words} words left</p>
+                        <p className="text-sm">
+                          {wordsLeft < 0
+                            ? `${-wordsLeft} over the ${FRIEND_REQUEST_MAX_WORDS}-word limit`
+                            : `${wordsLeft} words left`}
+                        </p>
+                        {showWordLimitError && (
+                          <p role="alert">{FRIEND_REQUEST_WORD_LIMIT_ERROR}</p>
+                        )}
                       </>
                     )}
                   </>
@@ -682,8 +695,7 @@ function ExploreBoard({ subject }: { subject: string }) {
                           className="rounded-full lz-primary px-5 py-3 font-semibold disabled:opacity-40"
                           disabled={
                             disabled("send") ||
-                            !draft.message.trim() ||
-                            words > 100
+                            !draft.message.trim()
                           }
                           onClick={() => void submit("send")}
                         >

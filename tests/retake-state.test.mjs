@@ -12,7 +12,7 @@ test("only an acknowledged retake is saved and explicit resets/retries respect o
 });
 test("retake API accepts only the mode-specific acknowledgement and trims exact answers",async()=>{
  const {submitRetake}=await import("../lib/profileMedia");const old=globalThis.fetch;let seen;
- try{globalThis.fetch=async(url,init)=>{seen={url,init};return Response.json({success:true,data:{friends:{completed:true}}});};const answers=[{questionKey:"a",answerText:" A "},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}];expect((await submitRetake("a","friends",answers)).uncertain).toBe(true);expect(seen.url).toBe("/api/onboarding/retake/friends");expect(JSON.parse(seen.init.body).answers[0].answerText).toBe("A");globalThis.fetch=async()=>Response.json({success:true,data:{onboardingStep:"completed"}});expect((await submitRetake("a","dating",answers)).error).toBeNull();}finally{globalThis.fetch=old;}
+ try{globalThis.fetch=async(url,init)=>{seen={url,init};return Response.json({success:true,data:{friends:{completed:true}}});};const answers=[{questionKey:"a",answerText:" A "},{questionKey:"b",answerText:"B"},{questionKey:"c",answerText:"C"}];expect((await submitRetake("a","friends",answers)).uncertain).toBe(true);expect(seen.url).toBe("/api/onboarding/retake/friends");expect(JSON.parse(seen.init.body).answers[0].answerText).toBe("A");globalThis.fetch=async()=>Response.json({success:true,data:{onboardingStep:"completed"}});expect((await submitRetake("a","dating",[{questionKey:"pitch_yourself",answerText:"My own pitch stays unchanged."}])).error).toBeNull();}finally{globalThis.fetch=old;}
 });
 
 for (const mode of ["dating", "friends"]) {
@@ -20,17 +20,38 @@ for (const mode of ["dating", "friends"]) {
     const { RetakeOwner } = await import("../lib/retakeState");
     const { submitRetake } = await import("../lib/profileMedia");
     const owner = new RetakeOwner();
-    const answers = ["a", "b", "c"].map(questionKey => ({ questionKey, answerText: "First draft" }));
+    const answers = mode === "dating" ? [{questionKey:"pitch_yourself",answerText:"First draft of my pitch."}] : ["a", "b", "c"].map(questionKey => ({ questionKey, answerText: "First draft" }));
     const originalFetch = globalThis.fetch;
     try {
       globalThis.fetch = async () => Response.json({success:false, error:"Edit your answers."}, {status:422});
       expect(await owner.submit(() => submitRetake("viewer",mode,answers))).toEqual({kind:"failed",error:"Edit your answers."});
-      answers[0].answerText = "Edited answer";
+      answers[0].answerText = "Edited answer with more detail.";
       globalThis.fetch = async (_url,init) => {
-        expect(JSON.parse(init.body).answers[0].answerText).toBe("Edited answer");
+        expect(JSON.parse(init.body).answers[0].answerText).toBe("Edited answer with more detail.");
         return Response.json({success:true,data:mode === "dating" ? {onboardingStep:"completed"} : {status:"completed"}});
       };
       expect(await owner.submit(() => submitRetake("viewer",mode,answers))).toEqual({kind:"saved"});
     } finally { globalThis.fetch = originalFetch; }
   });
 }
+
+test("Dating edit restores one private draft and preserves the exact submitted pitch", async () => {
+  const { getRetakeQuestions, submitRetake } = await import("../lib/profileMedia");
+  const oldFetch = globalThis.fetch;
+  const pitch = {questionKey:"pitch_yourself",answerText:"  I love badminton and late night chai!  "};
+  try {
+    globalThis.fetch = async () => Response.json({success:true,data:{questions:[],answers:[pitch]}});
+    expect(await getRetakeQuestions("viewer","dating")).toEqual([{key:pitch.questionKey,text:"Pitch yourself",answerText:pitch.answerText}]);
+    let body;
+    globalThis.fetch = async (_url,init) => {
+      body = JSON.parse(init.body);
+      return Response.json({success:true,data:{onboardingStep:"completed"}});
+    };
+    expect((await submitRetake("viewer","dating",[{...pitch,answerText:" ".repeat(20)}])).error).toBeTruthy();
+    expect(body).toBeUndefined();
+    expect(await submitRetake("viewer","dating",[pitch])).toEqual({error:null});
+    expect(body).toEqual({answers:[pitch]});
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});

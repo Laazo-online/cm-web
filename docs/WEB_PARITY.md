@@ -4,9 +4,7 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
-- Friends and Dating onboarding share the answer field, question heading style, and circular Back button. Friends retains its three-question progress and character count.
-
-- The mode picker uses the native selected-card highlight. Friends and Dating share question selection rows, with category filters available only in Dating.
+- Dating uses a single anonymous 20–250 character pitch during onboarding and edits. Friends keeps the three-question picker. Tap & Select follows the pitch. The 18 focused onboarding and edit tests, typecheck and production build passed. The full web suite still has the pre-existing waitlist copy expectation in account-presentation.test.mjs, reproduced on origin/dev.
 
 - Explore shows the rotation countdown and refresh reminder only when the server enables them for the viewer.
 
