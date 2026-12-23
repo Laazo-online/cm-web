@@ -140,6 +140,14 @@ export function friendBody(
       : {}),
   };
 }
+export const FRIEND_REQUEST_MAX_WORDS = 100;
+export const FRIEND_REQUEST_WORD_LIMIT_ERROR =
+  `Your opening message must be ${FRIEND_REQUEST_MAX_WORDS} words or fewer.`;
+
+export function countFriendRequestWords(text: string): number {
+  return text.match(/\S+/g)?.length ?? 0;
+}
+
 export function validFriendBody(
   action: string,
   body: unknown,
@@ -154,7 +162,7 @@ export function validFriendBody(
       b.recipientId !== subject &&
       typeof b.messageText === "string" &&
       b.messageText.trim().length > 0 &&
-      b.messageText.trim().length <= 500
+      countFriendRequestWords(b.messageText) <= FRIEND_REQUEST_MAX_WORDS
     );
   if (action === "report")
     return (

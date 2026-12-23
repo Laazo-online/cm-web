@@ -184,7 +184,20 @@ test("daily cap is forwarded without replaying the write and valid payload is pr
             },
             { status: 429 },
           ));
-  const body = { recipientId: B, messageText: "hello" };
+  const body = {
+    recipientId: B,
+    messageText: Array(100).fill("weekend").join(" \n\t"),
+  };
+  const tooLong = await authenticatedProxy(
+    req("friend-matches", "POST", {
+      ...body,
+      messageText: `${body.messageText} extra`,
+    }),
+    "friend-matches",
+    "POST",
+  );
+  expect(tooLong.status).toBe(400);
+  expect(writes).toBe(0);
   const r = await authenticatedProxy(
     req("friend-matches", "POST", body),
     "friend-matches",

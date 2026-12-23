@@ -35,13 +35,21 @@ test("sender contract trims the opener, pins its initiating subject and validate
   for (const [recipient, text] of [
     [A, "hello"],
     [B, " "],
-    [B, "x".repeat(501)],
     ["bad-id", "hello"],
   ])
     await expect(sendFriendRequest(A, recipient, text)).rejects.toMatchObject({
       status: 400,
     });
   expect(calls).toHaveLength(1);
+  const allowed = Array(100).fill("weekend").join(" \n\t");
+  await expect(sendFriendRequest(A, B, `${allowed} extra`)).rejects.toMatchObject({
+    status: 400,
+    code: "MESSAGE_TOO_LONG",
+    message: "Your opening message must be 100 words or fewer.",
+  });
+  expect(calls).toHaveLength(1);
+  expect((await sendFriendRequest(A, B, allowed)).id).toBe(R);
+  expect(JSON.parse(calls[1].init.body).messageText).toBe(allowed);
   globalThis.fetch = async () =>
     Response.json({
       success: true,
