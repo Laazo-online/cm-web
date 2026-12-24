@@ -1,5 +1,7 @@
 "use client";
 import { watchTyping } from "./peerTyping";
+import { clearWarning, recordWarning } from "./datingWarnings";
+import { validMessage } from "./chatRecovery";
 import { io, type Socket } from "socket.io-client";
 import { SocketEligibility } from "./socketEligibility";
 import { authGeneration, sessionJson } from "./authLifecycle";
@@ -100,7 +102,13 @@ export function getChatSocket(): Socket {
       matchPreviewCache.clear();
       weeklyStatusCache.clear();
     });
-    socket.on("message:new", () => matchPreviewCache.clear());
+    socket.on("match:dead_warning", (payload: unknown) => {
+      if (eligibility.allowed(authGeneration())) recordWarning(payload);
+    });
+    socket.on("message:new", (payload) => {
+      if (payload?.matchId && validMessage(payload, payload.matchId)) clearWarning(payload.matchId);
+      matchPreviewCache.clear();
+    });
     socket.on("event:match_found", () => weeklyStatusCache.clear());
     socket.on("event:no_match", () => weeklyStatusCache.clear());
     socket.on("connect_error", (err: Error & { data?: { code?: string } }) => {

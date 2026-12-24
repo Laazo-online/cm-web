@@ -2,7 +2,8 @@
 import { formatHandle } from "@/lib/avatars";
 import { usePeerTyping } from "@/lib/peerTyping";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { clearWarning, hasRecentReply, subscribeWarnings, warningFor } from "@/lib/datingWarnings";
 import { useChat } from "@/hooks/useChat";
 import { useThreadActions } from "@/hooks/useThreadActions";
 import type { ModerationAction } from "@/lib/threadActions";
@@ -83,6 +84,12 @@ export function ChatThread({
     markEnded,
   );
   const [dialog, setDialog] = useState<ModerationAction | null>(null);
+  const warnedAt = useSyncExternalStore(subscribeWarnings, () => warningFor(matchId), () => undefined);
+  const resolved = ended || reveal.ended ||
+    (warnedAt !== undefined && hasRecentReply(matchId, warnedAt, messages));
+  useEffect(() => {
+    if (resolved && warnedAt !== undefined && warningFor(matchId) === warnedAt) clearWarning(matchId);
+  }, [matchId, resolved, warnedAt]);
 
   const owner = reveal.owner;
   useEffect(() => {
@@ -120,6 +127,18 @@ export function ChatThread({
         status={reveal.status}
         onOpenReveal={openReveal}
       />
+      {warnedAt !== undefined && !resolved && historyReady && !historyError && (
+        <div role="status" className="flex shrink-0 items-center gap-3 border-b border-(--border-subtle) bg-amber-300/10 px-4 py-3 text-sm text-(--paper-dim)">
+          <svg aria-hidden="true" className="size-5 shrink-0 text-(--sand-300)" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 6v6h4" />
+          </svg>
+          <div>
+            <p className="font-semibold text-(--sand-300)">This match is about to expire</p>
+            <p>A message from either of you keeps this chat open.</p>
+          </div>
+        </div>
+      )}
       {(reveal.busy || reveal.uncertain) && (
         <div className="border-b border-(--border-subtle) px-5 py-3 text-sm text-(--paper-dim)">
           {reveal.busy ? (
