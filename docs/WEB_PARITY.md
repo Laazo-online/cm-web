@@ -4,6 +4,10 @@ This is the sole authoritative workflow and progress ledger for bringing cm-web 
 
 ## State and next action
 
+- Dating chat warnings · pr_open · [PR 33](https://github.com/Laazo-online/cm-web/pull/33) from fix/dating-chat-expiry-warning against dev 757c752. Reviewed implementation bab3c2610ef60309ba0d5a43eb028c9e6223cfb2. [Design](superpowers/specs/2026-12-25-dating-warning.md) and [plan](superpowers/plans/2026-12-25-dating-warning.md). Next action is the requested merge through dev to main.
+  - Live match:dead_warning stays in memory across routes until cleared by confirmed activity, match closure or session reset. Reloads lose warnings and offline events cannot be replayed. The browser uses native textarea and support controls. Android keyboard and navigation touch handling remain app-specific.
+  - Independent review found no blockers. Implementation and review used inherited session models because session instructions prevented Terra and Sol overrides. Four focused tests, lint on changed files, typecheck and production build passed. Local ChatThread fixtures at 1280 and 390 px verified banner and reply handling, with error and ended states also checked. Full suite had 254 passes and one existing waitlist copy failure reproduced on unchanged dev.
+
 - Dating uses a single anonymous 20–250 character pitch during onboarding and edits. Friends keeps the three-question picker. Tap & Select follows the pitch. The 18 focused onboarding and edit tests, typecheck and production build passed. The full web suite still has the pre-existing waitlist copy expectation in account-presentation.test.mjs, reproduced on origin/dev.
 
 - Explore shows the rotation countdown and refresh reminder only when the server enables them for the viewer.
